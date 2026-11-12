@@ -32,9 +32,12 @@ declaration covers is UNACCOUNTED, which is a failure. Exit status 0 only with n
 no unaccounted leaf and no failed assertion.
 
 Line-selection rule for layer d, the same rule the fixture was written with: split stdout into
-lines; keep a line only if it contains a digit; strip trailing whitespace; replace the
-repository root by the relative path it prefixes; drop the line (counting it in dropped_lines)
-if it still matches a leak pattern of freeze/tools/check_portable.py.
+lines; strip trailing whitespace; replace the repository root by the relative path it prefixes;
+keep the line only if it contains a digit; drop it (counting it in dropped_lines) if it still
+matches a leak pattern of freeze/tools/check_portable.py. The fixture tested for a digit BEFORE
+replacing the root. The two orders select the same lines only when the root itself has no
+digit, which held where the fixture was written; replacing first keeps the selection
+independent of where the repository is checked out.
 """
 import difflib
 import glob
@@ -76,6 +79,8 @@ MASKED = [
      "this control hides the sidecar, so build_anchor() falls back to today's date"),
     (r".*_mtime", r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ [+-]\d{4}",
      "file modification time; the size and the path on the same line are still compared"),
+    (r"s2_03_test_harness", r"(?<=fallback latency )[\d.]+(?=ms)",
+     "a duration measured during the run (check [11] of eval/test_harness.py)"),
     (r"s2_31_harness_self", r"(?<=@ )\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d",
      "time of the run, printed by eval/harness.py"),
     (r"s2_31_harness_self", r"(?<=commit )[0-9a-f]{7,40}(\+dirty)?",
@@ -790,9 +795,9 @@ class Capture:
     def numeric_lines(self, rid):
         keep, dropped = [], 0
         for line in self.text(rid).splitlines():
+            line = self.clean(line.rstrip())
             if not re.search(r"\d", line):
                 continue
-            line = self.clean(line.rstrip())
             if self.leaky(line):
                 dropped += 1
                 continue
