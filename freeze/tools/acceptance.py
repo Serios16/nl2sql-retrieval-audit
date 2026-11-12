@@ -25,6 +25,9 @@ The commands are the rows of freeze/tools/commands.tsv, in file order. A full ru
                               change that `gen_gold_questions --check` must reject
   6. requires `git status --porcelain` to be empty again.
 
+SET_ORDER, declared below, names the few lines whose order of set members varies from one
+process to the next; there the members are compared and their order is not.
+
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
 MASKED (volatile by nature, declared below with a reason), UNPROVEN (declared below with a
 reason; nothing here checks it) or MISMATCH. A leaf that no comparison reached and no
@@ -134,6 +137,26 @@ UNPROVEN = [
 UNPROVEN_LITERALS = [
     (r"s2_s5summary_.*", r"\(C0 total 8,811,550\)",
      "literal in eval/stage5/summary.py; no producer run here prints this total"),
+]
+
+
+# SET_ORDER: (id pattern, kind, line pattern, reason). Lines on which a producer prints the
+# members of a Python set in iteration order, which differs between processes (D119). Only
+# the named lines of the named ids are affected; every other line of those ids is exact.
+#   adjacent_lines  a run of two or more adjacent lines matching the pattern is compared as an
+#                   unordered group
+#   set_literal     on a line matching the pattern, each printed {...} literal is compared as a
+#                   set of its members
+SET_ORDER = [
+    (r"s2_20_c4_measure", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
+     "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
+     "remove when D119 is fixed"),
+    (r"s4_02_c3_dryrun", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
+     "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
+     "remove when D119 is fixed"),
+    (r"s2_41_test_stage5", "set_literal",
+     r"^\s+(T02 == exactly its two real tables|T01 has 2 tables \(alias not counted\))\s",
+     "the test prints str() of a set of table names; remove when D119 is fixed"),
 ]
 
 
@@ -532,7 +555,8 @@ MISSING = object()
 class Ledger:
     """One state per leaf of expected.json, plus every mismatch and every assertion."""
 
-    def __init__(self, expected, unproven=UNPROVEN, masked=MASKED, literals=UNPROVEN_LITERALS):
+    def __init__(self, expected, unproven=UNPROVEN, masked=MASKED, literals=UNPROVEN_LITERALS,
+                 set_order=SET_ORDER):
         self.expected = expected
         self.leaves = dict(flatten(expected))
         self.state = {}                       # path -> (state, reason)
@@ -544,6 +568,9 @@ class Ledger:
         self.masked_used = [0] * len(masked)
         self.literals = literals
         self.literal_hits = [0] * len(literals)
+        self.set_order = set_order
+        self.set_order_used = [0] * len(set_order)
+        self.lines_expected = self.lines_actual = 0
 
     # -- state --
     def mark(self, path, state, reason=None):
@@ -613,20 +640,52 @@ class Ledger:
 
     # -- layer d --
     def mask(self, rid, line, count=False):
-        hit = False
-        for n, (idp, textp, _) in enumerate(self.masked):
+        """The line with every declared volatile fragment replaced, and the reason for the
+        first replacement (None if nothing was replaced)."""
+        hit = None
+        for n, (idp, textp, why) in enumerate(self.masked):
             if re.fullmatch(idp, rid):
                 line, k = re.subn(textp, "<masked>", line)
                 if k:
-                    hit = True
+                    hit = hit or why
                     if count:
                         self.masked_used[n] += 1
         return line, hit
 
+    def canonical(self, rid, lines, count=False):
+        """The lines with the declared SET_ORDER lines put in one canonical order."""
+        lines = list(lines)
+        for n, (idp, kind, linep, _) in enumerate(self.set_order):
+            if not re.fullmatch(idp, rid):
+                continue
+            if kind == "set_literal":
+                for i, ln in enumerate(lines):
+                    if re.search(linep, ln):
+                        lines[i] = re.sub(r"\{([^{}]*)\}", lambda m: "{" + ", ".join(
+                            sorted(x.strip() for x in m[1].split(","))) + "}", ln)
+                        self.set_order_used[n] += count
+            elif kind == "adjacent_lines":
+                i = 0
+                while i < len(lines):
+                    j = i
+                    while j < len(lines) and re.search(linep, lines[j]):
+                        j += 1
+                    if j - i >= 2:
+                        lines[i:j] = sorted(lines[i:j])
+                        self.set_order_used[n] += count * (j - i)
+                    i = max(j, i + 1)
+            else:
+                raise SystemExit(f"acceptance: unknown SET_ORDER kind {kind!r}")
+        return lines
+
     def compare_lines(self, rid, exp_lines, act_lines):
         base = ("commands", rid, "stdout_numeric_lines")
+        self.lines_expected += len(exp_lines)
+        self.lines_actual += len(act_lines)
         if not exp_lines:
             self.mark(base, "proven" if not act_lines else "mismatch")
+        exp_lines = self.canonical(rid, exp_lines, count=True)
+        act_lines = self.canonical(rid, act_lines)
         em = [self.mask(rid, ln, count=True) for ln in exp_lines]
         am = [self.mask(rid, ln)[0] for ln in act_lines]
         for ln in exp_lines:
@@ -637,7 +696,7 @@ class Ledger:
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
             if tag == "equal":
                 for i in range(i1, i2):
-                    self.mark(base + (i,), "masked" if em[i][1] else "proven")
+                    self.mark(base + (i,), "masked" if em[i][1] else "proven", em[i][1])
                 continue
             for i in range(i1, i2):
                 self.mark(base + (i,), "mismatch")
@@ -1099,6 +1158,27 @@ def summarise(ledger, rows, record, replay):
         print(f"  {state:12} {counts.get(state, 0)}")
     ok = sum(1 for _, good, _ in ledger.assertions if good)
     print(f"extra assertions: {ok} passed, {len(ledger.assertions) - ok} failed")
+    print(f"numeric lines compared: {ledger.lines_expected} in expected.json against "
+          f"{ledger.lines_actual} from this run, over "
+          f"{sum(1 for r in rows if ('commands', r['id']) in r['claims'])} commands")
+    print()
+    print("BY TOP-LEVEL GROUP of expected.json (keys), with the reason for each masked or "
+          "unproven count:")
+    groups = {}
+    for path, (state, why) in ledger.state.items():
+        g = groups.setdefault(path[0], {"n": {}, "why": {}})
+        g["n"][state] = g["n"].get(state, 0) + 1
+        if state in ("masked", "unproven"):
+            g["why"][(state, why)] = g["why"].get((state, why), 0) + 1
+    print(f"  {'group':20} {'keys':>6} {'proven':>7} {'masked':>7} {'unproven':>9} "
+          f"{'mismatch':>9} {'unaccounted':>12}")
+    for name in ledger.expected:
+        g = groups.get(name, {"n": {}, "why": {}})
+        n = g["n"]
+        print(f"  {name:20} {sum(n.values()):6} {n.get('proven', 0):7} {n.get('masked', 0):7} "
+              f"{n.get('unproven', 0):9} {n.get('mismatch', 0):9} {n.get('unaccounted', 0):12}")
+        for (state, why), k in sorted(g["why"].items(), key=lambda x: (x[0][0], -x[1])):
+            print(f"      {state:8} {k:4}  {why}")
     print()
     print("MASKED, by entry (lines of expected.json it touched):")
     for (idp, textp, why), n in zip(ledger.masked, ledger.masked_used):
@@ -1110,6 +1190,9 @@ def summarise(ledger, rows, record, replay):
             reasons[why] = reasons.get(why, 0) + 1
     for why, n in sorted(reasons.items(), key=lambda x: -x[1]):
         print(f"  {n:4}  {why}")
+    print("SET_ORDER, by entry (lines of expected.json compared without regard to member order):")
+    for (idp, kind, linep, why), n in zip(ledger.set_order, ledger.set_order_used):
+        print(f"  {n:4}  {idp}  {kind}  —  {why}")
     print("UNPROVEN literal fragments inside compared lines (occurrences):")
     for (idp, textp, why), n in zip(ledger.literals, ledger.literal_hits):
         print(f"  {n:4}  {idp}  {textp}  —  {why}")
