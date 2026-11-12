@@ -3,45 +3,56 @@ freeze/tools/acceptance.py — re-run the freeze commands and compare with freez
 
     python3 freeze/tools/acceptance.py [--scratch DIR]      run everything, then compare
     python3 freeze/tools/acceptance.py --replay DIR [--expected FILE]
-                                                            compare a captured run again; runs nothing
+                                                            compare a captured run again
+
+Only the first form is acceptance. A REPLAY runs nothing, says REPLAY on the first and last
+line of its summary, and never exits 0: it exits 3 when it finds no mismatch and 1 otherwise.
 
 The commands are the rows of freeze/tools/commands.tsv, in file order. A full run:
 
-  1. reads freeze/expected.json into memory, before anything else runs;
-  2. refuses to start unless `git status --porcelain` is empty;
-  3. builds the database at the reference anchor;
-  4. runs every row, capturing stdout, stderr and the exit code into a scratch folder outside
-     the repository. A row that names a file in its `rewrites` column has that file hashed and
-     DELETED first, so the file existing afterwards means the script wrote it;
-  5. compares, in five layers:
+  1. checks every file listed in freeze/tools/frozen.sha256 against its recorded hash. Those
+     are the files treated as frozen input or expected output; the hashes were taken from the
+     frozen export, not from a checkout;
+  2. reads freeze/expected.json into memory, before anything else runs;
+  3. refuses to start unless `git status --porcelain --ignored` prints nothing, so no database,
+     cache or earlier output is carried in;
+  4. builds the database at the reference anchor;
+  5. runs every row, capturing stdout, stderr and the exit code into a scratch folder outside
+     the repository. A row that names a file in its `rewrites` column has that file DELETED
+     first, so the file existing afterwards means the script wrote it, and it must then have
+     its recorded hash;
+  6. compares, in five layers:
        a. exit codes          every row against commands[id].exit_code
        b. JSON                `report.py --json` summaries against report_py
        c. parsers             one per named block; a pattern that finds nothing is a mismatch
        d. numeric lines       the digit-bearing stdout lines against
                               commands[id].stdout_numeric_lines
-       e. extra assertions    counts recomputed from the database, the logs and per-row
-                              output; printed literals checked against report.py from the same
-                              run; artifacts hashed, deleted and rewritten; a planted one-byte
-                              change that `gen_gold_questions --check` must reject
-  6. requires `git status --porcelain` to be empty again.
+       e. extra assertions    counts recomputed from the database, the logs, docs/schema.md and
+                              per-row output; printed literals checked against report.py from
+                              the same run; rewritten files against their recorded hashes; a
+                              planted one-byte change that `gen_gold_questions --check` must
+                              reject
+  7. checks the frozen files again, and requires `git status --porcelain` to be empty.
 
-SET_ORDER, declared below, names the few lines whose order of set members varies from one
-process to the next; there the members are compared and their order is not.
+Four declared lists say what is NOT compared exactly, each entry with its reason: MASKED
+(volatile fragments), SET_ORDER (lines whose member order varies between processes),
+UNPROVEN (keys nothing here checks) and UNPROVEN_LINES (lines a producer prints from a
+literal, so that a matching line is evidence of nothing). EXCLUDED names the freeze commands
+that are not in the table.
 
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
-MASKED (volatile by nature, declared below with a reason), UNPROVEN (declared below with a
-reason; nothing here checks it) or MISMATCH. A leaf that no comparison reached and no
-declaration covers is UNACCOUNTED, which is a failure. Exit status 0 only with no mismatch,
-no unaccounted leaf and no failed assertion.
+MASKED, UNPROVEN or MISMATCH. A leaf that no comparison reached and no declaration covers is
+UNACCOUNTED, which is a failure. Equality is strict on type: 1 equals neither True nor 1.0.
 
-Line-selection rule for layer d, the same rule the fixture was written with: split stdout into
-lines; strip trailing whitespace; replace the repository root by the relative path it prefixes;
-keep the line only if it contains a digit; drop it (counting it in dropped_lines) if it still
-matches a leak pattern of freeze/tools/check_portable.py. The fixture tested for a digit BEFORE
-replacing the root. The two orders select the same lines only when the root itself has no
-digit, which held where the fixture was written; replacing first keeps the selection
-independent of where the repository is checked out.
+Line-selection rule for layer d: split stdout into lines; strip trailing whitespace; replace
+the repository root by the relative path it prefixes; keep the line only if it contains a
+digit; drop it (counting it in dropped_lines) if it still matches a leak pattern of
+freeze/tools/check_portable.py. The fixture tested for a digit BEFORE replacing the root. The
+two orders select the same lines only when the root itself has no digit, which held where the
+fixture was written; replacing first keeps the selection independent of where the repository
+is checked out.
 """
+import argparse
 import difflib
 import glob
 import hashlib
@@ -58,6 +69,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 TABLE = os.path.join(HERE, "commands.tsv")
+FROZEN = os.path.join(HERE, "frozen.sha256")
 EXPECTED = os.path.join(ROOT, "freeze", "expected.json")
 REFERENCE_ANCHOR = "2026-07-24"
 BUILD_COMMAND = ["python3", "db/generate.py", "--as-of", REFERENCE_ANCHOR]
@@ -66,6 +78,18 @@ GOLD_CHECK = ["python3", "eval/gen_gold_questions.py", "--check"]
 GOLD_FILES = ["docs/gold_questions.md", "eval/blind_input.md"]
 GOLD_KEY = "docs/gold_questions.md + eval/blind_input.md (gen_gold_questions --check)"
 
+# A row's command may leave one output file outside the tracked tree that a later comparison
+# needs; it is deleted before the row runs and copied into the scratch folder after it.
+SIDE_OUTPUT = {"s2_32_regrade_equivalence": "eval/runs/audit_equivalence.json"}
+# The 13 run files that existed when the freeze's prior regrade output was written; the
+# freeze's s2_33 command restricted to them.
+REGRADE_ORIGINAL_13 = {"C0_raw", "C0_raw_v2", "C0_raw_v3", "C0_raw_v4", "C0_slotB_gemini-3.6-flash",
+                       "C0_slotC_glm-4.7", "C1_raw", "C2_raw", "C4_raw", "C4R_raw", "C5a_raw",
+                       "C5b_raw", "C6_raw"}
+HARNESS_CHECK_BLOCKS = 17          # eval/test_harness.py says "all seventeen checks"
+HELD_OUT_RANGE_CONFIGS = ["C1", "C2", "C4", "C4R", "C5a", "C5b", "C5n", "C6"]
+
+sys.dont_write_bytecode = True               # the start state must stay free of ignored files
 sys.path.insert(0, HERE)
 from check_portable import leak_patterns     # noqa: E402  (one definition of a leak)
 
@@ -87,56 +111,116 @@ MASKED = [
     (r"s2_31_harness_self", r"(?<=@ )\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d",
      "time of the run, printed by eval/harness.py"),
     (r"s2_31_harness_self", r"(?<=commit )[0-9a-f]{7,40}(\+dirty)?",
-     "sha of the commit the harness ran at"),
+     "sha of the commit the harness ran at, together with its +dirty flag: the fixture was "
+     "captured while the freeze was writing its own files, so it says +dirty, and acceptance "
+     "starts from a clean tree, so the flag cannot match; the cleanliness of the tree is "
+     "checked by this script's own `git status` calls"),
     (r"s2_31_harness_self", r"(?<=written: eval/runs/)\d{8}T\d{6}(?=_freeze_self\.json)",
      "time-stamped name of the run file"),
 ]
 
-# UNPROVEN: (path pattern, reason). `*` matches one key; a pattern covers everything below it.
-_ABSENT_COMMANDS = {
+# EXCLUDED: every freeze command that is not a row of the table, with the reason.
+EXCLUDED = {
     "s2_22_self_consistency_v3": "eval/stage4/self_consistency.py is not in this repository",
     "s2_23_concentration": "eval/stage6/concentration.py is not in this repository",
     "s2_24_imitation_null": "eval/stage6/imitation_null.py is not in this repository",
     "s2_30_cold_review_checks": "eval/stage4/cold_review_checks.py is not in this repository",
-    "s2_33_regrade_vs_prior_output": "reads a prior output file that exists on no other machine",
-    "s4_00_negctl_numstat_detects_change": "its command names a path on the freeze machine",
+    "s2_33_regrade_vs_prior_output":
+        "reads a prior output file that exists on no other machine; its figures for this run "
+        "are recomputed here from the file s2_32 writes",
     "s5_07_cmp_reportjson_before_after_rebuilds":
         "compares two files under freeze/raw, which is not in this repository; the same "
-        "comparison is made here as an extra assertion",
+        "comparison is made here on the two captured outputs",
+    "s6_03_negctl_planted_path_copy": "scans a planted copy that existed only in the freeze session's scratch folder",
+    "s6_13_negctl_planted_path_copy": "scans a planted copy that existed only in the freeze session's scratch folder",
+    "s6_04_reextract": "runs the freeze's extractor, which is not in this repository",
+    "s6_14_reextract": "runs the freeze's extractor, which is not in this repository",
+    "s6_05_cmp_reextract_identical": "compares against a file in the freeze session's scratch folder",
+    "s6_15_cmp_reextract_identical": "compares against a file in the freeze session's scratch folder",
+    "s6_06_negctl_extractor_stops_on_unparsed": "runs the freeze's extractor, which is not in this repository",
+    "s6_16_negctl_extractor_stops_on_unparsed": "runs the freeze's extractor, which is not in this repository",
 }
-_ABSENT_PRODUCERS = {
-    "self_consistency_v3": "s2_22", "concentration": "s2_23", "imitation_null": "s2_24",
-    "cold_review_checks": "s2_30", "regrade_vs_prior_output": "s2_33",
-}
+_ABSENT_SCRIPTS = ["s2_22_self_consistency_v3", "s2_23_concentration", "s2_24_imitation_null",
+                   "s2_30_cold_review_checks"]
+_ABSENT_PRODUCERS = {"self_consistency_v3": "s2_22", "concentration": "s2_23",
+                     "imitation_null": "s2_24", "cold_review_checks": "s2_30"}
+_S2_33 = "commands > s2_33_regrade_vs_prior_output > "
+_PRIOR = "describes the freeze machine's prior output file, which is not here"
+
+# UNPROVEN: (path pattern, reason). `*` matches one key; a pattern covers everything below it;
+# the first matching entry wins.
 UNPROVEN = [
     ("format", "label of the fixture format; nothing computes it"),
     ("about", "prose description of the fixture"),
     ("measured_commit", "a commit of the frozen repository, whose history is not here"),
-    ("dropped_lines_total", "a total over all 117 freeze commands, 7 of which cannot run here"),
-    ("not_measured", "figures the freeze quoted because no producer exists; nothing recomputes them"),
     ("environment > note", "prose written by the extractor"),
     ("headline > C0_all_49 > computed", "label written by the extractor"),
     ("headline > C0_all_49 > producer", "label written by the extractor"),
     ("headline > C0_all_49 > also_printed_as_a_literal_by", "label written by the extractor"),
     ("headline > C5b_minus_C4_on_38 > see", "label written by the extractor"),
-    ("headline > held_out_27", "a pointer into not_measured"),
+    ("headline > held_out_27 > producer",
+     "the fixture records that no producer existed at the freeze; one was added after it"),
+    ("headline > held_out_27 > see", "a pointer to not_measured > held_out_27"),
+    ("not_measured > held_out_27 > source", "names the document the figures were quoted from"),
+    ("not_measured > held_out_27 > definition_rule", "prose statement of the rule"),
+    ("not_measured > held_out_27 > producer",
+     "the fixture records that no producer existed at the freeze; one was added after it"),
+    ("not_measured > held_out_27 > why", "prose written by the extractor"),
+    ("not_measured > C0R_minus_C0", "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > C4_vs_C0_paired_ci_on_38", "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > schema_tokens_31755", "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > reasoning_trace_split", "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > C0_prompt_tokens_total_8811550", "quoted by the freeze because no producer exists; nothing recomputes it"),
     ("stage5_summary > * > c0_baseline_line_as_printed > source", "label written by the extractor"),
-    ("report_py > * > command", "command strings are not compared; the table carries the command"),
-    ("commands > * > command", "command strings are not compared; the table carries the command"),
+    ("commands > s1_02_negctl_anchor_fallback > command", "the fixture withholds this command string"),
+    ("commands > s4_00_negctl_numstat_detects_change > command", "the fixture withholds this command string"),
+    ("commands > s5_07_cmp_reportjson_before_after_rebuilds > command",
+     "the command names two files under freeze/raw, which is not in this repository"),
+    (_S2_33 + "command", "the fixture withholds this command string"),
+    (_S2_33 + "exit_code", "the command cannot run here; only its figures for this run are recomputed"),
+    (_S2_33 + "dropped_lines", "the command cannot run here; only its figures for this run are recomputed"),
+    (_S2_33 + "stdout_numeric_lines > 0", _PRIOR),
+    ("producers > regrade_vs_prior_output > prior_output_2026_08_22", _PRIOR),
+    ("producers > regrade_vs_prior_output > moved_rows_identical", _PRIOR),
     ("commands > * > command_redacted", "describes a withheld command string"),
     ("commands > * > command_see", "describes a withheld command string"),
     ("commands > * > role", "label written by the extractor"),
-] + [("commands > " + k, "absent command: " + v) for k, v in _ABSENT_COMMANDS.items()] + [
+] + [("commands > " + k, "absent command: " + EXCLUDED[k]) for k in _ABSENT_SCRIPTS] + [
     ("producers > " + k, "absent producer: its command " + v + " cannot run here")
     for k, v in _ABSENT_PRODUCERS.items()]
 
-# UNPROVEN_LITERALS: (id pattern, text pattern, reason). A fragment of a compared line that the
-# producer prints from a literal in its own source and that nothing here recomputes. The line
-# still has to match; each occurrence is counted and reported so a matching line is not read as
-# evidence for the fragment.
-UNPROVEN_LITERALS = [
+# UNPROVEN_LINES: (id pattern, line pattern, reason). A digit-bearing line that the producer
+# prints from a literal in its own source, so that the line matching the fixture is evidence of
+# nothing. The line is still compared, and a difference is still a mismatch, but an equal line
+# is counted as UNPROVEN, not PROVEN. Where a named value is parsed from such a line it is
+# either recounted by an extra assertion or listed under UNPROVEN.
+_HEADING = "a heading printed from a literal; any number in it is a label"
+UNPROVEN_LINES = [
     (r"s2_s5summary_.*", r"\(C0 total 8,811,550\)",
-     "literal in eval/stage5/summary.py; no producer run here prints this total"),
+     "carries the literal (C0 total 8,811,550) from eval/stage5/summary.py, which no command "
+     "here recomputes; the median and total on the same line are compared as named values"),
+    (r"s2_03_test_harness", r"38/38 wrong queries caught by result",
+     "printed from a literal in eval/test_harness.py"),
+    (r"s2_03_test_harness", r"8 spellings bound, 3 literal/comment cases untouched",
+     "the counts 8 and 3 are literals in eval/test_harness.py"),
+    (r"s2_42_test_freeze_reproducible", r"\[4\] SKIPPED  rerank family \(pass --rerank-family; ~46 min\)",
+     "printed from a literal; the duration is a documented estimate"),
+    (r"s2_02_schema_matches_docs", r"^  40 tables, 784 columns, 103 joins",
+     "printed from a literal in db/test_schema_matches_docs.py; the three counts are recounted "
+     "by extra assertions"),
+    (r"s2_0[45]_trap_firing.*", r"also within the predicted magnitude band \(\d+ carry none\)",
+     "27 and 11 are literals in db/trap_firing_check.py; both are recounted from the rows by "
+     "extra assertions"),
+    (r"s2_03_test_harness|s2_4\d_test_.*", r"^\[\d+b?\] .*:$", _HEADING),
+    (r"s2_20_c4_measure", r"^  THE 30 C1-MISSED PAIRS", _HEADING),
+    (r"s2_20_c4_measure|s4_02_c3_dryrun|s4_03_c3_redesign|s4_04_c4_gonogo",
+     r"^C[34] .*(no API call|No API call|\(\$0\))", _HEADING),
+    (r"s4_02_c3_dryrun", r"^  \[\d\] [A-Z]", _HEADING),
+    (r"s4_02_c3_dryrun", r"^  CONFUSION MATRIX on the 6 DECLINE questions", _HEADING),
+    (r"s4_02_c3_dryrun", r"exercised on 3 tables$|^  across 6 questions, so report", _HEADING),
+    (r"s4_03_c3_redesign", r"^  PRE-REGISTERED CRITERION: run iff >= 3 newly", _HEADING),
+    (r"s4_03_c3_redesign", r"^  PER QUESTION — the 16 that were incomplete at C1", _HEADING),
+    (r"s4_05_belief_audit", r"^BELIEF AUDIT — evidence extract, 5 configs x 5 runs", _HEADING),
 ]
 
 
@@ -219,25 +303,56 @@ def load_table(path=TABLE):
     rows = []
     with open(path, encoding="utf-8") as fh:
         header = fh.readline().rstrip("\n").split("\t")
-        if header != ["id", "proves", "rewrites", "command"]:
+        if header != ["id", "proves", "rewrites", "source", "command"]:
             raise SystemExit(f"acceptance: unexpected header in {path}: {header}")
         for line in fh:
             if not line.strip():
                 continue
-            rid, proves, rewrites, command = line.rstrip("\n").split("\t", 3)
+            rid, proves, rewrites, source, command = line.rstrip("\n").split("\t", 4)
+            if source not in ("manifest", "adapted", "post_freeze"):
+                raise SystemExit(f"acceptance: {rid}: unknown source {source!r}")
             claims = []
             for item in ([] if proves == "-" else proves.split("; ")):
                 m = re.fullmatch(r"(\w+)(?:\[(.+)\])?", item)
                 if not m:
                     raise SystemExit(f"acceptance: {rid}: cannot read proves entry {item!r}")
                 claims.append((m[1], m[2]))
-            rows.append({"id": rid, "claims": claims,
-                         "rewrites": None if rewrites == "-" else rewrites,
-                         "argv": decode_command(command)})
+            argv = decode_command(command)
+            if source == "adapted":           # the one placeholder an adapted row may carry
+                argv = [a.replace("{ROOT}", ROOT) for a in argv]
+            rows.append({"id": rid, "claims": claims, "source": source, "command": command,
+                         "rewrites": None if rewrites == "-" else rewrites, "argv": argv})
     ids = [r["id"] for r in rows]
     if len(ids) != len(set(ids)):
         raise SystemExit("acceptance: duplicate id in the command table")
     return rows
+
+
+def load_frozen(path=FROZEN):
+    """path -> sha256, from the tracked list of frozen files."""
+    frozen = {}
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                digest, rel = line.rstrip("\n").split("  ", 1)
+                frozen[rel] = digest
+    if not frozen:
+        raise SystemExit(f"acceptance: {path} lists no file")
+    return frozen
+
+
+def verify_frozen(frozen, skip=()):
+    """One line per frozen file that is missing or does not have its recorded hash."""
+    problems = []
+    for rel, digest in frozen.items():
+        path = os.path.join(ROOT, rel)
+        if rel in skip:
+            continue
+        if not os.path.exists(path):
+            problems.append(f"{rel}: missing")
+        elif sha256(path) != digest:
+            problems.append(f"{rel}: sha256 differs from freeze/tools/frozen.sha256")
+    return problems
 
 
 def flatten(node, path=()):
@@ -257,11 +372,14 @@ def show(path):
 
 
 def same(a, b):
-    if isinstance(a, bool) or isinstance(b, bool):
-        return a is b
-    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        return a == b
-    return type(a) is type(b) and a == b
+    """Equal, and of the same type all the way down: 1 is neither True nor 1.0."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    return a == b
 
 
 # ------------------------------------------------------------------ parsers ------------- #
@@ -555,7 +673,7 @@ MISSING = object()
 class Ledger:
     """One state per leaf of expected.json, plus every mismatch and every assertion."""
 
-    def __init__(self, expected, unproven=UNPROVEN, masked=MASKED, literals=UNPROVEN_LITERALS,
+    def __init__(self, expected, unproven=UNPROVEN, masked=MASKED, lines=UNPROVEN_LINES,
                  set_order=SET_ORDER):
         self.expected = expected
         self.leaves = dict(flatten(expected))
@@ -566,8 +684,8 @@ class Ledger:
         self.unproven_used = [0] * len(self.unproven)
         self.masked = masked
         self.masked_used = [0] * len(masked)
-        self.literals = literals
-        self.literal_hits = [0] * len(literals)
+        self.unproven_lines = lines
+        self.unproven_lines_used = [0] * len(lines)
         self.set_order = set_order
         self.set_order_used = [0] * len(set_order)
         self.lines_expected = self.lines_actual = 0
@@ -586,6 +704,7 @@ class Ledger:
         self.assertions.append((name, bool(ok), detail))
         if not ok:
             self.fail("assertion " + name, detail)
+        return bool(ok)
 
     def unproven_rule(self, path):
         for n, (rule, why) in enumerate(self.unproven):
@@ -652,6 +771,14 @@ class Ledger:
                         self.masked_used[n] += 1
         return line, hit
 
+    def literal_line(self, rid, line):
+        """The reason a line is printed from a literal, or None."""
+        for n, (idp, linep, why) in enumerate(self.unproven_lines):
+            if re.fullmatch(idp, rid) and re.search(linep, line):
+                self.unproven_lines_used[n] += 1
+                return why
+        return None
+
     def canonical(self, rid, lines, count=False):
         """The lines with the declared SET_ORDER lines put in one canonical order."""
         lines = list(lines)
@@ -688,15 +815,15 @@ class Ledger:
         act_lines = self.canonical(rid, act_lines)
         em = [self.mask(rid, ln, count=True) for ln in exp_lines]
         am = [self.mask(rid, ln)[0] for ln in act_lines]
-        for ln in exp_lines:
-            for n, (idp, textp, _) in enumerate(self.literals):
-                if re.fullmatch(idp, rid):
-                    self.literal_hits[n] += len(re.findall(textp, ln))
+        literal = [self.literal_line(rid, ln) for ln in exp_lines]
         sm = difflib.SequenceMatcher(None, [e[0] for e in em], am, autojunk=False)
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
             if tag == "equal":
                 for i in range(i1, i2):
-                    self.mark(base + (i,), "masked" if em[i][1] else "proven", em[i][1])
+                    if literal[i]:
+                        self.mark(base + (i,), "unproven", literal[i])
+                    else:
+                        self.mark(base + (i,), "masked" if em[i][1] else "proven", em[i][1])
                 continue
             for i in range(i1, i2):
                 self.mark(base + (i,), "mismatch")
@@ -729,6 +856,9 @@ class Ledger:
         for n, (rule, why) in enumerate(self.unproven):
             if not self.unproven_used[n]:
                 self.fail("UNPROVEN entry " + " > ".join(rule), "declared but matches no key")
+        for (idp, linep, why), n in zip(self.unproven_lines, self.unproven_lines_used):
+            if not n:
+                self.fail(f"UNPROVEN_LINES entry {idp}  {linep}", "declared but matches no line")
         return unaccounted
 
 
@@ -739,11 +869,24 @@ def git(*args):
                           capture_output=True, text=True)
 
 
-def porcelain():
-    r = git("status", "--porcelain")
+def porcelain(*extra):
+    r = git("status", "--porcelain", *extra)
     if r.returncode != 0:
         raise SystemExit(f"acceptance: git status failed: {r.stderr.strip()}")
     return r.stdout
+
+
+def head_sha():
+    r = git("rev-parse", "HEAD")
+    if r.returncode != 0:
+        raise SystemExit(f"acceptance: git rev-parse failed: {r.stderr.strip()}")
+    return r.stdout.strip()
+
+
+def captured_files(scratch):
+    """Every captured output in the scratch folder: name -> sha256."""
+    return {name: sha256(os.path.join(scratch, name)) for name in sorted(os.listdir(scratch))
+            if name.endswith((".stdout", ".stderr", ".side"))}
 
 
 def run_one(argv, rid, scratch, env, cwd=ROOT):
@@ -796,9 +939,10 @@ def gold_planted_check(scratch, env):
     return result
 
 
-def run_all(rows, scratch):
+def run_all(rows, scratch, frozen):
     env = dict(os.environ, **ENV_OVERRIDES)
-    record = {"root": ROOT, "python3": shutil.which("python3"), "rows": {}, "rewrites": {}}
+    record = {"root": ROOT, "head": head_sha(), "python3": shutil.which("python3"),
+              "rows": {}, "rewrites": {}}
     print(f"scratch folder: {scratch}", flush=True)
     print(f"python3 on PATH: {record['python3']}", flush=True)
     record["build"] = run_one(BUILD_COMMAND, "build", scratch, env)
@@ -814,13 +958,20 @@ def run_all(rows, scratch):
                 os.remove(path)
             rw["deleted"] = not os.path.exists(path)
             record["rewrites"][rid] = rw
+        side = SIDE_OUTPUT.get(rid)
+        if side and os.path.exists(os.path.join(ROOT, side)):
+            os.remove(os.path.join(ROOT, side))
         record["rows"][rid] = run_one(row["argv"], rid, scratch, env)
         if target:
             rw["after"] = sha256(path) if os.path.exists(path) else None
+        if side and os.path.exists(os.path.join(ROOT, side)):
+            shutil.copyfile(os.path.join(ROOT, side), os.path.join(scratch, rid + ".side"))
         r = record["rows"][rid]
         print(f"[{n:3}/{len(rows)}] {rid}: exit {r['exit']}, {r['seconds']}s", flush=True)
     record["gold"] = gold_planted_check(scratch, env)
     record["porcelain_after"] = porcelain()
+    record["frozen_after"] = verify_frozen(frozen)
+    record["outputs"] = captured_files(scratch)
     with open(os.path.join(scratch, "record.json"), "w") as fh:
         json.dump(record, fh, indent=1)
     return record
@@ -829,8 +980,9 @@ def run_all(rows, scratch):
 # ------------------------------------------------------------------ compare phase ------- #
 
 class Capture:
-    def __init__(self, scratch, record):
+    def __init__(self, scratch, record, frozen, replay_problems=()):
         self.scratch, self.record = scratch, record
+        self.frozen, self.replay_problems = frozen, list(replay_problems)
         self.root = record["root"]
         self.leaks = leak_patterns()
 
@@ -897,6 +1049,7 @@ def compare_all(expected, rows, cap, ledger):
     # a + d: exit codes and numeric lines, per command
     ledger.check("database build exits 0", rec["build"]["exit"] == 0,
                  f"exit {rec['build']['exit']}")
+    dropped_here = 0
     for row in rows:
         rid = row["id"]
         exp = expected["commands"].get(rid)
@@ -911,13 +1064,24 @@ def compare_all(expected, rows, cap, ledger):
         lines, dropped = cap.numeric_lines(rid)
         ledger.compare_lines(rid, exp["stdout_numeric_lines"], lines)
         ledger.compare(base + ("dropped_lines",), exp["dropped_lines"], dropped)
+        dropped_here += dropped
+        if exp.get("command") is not None and row["source"] == "manifest":
+            ledger.compare(base + ("command",), exp["command"], row["command"])
         if "stderr_tail" in exp or cap.exit(rid) != 0:
             tail = [cap.clean(x) for x in cap.text(rid, "stderr").strip().splitlines()[-3:]]
             ledger.compare(base + ("stderr_tail",), exp.get("stderr_tail", MISSING),
                            [x for x in tail if not cap.leaky(x)])
         for k in exp:
-            if k not in ("exit_code", "stdout_numeric_lines", "dropped_lines", "stderr_tail"):
+            if k not in ("exit_code", "stdout_numeric_lines", "dropped_lines", "stderr_tail") \
+                    and base + (k,) not in ledger.state:
                 ledger.compare(base + (k,), exp[k], MISSING)
+
+    # dropped_lines_total: the lines dropped in this run, plus the fixture's own figure for
+    # each command that is not in the table (those cannot be recounted here).
+    ran = {r["id"] for r in rows}
+    elsewhere = sum(c["dropped_lines"] for k, c in expected["commands"].items() if k not in ran)
+    ledger.compare(("dropped_lines_total",), expected.get("dropped_lines_total", MISSING),
+                   dropped_here + elsewhere)
 
     # b + c: named blocks, driven by the table's `proves` column
     artifact_rows = {}
@@ -937,8 +1101,9 @@ def compare_all(expected, rows, cap, ledger):
             elif section == "report_py":
                 def build():
                     if cap.exit(rid) == 0:
-                        return {"exit_code": 0, "summary": json.loads(cap.text(rid))["summary"]}
-                    return {"exit_code": cap.exit(rid),
+                        return {"command": row["command"], "exit_code": 0,
+                                "summary": json.loads(cap.text(rid))["summary"]}
+                    return {"command": row["command"], "exit_code": cap.exit(rid),
                             "refusal": [cap.clean(x) for x in
                                         cap.text(rid, "stderr").strip().splitlines()[:3]]}
                 block(section, key, build)
@@ -993,8 +1158,105 @@ def compare_all(expected, rows, cap, ledger):
             if section == "headline":
                 block(section, key, {"C0_all_49": headline_c0, "C5b_minus_C4_on_38": headline_c5b}[key])
 
+    derived_blocks(expected, cap, ledger, block)
     extra_assertions(expected, rows, by_id, cap, ledger, actual)
     return actual
+
+
+def held_out_rows(t):
+    """(config, list) -> (passes, denominator, rate as printed) from grade_heldout's table."""
+    return {(c.strip(), k): (int(p), int(d), r) for c, k, p, d, r in re.findall(
+        r"^(C\S+(?: v\d)?)\s+(held_out|edited|all_answerable)\s+(\d+)\s+\d+\s+(\d+)\s+([\d.]+)%",
+        t, re.M)}
+
+
+def derived_blocks(expected, cap, ledger, block):
+    """Keys of the fixture that no table row prints as such, rebuilt from what this run did
+    produce."""
+    # the freeze's cmp of report.py --json before and after the rebuilds (s5_07)
+    a, b = "s2_reportjson_C0_raw_v3", "s5_06_reportjson_C0_raw_v3_after_restore"
+    try:
+        identical = cap.raw(a) == cap.raw(b) and len(cap.raw(a)) > 0
+        detail = f"{len(cap.raw(a))} bytes before, {len(cap.raw(b))} after"
+    except OSError as e:
+        identical, detail = False, f"could not be read: {e}"
+    ledger.check("report.py --json on C0_raw_v3 is byte-identical after the rebuilds",
+                 identical, detail)
+    s5_07 = ("commands", "s5_07_cmp_reportjson_before_after_rebuilds")
+    want = expected["commands"].get(s5_07[1], {})
+    # what `cmp` returns and prints for two files: 0 and nothing if identical, else 1 and a line
+    ledger.compare(s5_07 + ("exit_code",), want.get("exit_code", MISSING), 0 if identical else 1)
+    ledger.compare(s5_07 + ("stdout_numeric_lines",), want.get("stdout_numeric_lines", MISSING),
+                   [] if identical else ["the two outputs differ"])
+    ledger.compare(s5_07 + ("dropped_lines",), want.get("dropped_lines", MISSING), 0)
+
+    # the freeze's s2_33 figures for the current regrade output, from the file s2_32 wrote
+    def regrade_side():
+        d = json.loads(cap.text("s2_32_regrade_equivalence", "side"))
+        mv = d["moved"]
+        to_pass = [m for m in mv if m[4] == "PASS"]
+        sub = [m for m in mv if m[0] in REGRADE_ORIGINAL_13]
+        sub_pass = [m for m in sub if m[4] == "PASS"]
+        this = {"records": d["records"], "moved": len(mv), "to_pass": len(to_pass),
+                "to_pass_wrong_shape": len(mv) - len(to_pass),
+                "pass_on_wrong_instant": sum(not m[5] for m in to_pass)}
+        sub13 = {"moved": len(sub), "to_pass": len(sub_pass),
+                 "pass_on_wrong_instant": sum(not m[5] for m in sub_pass)}
+        lines = [f"s2_32 output: records {this['records']} moved {this['moved']} to PASS "
+                 f"{this['to_pass']} to PASS_WRONG_SHAPE {this['to_pass_wrong_shape']} PASS on "
+                 f"wrong instant {this['pass_on_wrong_instant']} qids {sorted({m[2] for m in mv})}",
+                 f"s2_32 restricted to the 13 files that existed on 2026-08-22: moved "
+                 f"{sub13['moved']} to PASS {sub13['to_pass']} PASS on wrong instant "
+                 f"{sub13['pass_on_wrong_instant']}"]
+        return this, sub13, lines
+    try:
+        this, sub13, lines = regrade_side()
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        ledger.fail("regrade side output", f"could not be read: {type(e).__name__}: {e}")
+        this = sub13 = MISSING
+        lines = [MISSING, MISSING]
+    rv = expected["producers"].get("regrade_vs_prior_output", {})
+    base = ("producers", "regrade_vs_prior_output")
+    ledger.compare(base + ("this_run",), rv.get("this_run", MISSING), this)
+    ledger.compare(base + ("this_run_restricted_to_13_original_logs",),
+                   rv.get("this_run_restricted_to_13_original_logs", MISSING), sub13)
+    s2_33 = expected["commands"].get("s2_33_regrade_vs_prior_output", {}).get("stdout_numeric_lines", [])
+    for i in (1, 2):
+        ledger.compare(("commands", "s2_33_regrade_vs_prior_output", "stdout_numeric_lines", i),
+                       s2_33[i] if i < len(s2_33) else MISSING, lines[i - 1])
+
+    # the held-out figures the freeze could only quote, from post_freeze/grade_heldout.py
+    def quoted():
+        t = cap.text("pf_01_grade_heldout")
+        rows = held_out_rows(t)
+        n = need(r"^lists: held_out (\d+), edited (\d+), all_answerable (\d+)", t)
+        v3 = {k: rows[("C0 v3", k)] for k in ("held_out", "edited", "all_answerable")}
+        v1 = {k: rows[("C0 v1", k)] for k in ("held_out", "edited", "all_answerable")}
+        rates = [float(rows[(c, "held_out")][2]) for c in HELD_OUT_RANGE_CONFIGS]
+        rise = {k: v3[k][0] - v1[k][0] for k in v3}
+        return {
+            "C0_v3_on_27": f"{v3['held_out'][0]}/{v3['held_out'][1]} = {v3['held_out'][2]}%",
+            "C0_v3_on_22": f"{v3['edited'][0]}/{v3['edited'][1]} = {v3['edited'][2]}%",
+            "every_retrieval_and_exemplar_config_on_27": f"{min(rates):.1f}%-{max(rates):.1f}%",
+            "v1_to_v3_rise": f"{rise['all_answerable']:+d} records, {rise['edited']:+d} on the "
+                             f"{n[2]}, {rise['held_out']:+d} on the {n[1]} "
+                             f"({100 * rise['edited'] / rise['all_answerable']:.0f}%)"}
+    ho = ("not_measured", "held_out_27")
+    want = expected.get("not_measured", {}).get("held_out_27", {})
+    try:
+        built = quoted()
+    except (ParseError, OSError, KeyError, ValueError, ZeroDivisionError) as e:
+        ledger.fail(show(ho + ("quoted",)), f"could not be rebuilt: {type(e).__name__}: {e}")
+        built = MISSING
+    ledger.compare(ho + ("quoted",), want.get("quoted", MISSING), built)
+    try:
+        with open(os.path.join(ROOT, "post_freeze", "heldout.json"), encoding="utf-8") as fh:
+            ids = sorted(json.load(fh)["held_out_ids"])
+    except (OSError, ValueError, KeyError) as e:
+        ledger.fail(show(ho + ("definition_list_as_authored",)), f"heldout.json: {e}")
+        ids = MISSING
+    ledger.compare(ho + ("definition_list_as_authored",),
+                   want.get("definition_list_as_authored", MISSING), ids)
 
 
 def extra_assertions(expected, rows, by_id, cap, ledger, actual):
@@ -1009,7 +1271,23 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
             ledger.check(name, False, f"could not be evaluated: {type(e).__name__}: {e}")
 
     def eq(name, got, want):
-        ledger.check(name, same(want, got) or got == want, f"recomputed {got!r}, expected {want!r}")
+        ledger.check(name, same(want, got), f"recomputed {got!r}, expected {want!r}")
+
+    # integrity of the frozen files and, on a replay, of the capture
+    ledger.check("frozen files still have their recorded hashes after the run",
+                 rec.get("frozen_after") == [], "; ".join(rec.get("frozen_after") or ["not recorded"]))
+    for problem in cap.replay_problems:
+        ledger.check("replay integrity", False, problem)
+
+    # rows that prove no key of the fixture: their own output must say they passed
+    for row in rows:
+        want = {"s6_01_check_portable_selftest": "SELF-TEST PASS",
+                "s6_11_check_portable_selftest": "SELF-TEST PASS",
+                "s6_02_check_portable_expected": "PORTABLE YES (0 hit(s))",
+                "s6_12_check_portable_expected": "PORTABLE YES (0 hit(s))"}.get(row["id"])
+        if want:
+            last = (cap.text(row["id"]).strip().splitlines() or [""])[-1]
+            ledger.check(f"{row['id']} ends with {want!r}", last == want, f"last line {last!r}")
 
     # counts from the database
     def db_counts():
@@ -1031,9 +1309,30 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
 
     def trap_counts():
         want = expected["ci_checks"]["trap_firing"]
-        eq("trap_firing: trap rows printed", len(p_trap(cap.text("s2_04_trap_firing"))["traps"]),
-           want["fire_in_direction"])
-    guarded("trap row count", trap_counts)
+        traps = p_trap(cap.text("s2_04_trap_firing"))["traps"].values()
+        banded = [r for r in traps if r["predicted"] in ("INFLATE", "DEFLATE")]
+        eq("trap_firing: trap rows printed", len(traps), want["fire_in_direction"])
+        eq("trap_firing: rows with a magnitude band (INFLATE or DEFLATE) whose verdict is match",
+           sum(r["verdict"] == "match" for r in banded), want["within_band"])
+        eq("trap_firing: rows with no magnitude band (DIFFER or FEWER_ROWS)",
+           len(traps) - len(banded), want["no_band"])
+    guarded("trap row counts", trap_counts)
+
+    def join_count():
+        with open(os.path.join(ROOT, "docs", "schema.md"), encoding="utf-8") as fh:
+            joins = sum(1 for ln in fh if re.match(r"^- \w+\.\w+ -> \w+\.\w+", ln))
+        eq("schema: join lines in docs/schema.md", joins,
+           expected["ci_checks"]["schema_matches_docs"]["joins"])
+    guarded("join count", join_count)
+
+    def check_blocks():
+        got = p_harness(cap.text("s2_03_test_harness"))
+        eq("test_harness: numbered check blocks printed", len(got["checks"]), HARNESS_CHECK_BLOCKS)
+        eq("test_harness: check blocks with no verdict other than OK",
+           sum(c["other_verdict_markers"] == 0 for c in got["checks"].values()), HARNESS_CHECK_BLOCKS)
+        ledger.check("test_harness: the verdict line names seventeen checks",
+                     "seventeen" in got["summary"], repr(got["summary"]))
+    guarded("test_harness check blocks", check_blocks)
 
     def chunk_counts():
         want = expected["producers"]["chunks"]
@@ -1103,21 +1402,22 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
                         ("C0_raw_v3", "C1_raw", "C2_raw", "C4_raw", "C4R_raw")])
     guarded("summary literals", literals)
 
-    # every file a row must rewrite: hashed, deleted, and back with the same hash
+    # every file a row must rewrite: deleted, written again, and equal to its recorded hash
     for row in rows:
         if not row["rewrites"]:
             continue
         rw = rec["rewrites"].get(row["id"], {})
         name = f"{row['id']} rewrote {row['rewrites']}"
-        if not rw.get("before"):
-            ledger.check(name, False, "the file did not exist before the run")
+        pinned = cap.frozen.get(row["rewrites"])
+        if pinned is None:
+            ledger.check(name, False, "the file is not listed in freeze/tools/frozen.sha256")
         elif not rw.get("deleted"):
             ledger.check(name, False, "the file could not be deleted before the run")
         elif not rw.get("after"):
             ledger.check(name, False, "deleted before the run and NOT written by it")
         else:
-            ledger.check(name, rw["after"] == rw["before"],
-                         f"sha256 before {rw['before'][:16]}, after {rw['after'][:16]}")
+            ledger.check(name, rw["after"] == pinned,
+                         f"sha256 recorded {pinned[:16]}, after the run {rw['after'][:16]}")
 
     # gen_gold_questions --check must reject a one-byte change
     gold = rec.get("gold", {})
@@ -1128,14 +1428,6 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
         ledger.check(f"gen_gold_questions --check fails on a one-byte change to {rel}",
                      rc not in (0, None), f"exit {rc}")
 
-    # the comparison the freeze made with cmp (s5_07)
-    def restore_identical():
-        a, b = "s2_reportjson_C0_raw_v3", "s5_06_reportjson_C0_raw_v3_after_restore"
-        ledger.check("report.py --json on C0_raw_v3 is byte-identical after the rebuilds",
-                     cap.raw(a) == cap.raw(b) and len(cap.raw(a)) > 0,
-                     f"{len(cap.raw(a))} bytes before, {len(cap.raw(b))} after")
-    guarded("report after restore", restore_identical)
-
     ledger.check("git status --porcelain is empty after the run", rec["porcelain_after"] == "",
                  repr(rec["porcelain_after"][:400]))
 
@@ -1143,14 +1435,22 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
 # ------------------------------------------------------------------ summary ------------- #
 
 def summarise(ledger, rows, record, replay):
+    ran = {r["id"] for r in rows}
+    stray = sorted(k for k in ledger.expected.get("commands", {}) if k not in ran and k not in EXCLUDED)
+    ledger.check("every command of the fixture is a table row or is declared in EXCLUDED",
+                 not stray, f"neither: {stray}")
+    both = sorted(ran & set(EXCLUDED))
+    ledger.check("no table row is also declared in EXCLUDED", not both, f"both: {both}")
     ledger.close()
     counts = {}
     for state, _ in ledger.state.values():
         counts[state] = counts.get(state, 0) + 1
     print()
     print("=" * 78)
-    print("ACCEPTANCE SUMMARY" + ("  (REPLAY of a captured run; nothing was run)" if replay else ""))
+    print("REPLAY SUMMARY — a captured run compared again; nothing was run; this is NOT acceptance"
+          if replay else "ACCEPTANCE SUMMARY")
     print("=" * 78)
+    print(f"HEAD of the run: {record.get('head', 'not recorded')}")
     print(f"rows in the table: {len(rows)}    rows run: {len(record['rows'])}    "
           f"seconds in commands: {sum(r['seconds'] for r in record['rows'].values()):.0f}")
     print(f"expected.json keys (leaves): {len(ledger.leaves)}")
@@ -1193,35 +1493,96 @@ def summarise(ledger, rows, record, replay):
     print("SET_ORDER, by entry (lines of expected.json compared without regard to member order):")
     for (idp, kind, linep, why), n in zip(ledger.set_order, ledger.set_order_used):
         print(f"  {n:4}  {idp}  {kind}  —  {why}")
-    print("UNPROVEN literal fragments inside compared lines (occurrences):")
-    for (idp, textp, why), n in zip(ledger.literals, ledger.literal_hits):
-        print(f"  {n:4}  {idp}  {textp}  —  {why}")
+    print("UNPROVEN_LINES, by entry (lines of expected.json counted as unproven):")
+    for (idp, linep, why), n in zip(ledger.unproven_lines, ledger.unproven_lines_used):
+        print(f"  {n:4}  {idp}  {linep}  —  {why}")
+    print("EXCLUDED freeze commands (not in the table):")
+    for rid, why in EXCLUDED.items():
+        print(f"        {rid}  —  {why}")
     print()
     print(f"MISMATCHES: {len(ledger.mismatches)}")
     for m in ledger.mismatches:
         print(f"  - {m}")
     print()
     passed = not ledger.mismatches
-    print("RESULT: " + ("no mismatch" if passed else f"{len(ledger.mismatches)} mismatch(es)"))
+    result = "no mismatch" if passed else f"{len(ledger.mismatches)} mismatch(es)"
+    if replay:
+        print(f"REPLAY RESULT: {result}. A replay is not acceptance and never exits 0.")
+        return 3 if passed else 1
+    print("RESULT: " + result)
     return 0 if passed else 1
 
 
+def replay_problems(scratch, record):
+    """Why a captured run cannot be trusted as the run its record describes."""
+    problems = []
+    if record.get("head") != head_sha():
+        problems.append(f"the capture was made at HEAD {record.get('head', 'not recorded')}, "
+                        f"and the repository is now at {head_sha()}")
+    recorded = record.get("outputs")
+    if not isinstance(recorded, dict):
+        return problems + ["the record carries no hashes of the captured outputs"]
+    present = captured_files(scratch)
+    for name, digest in recorded.items():
+        if name not in present:
+            problems.append(f"captured output {name} is missing")
+        elif present[name] != digest:
+            problems.append(f"captured output {name} does not have its recorded sha256")
+    problems += [f"output {name} is not in the record" for name in present if name not in recorded]
+    return problems
+
+
 def main(argv):
-    with open(arg_after(argv, "--expected") or EXPECTED, encoding="utf-8") as fh:
-        expected = json.load(fh)                   # in memory before anything below runs
+    ap = argparse.ArgumentParser(
+        allow_abbrev=False,
+        description="Re-run the freeze commands and compare the results with "
+                    "freeze/expected.json. Exit 0: a full run with no mismatch. Exit 1: "
+                    "mismatches. Exit 2: refused to start. Exit 3: a replay with no mismatch.")
+    ap.add_argument("--scratch", metavar="DIR",
+                    help="empty folder outside the repository for the captured outputs "
+                         "(default: a new temporary folder)")
+    ap.add_argument("--replay", metavar="DIR",
+                    help="compare the captured run in DIR again; runs nothing; never exits 0")
+    ap.add_argument("--expected", metavar="FILE",
+                    help="with --replay only: compare against FILE in place of freeze/expected.json")
+    args = ap.parse_args(argv)
+    if args.expected and not args.replay:
+        ap.error("--expected is allowed only together with --replay")
+    if args.replay and args.scratch:
+        ap.error("--scratch has no meaning together with --replay")
+
+    frozen = load_frozen()
+    problems = verify_frozen(frozen, skip=("freeze/expected.json",) if args.expected else ())
+    if problems:
+        print("acceptance: refusing to start, frozen files do not have their recorded hashes:\n  "
+              + "\n  ".join(problems), file=sys.stderr)
+        return 2
+    with open(args.expected or EXPECTED, "rb") as fh:
+        raw = fh.read()                            # in memory before anything below runs
+    if not args.expected and hashlib.sha256(raw).hexdigest() != frozen.get("freeze/expected.json"):
+        print("acceptance: refusing to start, freeze/expected.json is not the recorded file",
+              file=sys.stderr)
+        return 2
+    expected = json.loads(raw.decode("utf-8"))
     rows = load_table()
-    replay = arg_after(argv, "--replay")
-    if replay:
-        scratch = os.path.abspath(replay)
+    for row in rows:
+        if row["rewrites"] and row["rewrites"] not in frozen:
+            print(f"acceptance: refusing to start, {row['id']} rewrites {row['rewrites']}, which "
+                  "is not listed in freeze/tools/frozen.sha256", file=sys.stderr)
+            return 2
+
+    if args.replay:
+        scratch = os.path.abspath(args.replay)
         with open(os.path.join(scratch, "record.json")) as fh:
             record = json.load(fh)
+        problems = replay_problems(scratch, record)
     else:
-        dirty = porcelain()
+        dirty = porcelain("--ignored")
         if dirty:
-            print("acceptance: refusing to start, `git status --porcelain` is not empty:\n" + dirty,
-                  file=sys.stderr)
+            print("acceptance: refusing to start, `git status --porcelain --ignored` is not "
+                  "empty (run `git clean -fdX` to remove ignored files):\n" + dirty, file=sys.stderr)
             return 2
-        scratch = os.path.realpath(arg_after(argv, "--scratch") or tempfile.mkdtemp(prefix="acceptance-"))
+        scratch = os.path.realpath(args.scratch or tempfile.mkdtemp(prefix="acceptance-"))
         if (scratch + os.sep).startswith(os.path.realpath(ROOT) + os.sep):
             print("acceptance: the scratch folder must be outside the repository", file=sys.stderr)
             return 2
@@ -1229,10 +1590,11 @@ def main(argv):
         if os.listdir(scratch):
             print("acceptance: the scratch folder must be empty", file=sys.stderr)
             return 2
-        record = run_all(rows, scratch)
+        record = run_all(rows, scratch, frozen)
+        problems = []
     ledger = Ledger(expected)
-    compare_all(expected, rows, Capture(scratch, record), ledger)
-    return summarise(ledger, rows, record, bool(replay))
+    compare_all(expected, rows, Capture(scratch, record, frozen, problems), ledger)
+    return summarise(ledger, rows, record, bool(args.replay))
 
 
 if __name__ == "__main__":
