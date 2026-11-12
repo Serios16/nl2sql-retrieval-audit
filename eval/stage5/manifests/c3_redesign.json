@@ -1,0 +1,1612 @@
+{
+ "B01": {
+  "added": [
+   "portfolio",
+   "producer",
+   "sales_region",
+   "field_representative"
+  ],
+  "base": [
+   "depletion_measurement",
+   "_preamble",
+   "party_affiliation"
+  ],
+  "chunks": [
+   "depletion_measurement",
+   "_preamble",
+   "party_affiliation",
+   "portfolio",
+   "producer",
+   "sales_region",
+   "field_representative"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1717 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1717
+  },
+  "missing": [
+   "trade_party"
+  ],
+  "total": 6068
+ },
+ "B02": {
+  "added": [
+   "portfolio",
+   "product_sku",
+   "allocation_release",
+   "sales_region",
+   "vintage"
+  ],
+  "base": [
+   "product_hierarchy_flat",
+   "depletion_measurement",
+   "producer",
+   "label"
+  ],
+  "chunks": [
+   "product_hierarchy_flat",
+   "depletion_measurement",
+   "producer",
+   "label",
+   "portfolio",
+   "product_sku",
+   "allocation_release",
+   "sales_region",
+   "vintage"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2871 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2871
+  },
+  "missing": [],
+  "total": 5632
+ },
+ "B03": {
+  "added": [
+   "trade_party",
+   "field_representative",
+   "allocation_release",
+   "event_attendee"
+  ],
+  "base": [
+   "product_sku",
+   "allocation_line",
+   "order_line",
+   "sales_order",
+   "tasting_event"
+  ],
+  "chunks": [
+   "product_sku",
+   "allocation_line",
+   "order_line",
+   "sales_order",
+   "tasting_event",
+   "trade_party",
+   "field_representative",
+   "allocation_release",
+   "event_attendee"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2670 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2670
+  },
+  "missing": [],
+  "total": 6491
+ },
+ "B04": {
+  "added": [
+   "product_sku",
+   "allocation_release",
+   "portfolio"
+  ],
+  "base": [
+   "label",
+   "vintage",
+   "product_hierarchy_flat",
+   "account_product_performance",
+   "_preamble"
+  ],
+  "chunks": [
+   "label",
+   "vintage",
+   "product_hierarchy_flat",
+   "account_product_performance",
+   "_preamble",
+   "product_sku",
+   "allocation_release",
+   "portfolio"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1292 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1292
+  },
+  "missing": [],
+  "total": 6385
+ },
+ "B05": {
+  "added": [
+   "field_representative",
+   "sales_region"
+  ],
+  "base": [
+   "tasting_event",
+   "_preamble",
+   "visit_product_line",
+   "event_attendee",
+   "outbound_message"
+  ],
+  "chunks": [
+   "tasting_event",
+   "_preamble",
+   "visit_product_line",
+   "event_attendee",
+   "outbound_message",
+   "field_representative",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1583 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1583
+  },
+  "missing": [],
+  "total": 5785
+ },
+ "B06": {
+  "added": [
+   "account_quarter_snapshot",
+   "ambassador_coverage_month",
+   "portfolio",
+   "producer",
+   "supply_forecast",
+   "account_territory_daily"
+  ],
+  "base": [
+   "sales_region",
+   "depletion_measurement",
+   "territory",
+   "sales_organization"
+  ],
+  "chunks": [
+   "sales_region",
+   "depletion_measurement",
+   "territory",
+   "sales_organization",
+   "account_quarter_snapshot",
+   "ambassador_coverage_month",
+   "portfolio",
+   "producer",
+   "supply_forecast",
+   "account_territory_daily"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2886 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2886
+  },
+  "missing": [],
+  "total": 6317
+ },
+ "B07": {
+  "added": [
+   "label",
+   "product_sku",
+   "allocation_release",
+   "semester_engagement_plan"
+  ],
+  "base": [
+   "portfolio",
+   "product_hierarchy_flat",
+   "producer",
+   "vintage",
+   "_preamble"
+  ],
+  "chunks": [
+   "portfolio",
+   "product_hierarchy_flat",
+   "producer",
+   "vintage",
+   "_preamble",
+   "label",
+   "product_sku",
+   "allocation_release",
+   "semester_engagement_plan"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2430 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2430
+  },
+  "missing": [],
+  "total": 6261
+ },
+ "B08": {
+  "added": [
+   "party_group",
+   "party_contact_permission",
+   "event_attendee",
+   "sales_region",
+   "account_territory_daily",
+   "allocation_line"
+  ],
+  "base": [
+   "_preamble",
+   "trade_party"
+  ],
+  "chunks": [
+   "_preamble",
+   "trade_party",
+   "party_group",
+   "party_contact_permission",
+   "event_attendee",
+   "sales_region",
+   "account_territory_daily",
+   "allocation_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2506 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2506
+  },
+  "missing": [],
+  "total": 6168
+ },
+ "R01": {
+  "added": [
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "party_affiliation",
+   "quarterly_target_plan",
+   "account_target_plan",
+   "account_quarter_snapshot"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "party_affiliation",
+   "quarterly_target_plan",
+   "account_target_plan",
+   "account_quarter_snapshot",
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1641 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1641
+  },
+  "missing": [
+   "trade_party",
+   "visit_activity"
+  ],
+  "total": 6254
+ },
+ "R02": {
+  "added": [
+   "party_group",
+   "party_contact_permission",
+   "event_attendee",
+   "sales_region",
+   "account_territory_daily"
+  ],
+  "base": [
+   "_preamble",
+   "trade_party",
+   "party_affiliation"
+  ],
+  "chunks": [
+   "_preamble",
+   "trade_party",
+   "party_affiliation",
+   "party_group",
+   "party_contact_permission",
+   "event_attendee",
+   "sales_region",
+   "account_territory_daily"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1783 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1783
+  },
+  "missing": [],
+  "total": 6408
+ },
+ "R03": {
+  "added": [
+   "label",
+   "product_sku"
+  ],
+  "base": [
+   "depletion_measurement",
+   "_preamble",
+   "account_product_performance"
+  ],
+  "chunks": [
+   "depletion_measurement",
+   "_preamble",
+   "account_product_performance",
+   "label",
+   "product_sku"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1517 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1517
+  },
+  "missing": [
+   "producer"
+  ],
+  "total": 6358
+ },
+ "T01": {
+  "added": [
+   "field_representative",
+   "territory",
+   "visit_topic_line",
+   "visit_product_line"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "visit_activity",
+   "territory_assignment_current"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "visit_activity",
+   "territory_assignment_current",
+   "field_representative",
+   "territory",
+   "visit_topic_line",
+   "visit_product_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1801 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1801
+  },
+  "missing": [],
+  "total": 6396
+ },
+ "T02": {
+  "added": [
+   "field_representative",
+   "territory",
+   "visit_topic_line"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "ambassador_coverage_month",
+   "quarterly_target_plan",
+   "visit_activity"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "ambassador_coverage_month",
+   "quarterly_target_plan",
+   "visit_activity",
+   "field_representative",
+   "territory",
+   "visit_topic_line"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1423 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1423
+  },
+  "missing": [
+   "territory_assignment_history"
+  ],
+  "total": 6271
+ },
+ "T03": {
+  "added": [
+   "territory",
+   "field_representative",
+   "sales_region"
+  ],
+  "base": [
+   "ambassador_coverage_month",
+   "rep_quarter_summary",
+   "account_territory_history",
+   "account_territory_daily",
+   "quarterly_target_plan"
+  ],
+  "chunks": [
+   "ambassador_coverage_month",
+   "rep_quarter_summary",
+   "account_territory_history",
+   "account_territory_daily",
+   "quarterly_target_plan",
+   "territory",
+   "field_representative",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1949 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1949
+  },
+  "missing": [],
+  "total": 5946
+ },
+ "T04": {
+  "added": [
+   "field_representative",
+   "portfolio",
+   "allocation_release",
+   "event_attendee"
+  ],
+  "base": [
+   "_preamble",
+   "visit_product_line",
+   "rep_quarter_summary",
+   "tasting_event",
+   "label"
+  ],
+  "chunks": [
+   "_preamble",
+   "visit_product_line",
+   "rep_quarter_summary",
+   "tasting_event",
+   "label",
+   "field_representative",
+   "portfolio",
+   "allocation_release",
+   "event_attendee"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1263 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1263
+  },
+  "missing": [
+   "product_sku",
+   "vintage",
+   "visit_activity"
+  ],
+  "total": 6491
+ },
+ "T05": {
+  "added": [
+   "sales_region",
+   "product_sku",
+   "portfolio",
+   "producer",
+   "field_representative"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "depletion_measurement",
+   "invoice_line"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "depletion_measurement",
+   "invoice_line",
+   "sales_region",
+   "product_sku",
+   "portfolio",
+   "producer",
+   "field_representative"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "2223 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2223
+  },
+  "missing": [
+   "trade_party"
+  ],
+  "total": 6305
+ },
+ "T06": {
+  "added": [
+   "field_representative",
+   "territory"
+  ],
+  "base": [
+   "quarterly_target_plan",
+   "_preamble",
+   "rep_quarter_summary"
+  ],
+  "chunks": [
+   "quarterly_target_plan",
+   "_preamble",
+   "rep_quarter_summary",
+   "field_representative",
+   "territory"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1699 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1699
+  },
+  "missing": [
+   "account_product_performance",
+   "account_target_plan"
+  ],
+  "total": 5805
+ },
+ "T07": {
+  "added": [
+   "territory",
+   "field_representative",
+   "sales_region"
+  ],
+  "base": [
+   "ambassador_coverage_month",
+   "account_territory_daily",
+   "account_territory_history",
+   "rep_quarter_summary",
+   "quarterly_target_plan"
+  ],
+  "chunks": [
+   "ambassador_coverage_month",
+   "account_territory_daily",
+   "account_territory_history",
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "territory",
+   "field_representative",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1949 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1949
+  },
+  "missing": [],
+  "total": 5946
+ },
+ "T08": {
+  "added": [
+   "field_representative",
+   "territory",
+   "visit_topic_line"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "visit_activity",
+   "account_target_plan",
+   "quarterly_target_plan"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "visit_activity",
+   "account_target_plan",
+   "quarterly_target_plan",
+   "field_representative",
+   "territory",
+   "visit_topic_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1366 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1366
+  },
+  "missing": [],
+  "total": 6328
+ },
+ "T09": {
+  "added": [
+   "product_sku",
+   "portfolio",
+   "allocation_release"
+  ],
+  "base": [
+   "_preamble",
+   "label",
+   "visit_product_line",
+   "order_line",
+   "account_product_performance"
+  ],
+  "chunks": [
+   "_preamble",
+   "label",
+   "visit_product_line",
+   "order_line",
+   "account_product_performance",
+   "product_sku",
+   "portfolio",
+   "allocation_release"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1467 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1467
+  },
+  "missing": [
+   "invoice_line",
+   "vintage"
+  ],
+  "total": 6210
+ },
+ "T10": {
+  "added": [
+   "territory",
+   "field_representative",
+   "sales_region",
+   "sales_order"
+  ],
+  "base": [
+   "quarterly_target_plan",
+   "calendar_date",
+   "rep_quarter_summary",
+   "account_quarter_snapshot"
+  ],
+  "chunks": [
+   "quarterly_target_plan",
+   "calendar_date",
+   "rep_quarter_summary",
+   "account_quarter_snapshot",
+   "territory",
+   "field_representative",
+   "sales_region",
+   "sales_order"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2487 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2487
+  },
+  "missing": [],
+  "total": 6177
+ },
+ "T11": {
+  "added": [
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "account_quarter_snapshot",
+   "account_target_plan"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "account_quarter_snapshot",
+   "account_target_plan",
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "2364 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2364
+  },
+  "missing": [
+   "territory_assignment_current",
+   "visit_activity"
+  ],
+  "total": 5531
+ },
+ "T12": {
+  "added": [
+   "portfolio",
+   "producer",
+   "allocation_release",
+   "sales_region",
+   "vintage"
+  ],
+  "base": [
+   "depletion_measurement",
+   "_preamble",
+   "label"
+  ],
+  "chunks": [
+   "depletion_measurement",
+   "_preamble",
+   "label",
+   "portfolio",
+   "producer",
+   "allocation_release",
+   "sales_region",
+   "vintage"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1808 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1808
+  },
+  "missing": [],
+  "total": 6190
+ },
+ "T13": {
+  "added": [
+   "invoice_line"
+  ],
+  "base": [
+   "allocation_line",
+   "product_sku",
+   "_preamble",
+   "order_line",
+   "visit_product_line"
+  ],
+  "chunks": [
+   "allocation_line",
+   "product_sku",
+   "_preamble",
+   "order_line",
+   "visit_product_line",
+   "invoice_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1796 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1796
+  },
+  "missing": [],
+  "total": 6309
+ },
+ "T14": {
+  "added": [
+   "sales_region",
+   "field_representative",
+   "territory"
+  ],
+  "base": [
+   "supply_forecast",
+   "quarterly_target_plan",
+   "_preamble"
+  ],
+  "chunks": [
+   "supply_forecast",
+   "quarterly_target_plan",
+   "_preamble",
+   "sales_region",
+   "field_representative",
+   "territory"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1985 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1985
+  },
+  "missing": [],
+  "total": 5910
+ },
+ "T15": {
+  "added": [
+   "field_representative",
+   "territory"
+  ],
+  "base": [
+   "quarterly_target_plan",
+   "rep_quarter_summary",
+   "account_target_plan",
+   "channel_target_plan"
+  ],
+  "chunks": [
+   "quarterly_target_plan",
+   "rep_quarter_summary",
+   "account_target_plan",
+   "channel_target_plan",
+   "field_representative",
+   "territory"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1411 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1411
+  },
+  "missing": [],
+  "total": 6093
+ },
+ "T16": {
+  "added": [
+   "field_representative",
+   "order_line",
+   "vintage"
+  ],
+  "base": [
+   "_preamble",
+   "rep_quarter_summary",
+   "sales_order",
+   "product_sku"
+  ],
+  "chunks": [
+   "_preamble",
+   "rep_quarter_summary",
+   "sales_order",
+   "product_sku",
+   "field_representative",
+   "order_line",
+   "vintage"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1857 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1857
+  },
+  "missing": [],
+  "total": 6122
+ },
+ "T17": {
+  "added": [
+   "party_group",
+   "party_contact_permission",
+   "event_attendee",
+   "sales_region",
+   "account_territory_daily"
+  ],
+  "base": [
+   "_preamble",
+   "trade_party",
+   "party_affiliation"
+  ],
+  "chunks": [
+   "_preamble",
+   "trade_party",
+   "party_affiliation",
+   "party_group",
+   "party_contact_permission",
+   "event_attendee",
+   "sales_region",
+   "account_territory_daily"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1783 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1783
+  },
+  "missing": [],
+  "total": 6408
+ },
+ "T18": {
+  "added": [
+   "trade_party",
+   "field_representative",
+   "visit_topic_line"
+  ],
+  "base": [
+   "party_affiliation",
+   "visit_activity",
+   "channel_target_plan"
+  ],
+  "chunks": [
+   "party_affiliation",
+   "visit_activity",
+   "channel_target_plan",
+   "trade_party",
+   "field_representative",
+   "visit_topic_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2439 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2439
+  },
+  "missing": [],
+  "total": 6314
+ },
+ "T19": {
+  "added": [
+   "outbound_message",
+   "event_attendee",
+   "sales_order",
+   "visit_topic_line"
+  ],
+  "base": [
+   "visit_activity",
+   "field_representative",
+   "party_affiliation",
+   "territory_assignment_current",
+   "tasting_event"
+  ],
+  "chunks": [
+   "visit_activity",
+   "field_representative",
+   "party_affiliation",
+   "territory_assignment_current",
+   "tasting_event",
+   "outbound_message",
+   "event_attendee",
+   "sales_order",
+   "visit_topic_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2023 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2023
+  },
+  "missing": [],
+  "total": 6471
+ },
+ "T20": {
+  "added": [
+   "field_representative",
+   "trade_party"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "ambassador_coverage_month",
+   "visit_activity",
+   "account_target_plan"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "ambassador_coverage_month",
+   "visit_activity",
+   "account_target_plan",
+   "field_representative",
+   "trade_party"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "2192 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2192
+  },
+  "missing": [
+   "sales_organization",
+   "territory",
+   "territory_assignment_current"
+  ],
+  "total": 6371
+ },
+ "T21": {
+  "added": [
+   "territory",
+   "field_representative",
+   "sales_region"
+  ],
+  "base": [
+   "account_territory_history",
+   "territory_assignment_history",
+   "ambassador_coverage_month",
+   "account_territory_daily",
+   "quarterly_target_plan"
+  ],
+  "chunks": [
+   "account_territory_history",
+   "territory_assignment_history",
+   "ambassador_coverage_month",
+   "account_territory_daily",
+   "quarterly_target_plan",
+   "territory",
+   "field_representative",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2024 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2024
+  },
+  "missing": [],
+  "total": 5871
+ },
+ "T22": {
+  "added": [
+   "field_representative",
+   "trade_party"
+  ],
+  "base": [
+   "territory_assignment_history",
+   "quarterly_target_plan",
+   "rep_quarter_summary",
+   "account_territory_history",
+   "territory"
+  ],
+  "chunks": [
+   "territory_assignment_history",
+   "quarterly_target_plan",
+   "rep_quarter_summary",
+   "account_territory_history",
+   "territory",
+   "field_representative",
+   "trade_party"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2078 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2078
+  },
+  "missing": [],
+  "total": 6485
+ },
+ "T23": {
+  "added": [
+   "field_representative",
+   "sales_region",
+   "account_territory_daily"
+  ],
+  "base": [
+   "territory",
+   "ambassador_coverage_month",
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "sales_organization"
+  ],
+  "chunks": [
+   "territory",
+   "ambassador_coverage_month",
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "sales_organization",
+   "field_representative",
+   "sales_region",
+   "account_territory_daily"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1692 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1692
+  },
+  "missing": [],
+  "total": 6136
+ },
+ "T25": {
+  "added": [
+   "label",
+   "product_sku"
+  ],
+  "base": [
+   "_preamble",
+   "depletion_measurement",
+   "account_product_performance"
+  ],
+  "chunks": [
+   "_preamble",
+   "depletion_measurement",
+   "account_product_performance",
+   "label",
+   "product_sku"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1517 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1517
+  },
+  "missing": [
+   "invoice_line",
+   "vintage"
+  ],
+  "total": 6358
+ },
+ "T26": {
+  "added": [
+   "product_sku",
+   "allocation_release",
+   "sales_region",
+   "portfolio",
+   "order_line"
+  ],
+  "base": [
+   "invoice_line",
+   "vintage",
+   "account_product_performance",
+   "supply_forecast",
+   "label"
+  ],
+  "chunks": [
+   "invoice_line",
+   "vintage",
+   "account_product_performance",
+   "supply_forecast",
+   "label",
+   "product_sku",
+   "allocation_release",
+   "sales_region",
+   "portfolio",
+   "order_line"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "2171 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2171
+  },
+  "missing": [
+   "product_hierarchy_flat"
+  ],
+  "total": 6464
+ },
+ "T27": {
+  "added": [
+   "field_representative",
+   "sales_region",
+   "visit_topic_line"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "ambassador_coverage_month",
+   "visit_activity",
+   "calendar_date",
+   "tasting_event"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "ambassador_coverage_month",
+   "visit_activity",
+   "calendar_date",
+   "tasting_event",
+   "field_representative",
+   "sales_region",
+   "visit_topic_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1344 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1344
+  },
+  "missing": [],
+  "total": 6214
+ },
+ "T28": {
+  "added": [
+   "trade_party",
+   "field_representative",
+   "event_attendee"
+  ],
+  "base": [
+   "tasting_event",
+   "rep_quarter_summary",
+   "calendar_date",
+   "ambassador_coverage_month",
+   "account_territory_daily"
+  ],
+  "chunks": [
+   "tasting_event",
+   "rep_quarter_summary",
+   "calendar_date",
+   "ambassador_coverage_month",
+   "account_territory_daily",
+   "trade_party",
+   "field_representative",
+   "event_attendee"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2427 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2427
+  },
+  "missing": [],
+  "total": 6479
+ },
+ "T29": {
+  "added": [
+   "trade_party",
+   "field_representative",
+   "visit_topic_line"
+  ],
+  "base": [
+   "tasting_event",
+   "rep_quarter_summary",
+   "account_quarter_snapshot",
+   "visit_activity"
+  ],
+  "chunks": [
+   "tasting_event",
+   "rep_quarter_summary",
+   "account_quarter_snapshot",
+   "visit_activity",
+   "trade_party",
+   "field_representative",
+   "visit_topic_line"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2421 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2421
+  },
+  "missing": [],
+  "total": 6332
+ },
+ "T30": {
+  "added": [
+   "trade_party",
+   "field_representative",
+   "territory"
+  ],
+  "base": [
+   "outbound_message",
+   "allocation_line",
+   "ambassador_coverage_month",
+   "calendar_date",
+   "rep_quarter_summary"
+  ],
+  "chunks": [
+   "outbound_message",
+   "allocation_line",
+   "ambassador_coverage_month",
+   "calendar_date",
+   "rep_quarter_summary",
+   "trade_party",
+   "field_representative",
+   "territory"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2683 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2683
+  },
+  "missing": [],
+  "total": 6407
+ },
+ "T31": {
+  "added": [
+   "sales_region",
+   "product_sku"
+  ],
+  "base": [
+   "depletion_measurement",
+   "quarterly_target_plan",
+   "invoice_line"
+  ],
+  "chunks": [
+   "depletion_measurement",
+   "quarterly_target_plan",
+   "invoice_line",
+   "sales_region",
+   "product_sku"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "1276 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1276
+  },
+  "missing": [
+   "producer"
+  ],
+  "total": 6358
+ },
+ "T33": {
+  "added": [
+   "field_representative",
+   "territory",
+   "order_line",
+   "allocation_release"
+  ],
+  "base": [
+   "quarterly_target_plan",
+   "supply_forecast",
+   "rep_quarter_summary",
+   "product_sku",
+   "allocation_line"
+  ],
+  "chunks": [
+   "quarterly_target_plan",
+   "supply_forecast",
+   "rep_quarter_summary",
+   "product_sku",
+   "allocation_line",
+   "field_representative",
+   "territory",
+   "order_line",
+   "allocation_release"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2147 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2147
+  },
+  "missing": [],
+  "total": 6179
+ },
+ "T34": {
+  "added": [
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "base": [
+   "quarterly_target_plan",
+   "account_target_plan",
+   "rep_quarter_summary",
+   "account_quarter_snapshot"
+  ],
+  "chunks": [
+   "quarterly_target_plan",
+   "account_target_plan",
+   "rep_quarter_summary",
+   "account_quarter_snapshot",
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2364 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2364
+  },
+  "missing": [],
+  "total": 5531
+ },
+ "T35": {
+  "added": [
+   "trade_party",
+   "territory",
+   "field_representative"
+  ],
+  "base": [
+   "account_territory_history",
+   "outbound_message",
+   "account_territory_daily",
+   "calendar_date",
+   "rep_quarter_summary"
+  ],
+  "chunks": [
+   "account_territory_history",
+   "outbound_message",
+   "account_territory_daily",
+   "calendar_date",
+   "rep_quarter_summary",
+   "trade_party",
+   "territory",
+   "field_representative"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "2993 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2993
+  },
+  "missing": [
+   "ambassador_coverage_month"
+  ],
+  "total": 6097
+ },
+ "T36": {
+  "added": [
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "account_target_plan",
+   "account_quarter_snapshot"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "quarterly_target_plan",
+   "account_target_plan",
+   "account_quarter_snapshot",
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "2364 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2364
+  },
+  "missing": [],
+  "total": 5531
+ },
+ "T37": {
+  "added": [
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "base": [
+   "rep_quarter_summary",
+   "account_target_plan",
+   "account_quarter_snapshot",
+   "quarterly_target_plan",
+   "calendar_date"
+  ],
+  "chunks": [
+   "rep_quarter_summary",
+   "account_target_plan",
+   "account_quarter_snapshot",
+   "quarterly_target_plan",
+   "calendar_date",
+   "field_representative",
+   "territory",
+   "sales_region"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1586 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1586
+  },
+  "missing": [],
+  "total": 6309
+ },
+ "T38": {
+  "added": [
+   "trade_party",
+   "field_representative",
+   "supply_forecast",
+   "account_territory_daily"
+  ],
+  "base": [
+   "ambassador_coverage_month",
+   "sales_organization",
+   "territory",
+   "sales_region",
+   "account_quarter_snapshot"
+  ],
+  "chunks": [
+   "ambassador_coverage_month",
+   "sales_organization",
+   "territory",
+   "sales_region",
+   "account_quarter_snapshot",
+   "trade_party",
+   "field_representative",
+   "supply_forecast",
+   "account_territory_daily"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "3149 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 3149
+  },
+  "missing": [],
+  "total": 6311
+ },
+ "T39": {
+  "added": [
+   "sales_region",
+   "product_sku",
+   "portfolio"
+  ],
+  "base": [
+   "invoice_line",
+   "depletion_measurement",
+   "calendar_date",
+   "rep_quarter_summary"
+  ],
+  "chunks": [
+   "invoice_line",
+   "depletion_measurement",
+   "calendar_date",
+   "rep_quarter_summary",
+   "sales_region",
+   "product_sku",
+   "portfolio"
+  ],
+  "complete": true,
+  "gate": {
+   "can_expand": true,
+   "reason": "1445 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 1445
+  },
+  "missing": [],
+  "total": 6368
+ },
+ "T40": {
+  "added": [
+   "trade_party",
+   "territory"
+  ],
+  "base": [
+   "party_affiliation",
+   "rep_quarter_summary",
+   "allocation_line",
+   "quarterly_target_plan",
+   "field_representative"
+  ],
+  "chunks": [
+   "party_affiliation",
+   "rep_quarter_summary",
+   "allocation_line",
+   "quarterly_target_plan",
+   "field_representative",
+   "trade_party",
+   "territory"
+  ],
+  "complete": false,
+  "gate": {
+   "can_expand": true,
+   "reason": "2127 tokens available for expansion (reserve 1200)",
+   "reserve": 1200,
+   "room": 2127
+  },
+  "missing": [
+   "party_contact_permission"
+  ],
+  "total": 6486
+ }
+}

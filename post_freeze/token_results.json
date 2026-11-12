@@ -1,0 +1,67 @@
+{
+ "what": "provider-reported prompt tokens, summed per log, and C0 v3 / C4",
+ "field": "prompt_tokens",
+ "retries": "one record per (question, run), written from the last attempt; an earlier attempt of a retried call leaves no token count in the log",
+ "logs": {
+  "C0 v3": {
+   "log": "eval/runs/stage4/C0_raw_v3.jsonl",
+   "records": 275,
+   "usage_reported_false": 0,
+   "records_with_attempts_gt_1": 0,
+   "records_with_error_class": 0,
+   "sums": {
+    "all_records": {
+     "records": 275,
+     "prompt_tokens": 8814755
+    },
+    "answerable_only": {
+     "records": 245,
+     "prompt_tokens": 7853300
+    }
+   }
+  },
+  "C4": {
+   "log": "eval/runs/stage4/C4_raw.jsonl",
+   "records": 275,
+   "usage_reported_false": 0,
+   "records_with_attempts_gt_1": 0,
+   "records_with_error_class": 0,
+   "sums": {
+    "all_records": {
+     "records": 275,
+     "prompt_tokens": 1621275
+    },
+    "answerable_only": {
+     "records": 245,
+     "prompt_tokens": 1440450
+    }
+   }
+  }
+ },
+ "ratio_C0_v3_over_C4": {
+  "all_records": 5.4369,
+  "answerable_only": 5.452
+ },
+ "C0_v3_per_record": {
+  "all_records": {
+   "min": 32043,
+   "median": 32052,
+   "max": 32087,
+   "distinct_values": 24,
+   "questions_whose_count_varies_across_runs": [],
+   "rules_hash_values": 1,
+   "prompt_hash_values": 55,
+   "questions": 55
+  },
+  "answerable_only": {
+   "min": 32043,
+   "median": 32052,
+   "max": 32087,
+   "distinct_values": 23,
+   "questions_whose_count_varies_across_runs": [],
+   "rules_hash_values": 1,
+   "prompt_hash_values": 49,
+   "questions": 49
+  }
+ }
+}

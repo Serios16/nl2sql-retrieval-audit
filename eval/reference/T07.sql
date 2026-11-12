@@ -1,0 +1,3 @@
+SELECT count(DISTINCT trade_party_id) AS accounts
+FROM ambassador_coverage_month
+WHERE is_in_coverage_population

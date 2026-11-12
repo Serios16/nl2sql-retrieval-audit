@@ -1,0 +1,18 @@
+# Pinned exactly. The content fingerprint in db/README.md is the project's
+# reproducibility claim, and it is only valid at these versions:
+#   numpy   — the random stream backs every generated value
+#   duckdb  — storage and SQL semantics decide what the references return
+#   pandas  — groupby/reindex ordering feeds the derived aggregates
+#   sqlglot — the AST the harness grades shape assertions against
+# Requires Python 3.10.
+duckdb==1.5.5
+numpy==2.2.6
+pandas==2.3.3
+sqlglot==30.13.0
+
+# Stage 4 (baseline). These do not affect the fingerprint — nothing in the build or the
+# harness imports them — but the baseline run cannot start without them.
+#   google-genai  — the model A adapter; the only real provider SDK in the project
+#   python-dotenv — loads the API key from .env, which is gitignored and never committed
+google-genai==2.15.0
+python-dotenv==1.2.2

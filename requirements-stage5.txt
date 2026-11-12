@@ -1,0 +1,8 @@
+# Stage-5 retrieval dependencies. SEPARATE from requirements.txt on purpose: the four
+# pinned packages there back the content fingerprint, and nothing here may move them.
+# Install with:  pip install -r requirements-stage5.txt -c requirements.txt
+# Exact versions are frozen below after first install; see the install proof in STATUS.md.
+chromadb==1.5.9
+rank-bm25==0.2.2
+sentence-transformers==5.7.0
+tiktoken==0.13.0

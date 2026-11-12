@@ -1,0 +1,242 @@
+[
+ {
+  "bm25": 14,
+  "degraded7": false,
+  "dense": 5,
+  "fusion": 6,
+  "qid": "T02",
+  "table": "territory_assignment_history"
+ },
+ {
+  "bm25": 21,
+  "degraded7": false,
+  "dense": 28,
+  "fusion": 24,
+  "qid": "T04",
+  "table": "product_sku"
+ },
+ {
+  "bm25": 6,
+  "degraded7": false,
+  "dense": 7,
+  "fusion": 5,
+  "qid": "T04",
+  "table": "vintage"
+ },
+ {
+  "bm25": 2,
+  "degraded7": false,
+  "dense": 29,
+  "fusion": 10,
+  "qid": "T04",
+  "table": "visit_activity"
+ },
+ {
+  "bm25": 7,
+  "degraded7": false,
+  "dense": 15,
+  "fusion": 7,
+  "qid": "T05",
+  "table": "trade_party"
+ },
+ {
+  "bm25": 10,
+  "degraded7": false,
+  "dense": 11,
+  "fusion": 7,
+  "qid": "T06",
+  "table": "account_product_performance"
+ },
+ {
+  "bm25": 2,
+  "degraded7": false,
+  "dense": 12,
+  "fusion": 5,
+  "qid": "T06",
+  "table": "account_target_plan"
+ },
+ {
+  "bm25": 9,
+  "degraded7": false,
+  "dense": 23,
+  "fusion": 17,
+  "qid": "T09",
+  "table": "invoice_line"
+ },
+ {
+  "bm25": 35,
+  "degraded7": true,
+  "dense": 14,
+  "fusion": 25,
+  "qid": "T09",
+  "table": "portfolio"
+ },
+ {
+  "bm25": 18,
+  "degraded7": false,
+  "dense": 4,
+  "fusion": 7,
+  "qid": "T09",
+  "table": "product_sku"
+ },
+ {
+  "bm25": 13,
+  "degraded7": false,
+  "dense": 9,
+  "fusion": 10,
+  "qid": "T09",
+  "table": "vintage"
+ },
+ {
+  "bm25": 10,
+  "degraded7": false,
+  "dense": 16,
+  "fusion": 12,
+  "qid": "T11",
+  "table": "territory"
+ },
+ {
+  "bm25": 22,
+  "degraded7": false,
+  "dense": 24,
+  "fusion": 24,
+  "qid": "T11",
+  "table": "territory_assignment_current"
+ },
+ {
+  "bm25": 23,
+  "degraded7": false,
+  "dense": 1,
+  "fusion": 8,
+  "qid": "T16",
+  "table": "order_line"
+ },
+ {
+  "bm25": 4,
+  "degraded7": false,
+  "dense": 23,
+  "fusion": 8,
+  "qid": "T20",
+  "table": "sales_organization"
+ },
+ {
+  "bm25": 11,
+  "degraded7": false,
+  "dense": 9,
+  "fusion": 7,
+  "qid": "T20",
+  "table": "territory"
+ },
+ {
+  "bm25": 14,
+  "degraded7": false,
+  "dense": 14,
+  "fusion": 12,
+  "qid": "T20",
+  "table": "territory_assignment_current"
+ },
+ {
+  "bm25": 3,
+  "degraded7": false,
+  "dense": 13,
+  "fusion": 4,
+  "qid": "T25",
+  "table": "invoice_line"
+ },
+ {
+  "bm25": 1,
+  "degraded7": false,
+  "dense": 29,
+  "fusion": 9,
+  "qid": "T25",
+  "table": "label"
+ },
+ {
+  "bm25": 25,
+  "degraded7": false,
+  "dense": 9,
+  "fusion": 16,
+  "qid": "T25",
+  "table": "product_sku"
+ },
+ {
+  "bm25": 14,
+  "degraded7": false,
+  "dense": 27,
+  "fusion": 23,
+  "qid": "T25",
+  "table": "vintage"
+ },
+ {
+  "bm25": 5,
+  "degraded7": false,
+  "dense": 15,
+  "fusion": 8,
+  "qid": "T26",
+  "table": "product_hierarchy_flat"
+ },
+ {
+  "bm25": 34,
+  "degraded7": true,
+  "dense": 3,
+  "fusion": 12,
+  "qid": "T31",
+  "table": "producer"
+ },
+ {
+  "bm25": 23,
+  "degraded7": false,
+  "dense": 1,
+  "fusion": 9,
+  "qid": "T35",
+  "table": "ambassador_coverage_month"
+ },
+ {
+  "bm25": 37,
+  "degraded7": true,
+  "dense": 22,
+  "fusion": 31,
+  "qid": "T40",
+  "table": "party_contact_permission"
+ },
+ {
+  "bm25": 5,
+  "degraded7": false,
+  "dense": 20,
+  "fusion": 10,
+  "qid": "T40",
+  "table": "trade_party"
+ },
+ {
+  "bm25": 6,
+  "degraded7": false,
+  "dense": 11,
+  "fusion": 7,
+  "qid": "R01",
+  "table": "trade_party"
+ },
+ {
+  "bm25": 7,
+  "degraded7": false,
+  "dense": 13,
+  "fusion": 9,
+  "qid": "R01",
+  "table": "visit_activity"
+ },
+ {
+  "bm25": 34,
+  "degraded7": true,
+  "dense": 1,
+  "fusion": 10,
+  "qid": "R03",
+  "table": "producer"
+ },
+ {
+  "bm25": 18,
+  "degraded7": false,
+  "dense": 2,
+  "fusion": 6,
+  "qid": "B01",
+  "table": "trade_party"
+ }
+]

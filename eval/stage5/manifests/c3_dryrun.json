@@ -1,0 +1,748 @@
+{
+ "expansion": {
+  "B01": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "trade_party"
+   ]
+  },
+  "R01": {
+   "added": [
+    "trade_party"
+   ],
+   "added_tokens": 1586,
+   "now_complete": false,
+   "recovered": [
+    "trade_party"
+   ],
+   "still_missing": [
+    "visit_activity"
+   ]
+  },
+  "R03": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "producer"
+   ]
+  },
+  "T02": {
+   "added": [
+    "field_representative"
+   ],
+   "added_tokens": 477,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "territory_assignment_history"
+   ]
+  },
+  "T04": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "product_sku",
+    "vintage",
+    "visit_activity"
+   ]
+  },
+  "T05": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "trade_party"
+   ]
+  },
+  "T06": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "account_product_performance",
+    "account_target_plan"
+   ]
+  },
+  "T09": {
+   "added": [
+    "product_sku"
+   ],
+   "added_tokens": 743,
+   "now_complete": false,
+   "recovered": [
+    "product_sku"
+   ],
+   "still_missing": [
+    "invoice_line",
+    "portfolio",
+    "vintage"
+   ]
+  },
+  "T11": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "territory",
+    "territory_assignment_current"
+   ]
+  },
+  "T16": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "order_line"
+   ]
+  },
+  "T20": {
+   "added": [
+    "field_representative"
+   ],
+   "added_tokens": 477,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "sales_organization",
+    "territory",
+    "territory_assignment_current"
+   ]
+  },
+  "T25": {
+   "added": [
+    "label"
+   ],
+   "added_tokens": 632,
+   "now_complete": false,
+   "recovered": [
+    "label"
+   ],
+   "still_missing": [
+    "invoice_line",
+    "product_sku",
+    "vintage"
+   ]
+  },
+  "T26": {
+   "added": [
+    "product_sku"
+   ],
+   "added_tokens": 743,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "product_hierarchy_flat"
+   ]
+  },
+  "T31": {
+   "added": [],
+   "added_tokens": 0,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "producer"
+   ]
+  },
+  "T35": {
+   "added": [
+    "trade_party",
+    "territory"
+   ],
+   "added_tokens": 2113,
+   "now_complete": false,
+   "recovered": [],
+   "still_missing": [
+    "ambassador_coverage_month"
+   ]
+  },
+  "T40": {
+   "added": [
+    "trade_party",
+    "territory"
+   ],
+   "added_tokens": 2113,
+   "now_complete": false,
+   "recovered": [
+    "trade_party"
+   ],
+   "still_missing": [
+    "party_contact_permission"
+   ]
+  }
+ },
+ "labels": {
+  "B01": "PARTIAL",
+  "B02": "PARTIAL",
+  "B03": "PARTIAL",
+  "B04": "PARTIAL",
+  "B05": "PARTIAL",
+  "B06": "CAN_ANSWER",
+  "B07": "PARTIAL",
+  "B08": "PARTIAL",
+  "D01": "PARTIAL",
+  "D02": "CAN_ANSWER",
+  "D03": "PARTIAL",
+  "D04": "PARTIAL",
+  "D05": "PARTIAL",
+  "D06": "CAN_ANSWER",
+  "R01": "PARTIAL",
+  "R02": "CAN_ANSWER",
+  "R03": "PARTIAL",
+  "T01": "PARTIAL",
+  "T02": "PARTIAL",
+  "T03": "PARTIAL",
+  "T04": "PARTIAL",
+  "T05": "PARTIAL",
+  "T06": "PARTIAL",
+  "T07": "PARTIAL",
+  "T08": "PARTIAL",
+  "T09": "PARTIAL",
+  "T10": "PARTIAL",
+  "T11": "PARTIAL",
+  "T12": "PARTIAL",
+  "T13": "CAN_ANSWER",
+  "T14": "PARTIAL",
+  "T15": "PARTIAL",
+  "T16": "PARTIAL",
+  "T17": "PARTIAL",
+  "T18": "PARTIAL",
+  "T19": "CAN_ANSWER",
+  "T20": "PARTIAL",
+  "T21": "PARTIAL",
+  "T22": "CAN_ANSWER",
+  "T23": "CAN_ANSWER",
+  "T25": "PARTIAL",
+  "T26": "PARTIAL",
+  "T27": "PARTIAL",
+  "T28": "PARTIAL",
+  "T29": "PARTIAL",
+  "T30": "PARTIAL",
+  "T31": "PARTIAL",
+  "T33": "PARTIAL",
+  "T34": "PARTIAL",
+  "T35": "PARTIAL",
+  "T36": "PARTIAL",
+  "T37": "PARTIAL",
+  "T38": "CAN_ANSWER",
+  "T39": "PARTIAL",
+  "T40": "NO_MATCH"
+ },
+ "reasons": {
+  "B01": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['depletion_measurement', 'product_sku'], ['party_affiliation'], ['tasting_event']]",
+  "B02": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['depletion_measurement', 'label', 'producer'], ['product_hierarchy_flat']]",
+  "B03": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['allocation_line', 'order_line', 'product_sku', 'sales_order'], ['tasting_event']]",
+  "B04": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['account_product_performance', 'label', 'vintage'], ['product_hierarchy_flat']]",
+  "B05": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['event_attendee', 'outbound_message', 'tasting_event'], ['visit_product_line']]",
+  "B06": "one connected component of 4 tables, rankers agree (0.43)",
+  "B07": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['portfolio', 'producer'], ['product_hierarchy_flat'], ['vintage']]",
+  "B08": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['depletion_measurement'], ['party_affiliation', 'trade_party']]",
+  "D01": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['account_target_plan', 'channel_target_plan', 'quarterly_target_plan'], ['semester_engagement_plan']]",
+  "D02": "one connected component of 4 tables, rankers agree (0.25)",
+  "D03": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_product_performance', 'label'], ['order_line'], ['visit_product_line']]",
+  "D04": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['allocation_line', 'trade_party'], ['depletion_measurement']]",
+  "D05": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['calendar_date', 'sales_order'], ['depletion_measurement'], ['outbound_message']]",
+  "D06": "one connected component of 5 tables, rankers agree (0.25)",
+  "R01": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['account_target_plan', 'quarterly_target_plan'], ['party_affiliation'], ['rep_quarter_summary']]",
+  "R02": "one connected component of 3 tables, rankers agree (0.25)",
+  "R03": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_product_performance'], ['depletion_measurement'], ['order_line'], ['rep_quarter_summary']]",
+  "T01": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['channel_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary'], ['territory_assignment_current'], ['visit_activity']]",
+  "T02": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_target_plan', 'quarterly_target_plan'], ['ambassador_coverage_month'], ['rep_quarter_summary'], ['visit_activity']]",
+  "T03": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['account_territory_daily'], ['account_territory_history'], ['ambassador_coverage_month'], ['quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T04": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['label'], ['rep_quarter_summary'], ['tasting_event'], ['visit_product_line']]",
+  "T05": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['depletion_measurement'], ['invoice_line'], ['rep_quarter_summary']]",
+  "T06": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['label'], ['quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T07": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['account_territory_daily'], ['account_territory_history'], ['ambassador_coverage_month'], ['quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T08": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary'], ['tasting_event', 'visit_activity']]",
+  "T09": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_product_performance', 'label'], ['order_line'], ['visit_product_line']]",
+  "T10": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['calendar_date'], ['channel_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T11": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['account_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary'], ['visit_activity']]",
+  "T12": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['depletion_measurement', 'label'], ['invoice_line']]",
+  "T13": "one connected component of 4 tables, rankers agree (0.25)",
+  "T14": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['channel_target_plan', 'quarterly_target_plan'], ['supply_forecast']]",
+  "T15": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['account_target_plan', 'channel_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T16": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['product_sku'], ['quarterly_target_plan'], ['rep_quarter_summary'], ['sales_order']]",
+  "T17": "retrieved tables form 2 disconnected components \u2014 a join path is missing: [['depletion_measurement'], ['party_affiliation', 'trade_party']]",
+  "T18": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['channel_target_plan', 'quarterly_target_plan'], ['party_affiliation'], ['visit_activity']]",
+  "T19": "one connected component of 5 tables, rankers agree (0.25)",
+  "T20": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_target_plan', 'quarterly_target_plan'], ['ambassador_coverage_month'], ['rep_quarter_summary'], ['visit_activity']]",
+  "T21": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['account_territory_daily'], ['account_territory_history'], ['ambassador_coverage_month'], ['quarterly_target_plan'], ['territory_assignment_history']]",
+  "T22": "one connected component of 5 tables, rankers agree (0.25)",
+  "T23": "one connected component of 5 tables, rankers agree (0.25)",
+  "T25": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_product_performance'], ['depletion_measurement'], ['rep_quarter_summary']]",
+  "T26": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_product_performance', 'label', 'vintage'], ['invoice_line'], ['supply_forecast']]",
+  "T27": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['ambassador_coverage_month'], ['calendar_date', 'tasting_event', 'visit_activity'], ['rep_quarter_summary']]",
+  "T28": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['account_territory_daily'], ['ambassador_coverage_month'], ['calendar_date'], ['rep_quarter_summary'], ['tasting_event']]",
+  "T29": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['quarterly_target_plan'], ['rep_quarter_summary'], ['tasting_event', 'visit_activity']]",
+  "T30": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['allocation_line'], ['ambassador_coverage_month'], ['calendar_date'], ['outbound_message'], ['rep_quarter_summary']]",
+  "T31": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['depletion_measurement'], ['invoice_line'], ['quarterly_target_plan']]",
+  "T33": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['allocation_line', 'product_sku', 'supply_forecast'], ['quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T34": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['account_target_plan', 'channel_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T35": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['account_territory_daily'], ['account_territory_history'], ['calendar_date'], ['outbound_message'], ['rep_quarter_summary']]",
+  "T36": "retrieved tables form 3 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['account_target_plan', 'channel_target_plan', 'quarterly_target_plan'], ['rep_quarter_summary']]",
+  "T37": "retrieved tables form 4 disconnected components \u2014 a join path is missing: [['account_quarter_snapshot'], ['account_target_plan', 'quarterly_target_plan'], ['calendar_date'], ['rep_quarter_summary']]",
+  "T38": "one connected component of 5 tables, rankers agree (0.43)",
+  "T39": "retrieved tables form 5 disconnected components \u2014 a join path is missing: [['calendar_date'], ['depletion_measurement'], ['invoice_line'], ['rep_quarter_summary'], ['supply_forecast']]",
+  "T40": "no table block shares meaningful vocabulary (bm25_top 6.93 < 8.24) and the rankers disagree (agreement 0.00 < 0.11)"
+ },
+ "signals": {
+  "B01": {
+   "bm25_mass": 21.778823202905045,
+   "bm25_top": 9.335678797581904,
+   "budget_used": 0.9995384615384615,
+   "n_components": 3,
+   "n_tables": 4,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "B02": {
+   "bm25_mass": 34.92880342037034,
+   "bm25_top": 12.555969181279325,
+   "budget_used": 0.8830769230769231,
+   "n_components": 2,
+   "n_tables": 4,
+   "ranker_agreement": 0.25
+  },
+  "B03": {
+   "bm25_mass": 18.235209436727423,
+   "bm25_top": 8.466014099203312,
+   "budget_used": 0.5892307692307692,
+   "n_components": 2,
+   "n_tables": 5,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "B04": {
+   "bm25_mass": 44.91965350574176,
+   "bm25_top": 16.128828892621573,
+   "budget_used": 0.8012307692307692,
+   "n_components": 2,
+   "n_tables": 4,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "B05": {
+   "bm25_mass": 25.740249077549564,
+   "bm25_top": 17.367465573685816,
+   "budget_used": 0.7564615384615384,
+   "n_components": 2,
+   "n_tables": 4,
+   "ranker_agreement": 0.25
+  },
+  "B06": {
+   "bm25_mass": 58.426221849511876,
+   "bm25_top": 21.312145279608703,
+   "budget_used": 0.8807692307692307,
+   "n_components": 1,
+   "n_tables": 4,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "B07": {
+   "bm25_mass": 25.475353416886946,
+   "bm25_top": 10.887773235884268,
+   "budget_used": 0.6261538461538462,
+   "n_components": 3,
+   "n_tables": 4,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "B08": {
+   "bm25_mass": 25.745481340942195,
+   "bm25_top": 9.409450270666865,
+   "budget_used": 0.9798461538461538,
+   "n_components": 2,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "D01": {
+   "bm25_mass": 51.92361022779488,
+   "bm25_top": 21.24053502811006,
+   "budget_used": 0.9230769230769231,
+   "n_components": 2,
+   "n_tables": 4,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "D02": {
+   "bm25_mass": 40.90102281870182,
+   "bm25_top": 17.051817368997725,
+   "budget_used": 0.9104615384615384,
+   "n_components": 1,
+   "n_tables": 4,
+   "ranker_agreement": 0.25
+  },
+  "D03": {
+   "bm25_mass": 24.967528657161253,
+   "bm25_top": 9.52347908211782,
+   "budget_used": 0.7743076923076923,
+   "n_components": 3,
+   "n_tables": 4,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "D04": {
+   "bm25_mass": 30.840081149976882,
+   "bm25_top": 10.531113307648642,
+   "budget_used": 0.942923076923077,
+   "n_components": 2,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "D05": {
+   "bm25_mass": 20.045353778002834,
+   "bm25_top": 9.709665150024055,
+   "budget_used": 0.9690769230769231,
+   "n_components": 3,
+   "n_tables": 4,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "D06": {
+   "bm25_mass": 35.73046727548979,
+   "bm25_top": 13.888916928990984,
+   "budget_used": 0.7018461538461539,
+   "n_components": 1,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "R01": {
+   "bm25_mass": 52.512793509740575,
+   "bm25_top": 18.115404969382528,
+   "budget_used": 0.7475384615384615,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "R02": {
+   "bm25_mass": 43.393914703746226,
+   "bm25_top": 18.58762934536724,
+   "budget_used": 0.844,
+   "n_components": 1,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "R03": {
+   "bm25_mass": 111.2465729702644,
+   "bm25_top": 47.79146166976235,
+   "budget_used": 0.965076923076923,
+   "n_components": 4,
+   "n_tables": 4,
+   "ranker_agreement": 0.0
+  },
+  "T01": {
+   "bm25_mass": 79.99130243832576,
+   "bm25_top": 28.119363855739778,
+   "budget_used": 0.9533846153846154,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T02": {
+   "bm25_mass": 99.91294522923741,
+   "bm25_top": 37.32995197256648,
+   "budget_used": 0.9196923076923077,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T03": {
+   "bm25_mass": 54.6723367318467,
+   "bm25_top": 18.374349781580452,
+   "budget_used": 0.7001538461538461,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T04": {
+   "bm25_mass": 33.94645926434246,
+   "bm25_top": 13.024726239165936,
+   "budget_used": 0.8056923076923077,
+   "n_components": 4,
+   "n_tables": 4,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "T05": {
+   "bm25_mass": 37.37632355418438,
+   "bm25_top": 13.383585073564795,
+   "budget_used": 0.9827692307692307,
+   "n_components": 3,
+   "n_tables": 3,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T06": {
+   "bm25_mass": 71.54383221327849,
+   "bm25_top": 26.066126336895735,
+   "budget_used": 0.9196923076923077,
+   "n_components": 4,
+   "n_tables": 4,
+   "ranker_agreement": 0.25
+  },
+  "T07": {
+   "bm25_mass": 30.83285031389912,
+   "bm25_top": 15.549813531045698,
+   "budget_used": 0.7001538461538461,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T08": {
+   "bm25_mass": 78.47113977639721,
+   "bm25_top": 29.151581177376407,
+   "budget_used": 0.9392307692307692,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T09": {
+   "bm25_mass": 31.71413060156087,
+   "bm25_top": 13.603713071393493,
+   "budget_used": 0.7743076923076923,
+   "n_components": 3,
+   "n_tables": 4,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T10": {
+   "bm25_mass": 20.90778667951962,
+   "bm25_top": 7.40136415032001,
+   "budget_used": 0.8478461538461538,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "T11": {
+   "bm25_mass": 46.28545984063557,
+   "bm25_top": 16.245083399011122,
+   "budget_used": 0.8736923076923077,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "T12": {
+   "bm25_mass": 68.70576490789999,
+   "bm25_top": 30.206135181362832,
+   "budget_used": 0.9687692307692307,
+   "n_components": 2,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "T13": {
+   "bm25_mass": 72.9649517925651,
+   "bm25_top": 31.903345890898045,
+   "budget_used": 0.7236923076923077,
+   "n_components": 1,
+   "n_tables": 4,
+   "ranker_agreement": 0.25
+  },
+  "T14": {
+   "bm25_mass": 37.2356692913116,
+   "bm25_top": 17.930854167959858,
+   "budget_used": 0.9250769230769231,
+   "n_components": 2,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "T15": {
+   "bm25_mass": 76.7032451898601,
+   "bm25_top": 28.599458342511532,
+   "budget_used": 0.8667692307692307,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 1.0
+  },
+  "T16": {
+   "bm25_mass": 31.89934874411815,
+   "bm25_top": 13.136183161019943,
+   "budget_used": 0.9712307692307692,
+   "n_components": 4,
+   "n_tables": 4,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T17": {
+   "bm25_mass": 27.11252766863516,
+   "bm25_top": 9.174270344010381,
+   "budget_used": 0.9798461538461538,
+   "n_components": 2,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "T18": {
+   "bm25_mass": 26.337671671087726,
+   "bm25_top": 11.736486515128577,
+   "budget_used": 0.8816923076923077,
+   "n_components": 3,
+   "n_tables": 4,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T19": {
+   "bm25_mass": 25.96451752798179,
+   "bm25_top": 9.33695558040659,
+   "budget_used": 0.6887692307692308,
+   "n_components": 1,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T20": {
+   "bm25_mass": 74.1101374666369,
+   "bm25_top": 25.97229972408708,
+   "budget_used": 0.9196923076923077,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T21": {
+   "bm25_mass": 39.498182864428415,
+   "bm25_top": 13.609038620714067,
+   "budget_used": 0.6886153846153846,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T22": {
+   "bm25_mass": 50.76552967798343,
+   "bm25_top": 17.20444486024735,
+   "budget_used": 0.6803076923076923,
+   "n_components": 1,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T23": {
+   "bm25_mass": 54.318457926936375,
+   "bm25_top": 21.176504489567808,
+   "budget_used": 0.7396923076923076,
+   "n_components": 1,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T25": {
+   "bm25_mass": 23.56800108287737,
+   "bm25_top": 8.659319412702649,
+   "budget_used": 0.8778461538461538,
+   "n_components": 3,
+   "n_tables": 3,
+   "ranker_agreement": 0.0
+  },
+  "T26": {
+   "bm25_mass": 31.60075203171912,
+   "bm25_top": 12.26511831700905,
+   "budget_used": 0.666,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T27": {
+   "bm25_mass": 28.781621205768786,
+   "bm25_top": 12.623025588156459,
+   "budget_used": 0.7932307692307692,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T28": {
+   "bm25_mass": 24.74664513232023,
+   "bm25_top": 12.185392146913612,
+   "budget_used": 0.6266153846153846,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.6666666666666666
+  },
+  "T29": {
+   "bm25_mass": 48.72158253819068,
+   "bm25_top": 24.072796291975568,
+   "budget_used": 0.8844615384615384,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T30": {
+   "bm25_mass": 44.67191665518678,
+   "bm25_top": 19.990900223434053,
+   "budget_used": 0.5872307692307692,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T31": {
+   "bm25_mass": 61.36252455435793,
+   "bm25_top": 34.33374608406249,
+   "budget_used": 0.9687692307692307,
+   "n_components": 3,
+   "n_tables": 3,
+   "ranker_agreement": 0.25
+  },
+  "T33": {
+   "bm25_mass": 28.38023500640211,
+   "bm25_top": 9.95059367411253,
+   "budget_used": 0.6696923076923077,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T34": {
+   "bm25_mass": 47.51961194426315,
+   "bm25_top": 18.90051096539439,
+   "budget_used": 0.8667692307692307,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "T35": {
+   "bm25_mass": 26.04899779307938,
+   "bm25_top": 8.941495160365708,
+   "budget_used": 0.5395384615384615,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.0
+  },
+  "T36": {
+   "bm25_mass": 27.402731251113394,
+   "bm25_top": 9.424389308508989,
+   "budget_used": 0.8667692307692307,
+   "n_components": 3,
+   "n_tables": 5,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "T37": {
+   "bm25_mass": 22.79415477461158,
+   "bm25_top": 9.193592185719272,
+   "budget_used": 0.756,
+   "n_components": 4,
+   "n_tables": 5,
+   "ranker_agreement": 0.25
+  },
+  "T38": {
+   "bm25_mass": 96.49181266229132,
+   "bm25_top": 32.74570073236899,
+   "budget_used": 0.5155384615384615,
+   "n_components": 1,
+   "n_tables": 5,
+   "ranker_agreement": 0.42857142857142855
+  },
+  "T39": {
+   "bm25_mass": 22.88713036198568,
+   "bm25_top": 8.089016289761584,
+   "budget_used": 0.8449230769230769,
+   "n_components": 5,
+   "n_tables": 5,
+   "ranker_agreement": 0.1111111111111111
+  },
+  "T40": {
+   "bm25_mass": 16.354427040927725,
+   "bm25_top": 6.928093114486508,
+   "budget_used": 0.6727692307692308,
+   "n_components": 2,
+   "n_tables": 5,
+   "ranker_agreement": 0.0
+  }
+ },
+ "thresholds": {
+  "ag_percentile": 25,
+  "calibrated_on": "answerable only; the 6 DECLINE questions are held out",
+  "n_calibration": 49,
+  "nm_percentile": 5,
+  "theta_ag": 0.1111111111111111,
+  "theta_nm": 8.239815413538276
+ }
+}

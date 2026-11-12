@@ -1,0 +1,80 @@
+"""
+freeze/tools/precondition.py — the freeze's precondition, checked from the database itself.
+
+Every graded number depends on db/wine.duckdb and db/build_meta.json, both gitignored, and
+eval/anchor.build_anchor() falls back to the wall clock when the sidecar is missing. This
+prints, and exits non-zero unless all of them agree:
+
+  * db/build_meta.json present, its anchor_date and content_fingerprint
+  * the fingerprint RECOMPUTED from the database by db/verify.py's own compute_fingerprint
+  * the row db/README.md records for this (architecture, numpy dispatch), via
+    db/verify.py's own reference_fingerprint
+  * eval/anchor.build_anchor()
+  * the two values the freeze was commissioned against: 2026-07-24 and f8f97ef8...
+
+Opens the database read-only. Reads the wall clock once, only to print it beside the anchor
+so a fallback would be visible; no checked value depends on it.
+"""
+import datetime
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(ROOT, "db"))
+sys.path.insert(0, os.path.join(ROOT, "eval"))
+
+import duckdb                      # noqa: E402
+import verify                      # noqa: E402
+import anchor                      # noqa: E402
+
+EXPECTED_ANCHOR = "2026-07-24"
+EXPECTED_FINGERPRINT = "f8f97ef80d95314acbe461458bece08c"
+
+
+def main():
+    meta_path = os.path.join(ROOT, "db", "build_meta.json")
+    ok = True
+    if not os.path.exists(meta_path):
+        print("build_meta.json            MISSING")
+        meta = {}
+        ok = False
+    else:
+        meta = json.load(open(meta_path))
+        print(f"build_meta.json            present")
+    print(f"sidecar anchor_date        {meta.get('anchor_date')}")
+    print(f"sidecar content_fingerprint {meta.get('content_fingerprint')}")
+
+    con = duckdb.connect(os.path.join(ROOT, "db", "wine.duckdb"), read_only=True)
+    try:
+        recomputed = verify.compute_fingerprint(con)
+    finally:
+        con.close()
+    print(f"recomputed fingerprint     {recomputed}   (db/verify.py compute_fingerprint)")
+
+    ref_anchor, ref_fp, arch, dispatch = verify.reference_fingerprint()
+    print(f"db/README.md row           ({arch}, {dispatch}) -> {ref_fp}, reference anchor {ref_anchor}")
+
+    built_anchor = anchor.build_anchor()
+    print(f"anchor.build_anchor()      {built_anchor}")
+    print(f"wall clock (display only)  {datetime.date.today().isoformat()}")
+
+    checks = [
+        ("sidecar present", bool(meta)),
+        ("recomputed == sidecar", recomputed == meta.get("content_fingerprint")),
+        ("recomputed == db/README.md row", recomputed == ref_fp),
+        (f"recomputed == {EXPECTED_FINGERPRINT}", recomputed == EXPECTED_FINGERPRINT),
+        (f"build_anchor() == {EXPECTED_ANCHOR}", built_anchor == EXPECTED_ANCHOR),
+        ("build_anchor() == sidecar anchor_date", built_anchor == meta.get("anchor_date")),
+        ("build_anchor() == db/README.md reference anchor", built_anchor == ref_anchor),
+    ]
+    print()
+    for label, good in checks:
+        print(f"  [{'PASS' if good else 'FAIL'}] {label}")
+        ok = ok and good
+    print(f"\nPRECONDITION {'HOLDS' if ok else 'FAILS'}")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

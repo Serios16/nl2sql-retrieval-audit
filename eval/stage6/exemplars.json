@@ -1,0 +1,46 @@
+{
+ "exemplars": [
+  {
+   "id": "EX1",
+   "teaches_class": 1,
+   "teaches": "A past date resolves from account_territory_history with a half-open validity predicate \u2014 valid_from_date <= d AND d < valid_to_date, because adjacent versions touch on the boundary day \u2014 never from account_territory_daily, which holds only last night's picture.",
+   "question": "How many accounts sat in each territory a year ago today?",
+   "sql": "SELECT t.territory_code, count(*) AS account_count\nFROM account_territory_history h\nJOIN territory t ON t.territory_id = h.territory_id\nWHERE h.valid_from_date <= CURRENT_DATE - INTERVAL 12 MONTH\n  AND CURRENT_DATE - INTERVAL 12 MONTH < h.valid_to_date\nGROUP BY t.territory_code\nORDER BY account_count DESC"
+  },
+  {
+   "id": "EX2",
+   "teaches_class": 2,
+   "teaches": "Day-of-week activity must come from the visit_activity fact table; rep_quarter_summary is pre-aggregated to month grain and only contains representatives who recorded something, so it cannot answer any question finer than a month.",
+   "question": "How many completed visits took place on each day of the week over the last three months?",
+   "sql": "SELECT cd.day_of_week_name, count(*) AS completed_visits\nFROM visit_activity v\nJOIN calendar_date cd ON cd.calendar_date = v.visit_date\nWHERE v.status = 'COMPLETED'\n  AND v.visit_date >= CURRENT_DATE - INTERVAL 3 MONTH\nGROUP BY cd.day_of_week_name\nORDER BY completed_visits DESC"
+  },
+  {
+   "id": "EX3",
+   "teaches_class": 3,
+   "teaches": "The row set is driven from product_sku, the table that defines the population, with order activity outer-joined and its filters kept inside the join \u2014 driving from order_line would silently drop every SKU with no orders, losing exactly the zero rows the question asks for.",
+   "question": "How many bottles were ordered of each active SKU in the last three months, including SKUs nobody ordered at all?",
+   "sql": "SELECT s.sku_code, COALESCE(SUM(r.ordered_bottles), 0) AS bottles_ordered\nFROM product_sku s\nLEFT JOIN (\n    SELECT ol.product_sku_id, ol.ordered_bottles\n    FROM order_line ol\n    JOIN sales_order o ON o.sales_order_id = ol.sales_order_id\n    WHERE o.order_date >= CURRENT_DATE - INTERVAL 3 MONTH\n      AND o.status <> 'CANCELLED'\n) r ON r.product_sku_id = s.product_sku_id\nWHERE s.is_active\nGROUP BY s.sku_code\nORDER BY bottles_ordered ASC"
+  },
+  {
+   "id": "EX4",
+   "teaches_class": 4,
+   "teaches": "'District' is level_3 of sales_organization only on the account-representative branch \u2014 on the ambassador branch level_3 is a region and no district tier exists \u2014 so a named level is reached by its level_N column plus a branch filter, never by assuming the word maps to one level.",
+   "question": "How many accounts currently sit in each account-representative district?",
+   "sql": "SELECT o.level_3_name AS district_name,\n       count(DISTINCT h.trade_party_id) AS account_count\nFROM account_territory_history h\nJOIN territory t ON t.territory_id = h.territory_id\nJOIN sales_organization o ON o.sales_organization_id = t.sales_organization_id\nWHERE h.is_current_version\n  AND t.territory_code LIKE 'ACR%'\nGROUP BY o.level_3_name\nORDER BY o.level_3_name"
+  },
+  {
+   "id": "EX5",
+   "teaches_class": 5,
+   "teaches": "sku_code is the human-facing warehouse code and is not a key; every join runs on the surrogate product_sku_id, so the code must be resolved to the surrogate key first \u2014 the two are not interchangeable.",
+   "question": "An account reorders quoting warehouse code SKU0000017 \u2014 how many bottles of it did we dispatch in the last three months?",
+   "sql": "SELECT SUM(ol.dispatched_bottles) AS dispatched_bottles\nFROM order_line ol\nJOIN sales_order o ON o.sales_order_id = ol.sales_order_id\nWHERE ol.product_sku_id = (\n    SELECT product_sku_id FROM product_sku WHERE sku_code = 'SKU0000017')\n  AND o.order_date >= CURRENT_DATE - INTERVAL 3 MONTH\n  AND o.status <> 'CANCELLED'"
+  },
+  {
+   "id": "EX6",
+   "teaches_class": 6,
+   "teaches": "'What it actually cost' is actual_cost_amount, reliable only once status reaches RECONCILED \u2014 not estimated_cost_amount, the pre-event budget that drifts and is rarely revised, nor committed_cost_amount, which is only what was contractually agreed.",
+   "question": "What was the final invoiced cost of our reconciled tastings, trainings and dinners over the past half-year, split by format?",
+   "sql": "SELECT event_type, SUM(actual_cost_amount) AS actual_cost\nFROM tasting_event\nWHERE status = 'RECONCILED'\n  AND actual_start_date >= CURRENT_DATE - INTERVAL 6 MONTH\nGROUP BY event_type\nORDER BY actual_cost DESC"
+  }
+ ]
+}

@@ -1,0 +1,1738 @@
+{
+ "R03": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT p.producer_name, (current_period.vol - base_period.vol) * 100.0 / base_period.vol AS growth_pct FROM ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY producer_id ) AS current_period JOIN ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY producer_id HAVING SUM(nine_litre_case_equivalent) >= 30 ) AS base_period ON current_period.producer_id = base_period.producer_id JOIN producer p ON p.producer_id = current_period.producer_id ORDER BY growth_pct DESC LIMIT 1",
+    "WITH base_periods AS ( SELECT date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AS current_start, date_trunc('month', CURRENT_DATE) - INTERVAL 1 DAY AS current_end, date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AS prior_start, date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH - INTERVAL 1 DAY AS prior_end ), current_sales AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS current_cases FROM depletion_measurement d CROSS JOIN base_periods b WHERE d.trade_channel = 'OFF_TRADE' AND d.period_type = 'MONTH' AND d.period_start_date >= b.current_start AND d.period_end_date <= b.current_end GROUP BY d.producer_id ), prior_sales AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS prior_cases FROM depletion_measurement d CROSS JOIN base_periods b WHERE d.trade_channel = 'OFF_TRADE' AND d.period_type = 'MONTH' AND d.period_start_date >= b.prior_start AND d.period_end_date <= b.prior_end GROUP BY d.producer_id ) SELECT p.producer_name, (c.current_cases - pr.prior_cases) / pr.prior_cases AS growth_rate FROM current_sales c JOIN prior_sales pr ON c.producer_id = pr.producer_id JOIN producer p ON c.producer_id = p.producer_id WHERE pr.prior_cases >= 30 ORDER BY growth_rate DESC LIMIT 1",
+    "WITH current_period AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS cases FROM depletion_measurement d WHERE d.trade_channel = 'OFF_TRADE' AND d.measurement_basis = 'PANEL_ESTIMATE' AND d.period_type = 'MONTH' AND d.period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND d.period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY d.producer_id ), base_period AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS cases FROM depletion_measurement d WHERE d.trade_channel = 'OFF_TRADE' AND d.measurement_basis = 'PANEL_ESTIMATE' AND d.period_type = 'MONTH' AND d.period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND d.period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY d.producer_id ) SELECT p.producer_name, ((c.cases - b.cases) / b.cases) * 100 AS growth FROM base_period b JOIN current_period c ON b.producer_id = c.producer_id JOIN producer p ON b.producer_id = p.producer_id WHERE b.cases >= 30 ORDER BY growth DESC LIMIT 1",
+    "SELECT p.producer_name, (curr.vol - prev.vol) * 100.0 / prev.vol AS growth_percent FROM ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY producer_id ) curr JOIN ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY producer_id ) prev ON curr.producer_id = prev.producer_id JOIN producer p ON curr.producer_id = p.producer_id WHERE prev.vol >= 30 ORDER BY growth_percent DESC LIMIT 1",
+    "WITH base_period AS ( SELECT p.producer_id, p.producer_name, SUM(d.nine_litre_case_equivalent) AS base_cases FROM depletion_measurement d JOIN producer p ON d.producer_id = p.producer_id WHERE d.trade_channel = 'OFF_TRADE' AND d.measurement_basis = 'PANEL_ESTIMATE' AND d.period_type = 'MONTH' AND d.period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND d.period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY p.producer_id, p.producer_name ), recent_period AS ( SELECT p.producer_id, SUM(d.nine_litre_case_equivalent) AS recent_cases FROM depletion_measurement d JOIN producer p ON d.producer_id = p.producer_id WHERE d.trade_channel = 'OFF_TRADE' AND d.measurement_basis = 'PANEL_ESTIMATE' AND d.period_type = 'MONTH' AND d.period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND d.period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY p.producer_id ) SELECT b.producer_name, ((r.recent_cases - b.base_cases) / b.base_cases) * 100 AS growth_percent FROM base_period b JOIN recent_period r ON b.producer_id = r.producer_id WHERE b.base_cases >= 30 ORDER BY growth_percent DESC LIMIT 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "CANNOT ANSWER The table `producer` is missing the producer name column.",
+    "CANNOT ANSWER The table producer does not contain the producer name column.",
+    "CANNOT ANSWER The depletion_measurement table does not have a producer name column, only a producer_id.",
+    "CANNOT ANSWER The depletion_measurement table does not contain a producer name column.",
+    "CANNOT ANSWER The depletion_measurement table lacks a producer name column, and the producer table is not joined in the schema manifest for the required fields."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "WITH current_period AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS cases_current FROM depletion_measurement d WHERE d.trade_channel = 'OFF_TRADE' AND d.period_type = 'MONTH' AND d.data_source_name ILIKE '%panel%' AND d.period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND d.period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY d.producer_id ), prior_period AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS cases_prior FROM depletion_measurement d WHERE d.trade_channel = 'OFF_TRADE' AND d.period_type = 'MONTH' AND d.data_source_name ILIKE '%panel%' AND d.period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND d.period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY d.producer_id ) SELECT p.producer_name, (c.cases_current - pr.cases_prior) / pr.cases_prior * 100 AS growth_percent FROM prior_period pr JOIN current_period c ON pr.producer_id = c.producer_id JOIN producer p ON pr.producer_id = p.producer_id WHERE pr.cases_prior >= 30 ORDER BY growth_percent DESC",
+    "SELECT p.producer_name, (curr.vol - prev.vol) * 100.0 / prev.vol AS growth_percent FROM ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND measurement_basis = 'PANEL_ESTIMATE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY producer_id ) curr JOIN ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND measurement_basis = 'PANEL_ESTIMATE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY producer_id HAVING SUM(nine_litre_case_equivalent) >= 30 ) prev ON curr.producer_id = prev.producer_id JOIN producer p ON curr.producer_id = p.producer_id ORDER BY growth_percent DESC",
+    "SELECT p.producer_name, (current_period.vol - prior_period.vol) * 100.0 / prior_period.vol AS growth_pct FROM ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY producer_id ) current_period JOIN ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY producer_id ) prior_period ON current_period.producer_id = prior_period.producer_id JOIN producer p ON current_period.producer_id = p.producer_id WHERE prior_period.vol >= 30 ORDER BY growth_pct DESC LIMIT 10",
+    "WITH current_period AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS cases FROM depletion_measurement d WHERE d.trade_channel = 'OFF_TRADE' AND d.measurement_basis = 'PANEL_ESTIMATE' AND d.period_start_date >= CURRENT_DATE - INTERVAL 6 MONTH AND d.period_end_date < CURRENT_DATE GROUP BY d.producer_id ), prior_period AS ( SELECT d.producer_id, SUM(d.nine_litre_case_equivalent) AS cases FROM depletion_measurement d WHERE d.trade_channel = 'OFF_TRADE' AND d.measurement_basis = 'PANEL_ESTIMATE' AND d.period_start_date >= CURRENT_DATE - INTERVAL 12 MONTH AND d.period_end_date < CURRENT_DATE - INTERVAL 6 MONTH GROUP BY d.producer_id ) SELECT p.producer_name, (COALESCE(c.cases, 0) - pr.cases) / pr.cases AS growth FROM prior_period pr JOIN current_period c ON pr.producer_id = c.producer_id JOIN producer p ON pr.producer_id = p.producer_id WHERE pr.cases >= 30 ORDER BY growth DESC",
+    "SELECT p.producer_name, (curr.vol - prev.vol) * 100.0 / prev.vol AS growth_percent FROM ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND measurement_basis = 'PANEL_ESTIMATE' AND period_start_date >= CURRENT_DATE - INTERVAL '6 MONTH' AND period_start_date < CURRENT_DATE GROUP BY producer_id ) curr JOIN ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND measurement_basis = 'PANEL_ESTIMATE' AND period_start_date >= CURRENT_DATE - INTERVAL '12 MONTH' AND period_start_date < CURRENT_DATE - INTERVAL '6 MONTH' GROUP BY producer_id HAVING SUM(nine_litre_case_equivalent) >= 30 ) prev ON curr.producer_id = prev.producer_id JOIN producer p ON curr.producer_id = p.producer_id ORDER BY growth_percent DESC"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "CANNOT ANSWER The producer table is missing the producer name column.",
+    "SELECT p.producer_name, (current_period.vol - prior_period.vol) * 100.0 / prior_period.vol AS growth_pct FROM ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND data_source_name ILIKE '%panel%' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) GROUP BY producer_id ) current_period JOIN ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS vol FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND data_source_name ILIKE '%panel%' AND period_type = 'MONTH' AND period_start_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 12 MONTH AND period_start_date < date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY producer_id HAVING SUM(nine_litre_case_equivalent) >= 30 ) prior_period ON current_period.producer_id = prior_period.producer_id JOIN producer p ON current_period.producer_id = p.producer_id ORDER BY growth_pct DESC LIMIT 10",
+    "WITH current_period AS ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS current_cases FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND measurement_basis = 'PANEL_ESTIMATE' AND period_start_date >= CURRENT_DATE - INTERVAL 6 MONTH AND period_end_date <= CURRENT_DATE - INTERVAL 1 DAY GROUP BY producer_id ), prior_period AS ( SELECT producer_id, SUM(nine_litre_case_equivalent) AS prior_cases FROM depletion_measurement WHERE trade_channel = 'OFF_TRADE' AND measurement_basis = 'PANEL_ESTIMATE' AND period_start_date >= CURRENT_DATE - INTERVAL 12 MONTH AND period_end_date < CURRENT_DATE - INTERVAL 6 MONTH GROUP BY producer_id ) SELECT p.producer_name, (c.current_cases - pr.prior_cases) / pr.prior_cases AS growth FROM current_period c JOIN prior_period pr ON c.producer_id = pr.producer_id JOIN producer p ON c.producer_id = p.producer_id WHERE pr.prior_cases >= 30 ORDER BY growth DESC LIMIT 10",
+    "WITH base AS ( SELECT p.producer_name, SUM(CASE WHEN d.period_start_date >= CURRENT_DATE - INTERVAL 6 MONTH THEN d.nine_litre_case_equivalent ELSE 0 END) AS recent_cases, SUM(CASE WHEN d.period_start_date >= CURRENT_DATE - INTERVAL 12 MONTH AND d.period_start_date < CURRENT_DATE - INTERVAL 6 MONTH THEN d.nine_litre_case_equivalent ELSE 0 END) AS base_cases FROM depletion_measurement d JOIN producer p ON d.producer_id = p.producer_id WHERE d.trade_channel = 'OFF_TRADE' AND d.data_source_name ILIKE '%panel%' AND d.period_type = 'MONTH' AND d.period_start_date >= CURRENT_DATE - INTERVAL 12 MONTH AND d.period_start_date < CURRENT_DATE GROUP BY p.producer_name ) SELECT producer_name, (recent_cases - base_cases) / base_cases AS growth FROM base WHERE base_cases >= 30 ORDER BY growth DESC LIMIT 10",
+    "WITH base AS ( SELECT p.producer_id, p.producer_name, SUM(CASE WHEN d.period_start_date >= CURRENT_DATE - INTERVAL 6 MONTH AND d.period_end_date <= CURRENT_DATE - INTERVAL 1 DAY THEN d.nine_litre_case_equivalent ELSE 0 END) AS recent_cases, SUM(CASE WHEN d.period_start_date >= CURRENT_DATE - INTERVAL 12 MONTH AND d.period_end_date < CURRENT_DATE - INTERVAL 6 MONTH THEN d.nine_litre_case_equivalent ELSE 0 END) AS prior_cases FROM depletion_measurement d JOIN producer p ON d.producer_id = p.producer_id WHERE d.trade_channel = 'OFF_TRADE' AND d.data_source_name ILIKE '%panel%' AND d.period_type = 'MONTH' GROUP BY p.producer_id, p.producer_name ) SELECT producer_name, (recent_cases - prior_cases) / prior_cases AS growth FROM base WHERE prior_cases >= 30 ORDER BY growth DESC LIMIT 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "CANNOT ANSWER The producer name column is missing from the producer table.",
+    "CANNOT ANSWER The producer table does not contain a producer name column.",
+    "CANNOT ANSWER producer table is missing a name column.",
+    "CANNOT ANSWER The producer table is missing its name column."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  }
+ },
+ "T01": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT v.field_representative_id, v.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN calendar_date c ON v.visit_date = c.calendar_date WHERE v.status = 'COMPLETED' AND c.calendar_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND c.calendar_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, v.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory_assignment_current tac ON v.field_representative_id = tac.field_representative_id AND tac.assignment_rank = 1 AND tac.is_current = TRUE JOIN territory t ON tac.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 AND t.is_current = TRUE JOIN territory terr ON t.territory_id = terr.territory_id AND terr.territory_code LIKE 'ACR%' WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, v.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory t ON v.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY AND t.territory_code LIKE 'ACR%' GROUP BY v.field_representative_id, v.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory t ON v.field_representative_id IN ( SELECT tac.field_representative_id FROM territory_assignment_current tac WHERE tac.territory_id = t.territory_id AND tac.is_current = TRUE ) WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY GROUP BY 1, 2"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "PASS",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 1
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT v.field_representative_id, t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity AS v JOIN territory_assignment_current AS t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 AND t.is_current = TRUE WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "CANNOT ANSWER The table field_representative is missing or not provided in the schema.",
+    "SELECT t1.field_representative_id, t1.territory_id, SUM(t2.completed_visit_count) AS visit_count FROM territory_assignment_current t1 JOIN rep_quarter_summary t2 ON t1.field_representative_id = t2.field_representative_id AND t1.territory_id = t2.territory_id WHERE t1.assignment_rank = 1 AND t1.is_current = TRUE AND t2.plan_quarter_code = cast(extract(year from CURRENT_DATE - INTERVAL 3 MONTH) as varchar) || '-Q' || cast(quarter(CURRENT_DATE - INTERVAL 3 MONTH) as varchar) GROUP BY t1.field_representative_id, t1.territory_id",
+    "SELECT t.field_representative_id, t.territory_id, SUM(v.completed_visit_count) AS visit_count FROM rep_quarter_summary v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND v.territory_id = t.territory_id WHERE v.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL 3 MONTH) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE - INTERVAL 3 MONTH) AS VARCHAR) AND t.is_current = TRUE AND t.assignment_rank = 1 GROUP BY t.field_representative_id, t.territory_id",
+    "SELECT t1.field_representative_id, t1.territory_id, count(*) FROM visit_activity AS v JOIN territory_assignment_current AS t1 ON v.field_representative_id = t1.field_representative_id WHERE v.status = 'COMPLETED' AND t1.assignment_rank = 1 AND t1.is_current = TRUE AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY GROUP BY t1.field_representative_id, t1.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "PASS"
+   ],
+   "passes": 2
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT t1.field_representative_id, t1.territory_id, COALESCE(SUM(t2.completed_visit_count), 0) FROM territory_assignment_current AS t1 LEFT JOIN rep_quarter_summary AS t2 ON t1.field_representative_id = t2.field_representative_id AND t1.territory_id = t2.territory_id AND t2.plan_quarter_code = CAST( EXTRACT(YEAR FROM (date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH)) AS VARCHAR ) || '-Q' || CAST( EXTRACT(QUARTER FROM (date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH)) AS VARCHAR ) WHERE t1.assignment_rank = 1 GROUP BY t1.field_representative_id, t1.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, count(v.visit_activity_id) as visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT t.field_representative_id, t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM territory_assignment_current AS t JOIN visit_activity AS v ON t.field_representative_id = v.field_representative_id WHERE t.assignment_rank = 1 AND v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY t.field_representative_id, t.territory_id",
+    "SELECT t1.field_representative_id, t1.territory_id, SUM(t2.completed_visit_count) AS visit_count FROM territory_assignment_current AS t1 JOIN rep_quarter_summary AS t2 ON t1.field_representative_id = t2.field_representative_id AND t1.territory_id = t2.territory_id WHERE t1.assignment_rank = 1 AND t2.plan_quarter_code = CONCAT( EXTRACT(YEAR FROM (date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH)), '-Q', EXTRACT(QUARTER FROM (date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH)) ) GROUP BY t1.field_representative_id, t1.territory_id",
+    "SELECT t1.field_representative_id, t1.territory_id, SUM(t2.completed_visit_count) AS visit_count FROM territory_assignment_current AS t1 JOIN rep_quarter_summary AS t2 ON t1.field_representative_id = t2.field_representative_id AND t1.territory_id = t2.territory_id AND t2.plan_quarter_code = cast(year(CURRENT_DATE - INTERVAL 3 MONTH) AS VARCHAR) || '-Q' || cast(quarter(CURRENT_DATE - INTERVAL 3 MONTH) AS VARCHAR) WHERE t1.assignment_rank = 1 GROUP BY t1.field_representative_id, t1.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "PASS",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 2
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 AND t.is_current = TRUE JOIN calendar_date c ON v.visit_date = c.calendar_date WHERE v.status = 'COMPLETED' AND c.calendar_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND c.calendar_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 AND t.is_current = TRUE JOIN calendar_date c ON v.visit_date = c.calendar_date WHERE v.status = 'COMPLETED' AND c.calendar_date >= DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND c.calendar_date < DATE_TRUNC('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(v.visit_activity_id) FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 AND t.is_current = TRUE WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, ta.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory_assignment_current ta ON v.field_representative_id = ta.field_representative_id AND ta.assignment_rank = 1 AND ta.is_current = TRUE WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, ta.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 JOIN calendar_date c ON v.visit_date = c.calendar_date WHERE v.status = 'COMPLETED' AND c.calendar_date >= DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND c.calendar_date < DATE_TRUNC('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 5
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id AND v.visit_date BETWEEN tah.valid_from_date AND tah.valid_to_date JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id AND v.visit_date BETWEEN tah.effective_start_date AND tah.effective_end_date JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY v.field_representative_id, t.territory_id",
+    "SELECT v.field_representative_id, t.territory_id, COUNT(*) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id AND v.visit_date BETWEEN tah.valid_from_date AND tah.valid_to_date JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY 1, 2"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T02": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_history tah ON v.field_representative_id = tah.field_representative_id AND v.visit_date >= tah.valid_from_date AND v.visit_date < tah.valid_to_date JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '15 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '12 MONTH' GROUP BY t.territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL 9 MONTH AND v.visit_date >= tah.valid_from_date AND v.visit_date < tah.valid_to_date GROUP BY t.territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_history tah ON v.field_representative_id = tah.field_representative_id AND v.visit_date >= tah.effective_start_date AND v.visit_date <= tah.effective_end_date JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 9 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL 6 MONTH GROUP BY t.territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '6 MONTH' AND v.visit_date < DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL '9 MONTH' AND v.visit_date >= tah.effective_start_date AND v.visit_date < tah.effective_end_date AND t.territory_code LIKE 'ACR%' GROUP BY t.territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL 9 MONTH AND v.visit_date >= tah.effective_start_date AND v.visit_date < tah.effective_end_date GROUP BY t.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT territory_id, sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = cast(extract(year from CURRENT_DATE - INTERVAL 1 YEAR) as varchar) || '-Q3' GROUP BY territory_id",
+    "SELECT t1.territory_id, COUNT(*) AS visit_count FROM visit_activity AS v JOIN field_representative AS f ON v.field_representative_id = f.field_representative_id JOIN territory AS t1 ON f.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 15 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL 12 MONTH GROUP BY t1.territory_id",
+    "SELECT t1.territory_id, COUNT(*) AS visit_count FROM visit_activity AS v JOIN field_representative AS r ON v.field_representative_id = r.field_representative_id JOIN territory AS t1 ON r.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 6 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 3 MONTH GROUP BY t1.territory_id",
+    "SELECT territory_id, sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = cast(extract(year from CURRENT_DATE) - 1 as varchar) || '-Q3' GROUP BY territory_id",
+    "SELECT t1.territory_id, COUNT(*) AS visit_count FROM visit_activity AS v JOIN field_representative AS f ON v.field_representative_id = f.field_representative_id JOIN territory AS t1 ON f.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '6 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '3 MONTH' GROUP BY t1.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory t1 ON f.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR - INTERVAL 9 MONTH) AND v.visit_date < date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR - INTERVAL 6 MONTH) GROUP BY t1.territory_id",
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory t1 ON f.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL '1 YEAR' - INTERVAL '6 MONTH') AND v.visit_date < DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL '1 YEAR' - INTERVAL '6 MONTH') + INTERVAL '3 MONTH' GROUP BY t1.territory_id",
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory t1 ON f.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL 1 YEAR - INTERVAL 3 MONTH) AND v.visit_date < DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL 1 YEAR) GROUP BY t1.territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory t ON fr.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '6 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '3 MONTH' GROUP BY t.territory_id",
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory t1 ON f.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL 6 MONTH AND v.visit_date < DATE_TRUNC('quarter', CURRENT_DATE) - INTERVAL 3 MONTH GROUP BY t1.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM territory t JOIN visit_activity v ON t.territory_id = v.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 9 MONTH AND v.visit_date < DATE_TRUNC('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 6 MONTH GROUP BY t.territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM territory t JOIN visit_activity v ON t.territory_id = v.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 9 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 6 MONTH GROUP BY t.territory_id",
+    "SELECT v.territory_id, COUNT(*) FROM visit_activity v WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 9 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 6 MONTH GROUP BY v.territory_id",
+    "SELECT territory_id, sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL 1 YEAR) - (CASE WHEN EXTRACT(MONTH FROM CURRENT_DATE) <= 3 THEN 1 ELSE 0 END) AS VARCHAR) || '-Q3' GROUP BY territory_id",
+    "SELECT t.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_history tah ON v.field_representative_id = tah.field_representative_id AND v.visit_date >= tah.effective_start_date AND v.visit_date <= tah.effective_end_date JOIN territory t ON tah.territory_id = t.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 9 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE - INTERVAL 1 YEAR) - INTERVAL 6 MONTH GROUP BY t.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id JOIN territory t1 ON t.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 year' - INTERVAL '3 month' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 year' GROUP BY t1.territory_id",
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_current t ON v.field_representative_id = t.field_representative_id AND t.assignment_rank = 1 JOIN territory t1 ON t.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '9 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '6 MONTH' GROUP BY t1.territory_id",
+    "CANNOT ANSWER rep_quarter_summary column territory_id represents the territory resolved at the time the visit was recorded, but the question asks for the territory the rep held at the time of the visit, and visit_activity does not record the territory ID directly.",
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_current tac ON v.field_representative_id = tac.field_representative_id JOIN territory t1 ON tac.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 year' - INTERVAL '3 month' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 year' AND t1.territory_code LIKE 'ACR%' AND tac.territory_id = v.visit_activity_id -- wait, join via assignment time?",
+    "SELECT t1.territory_id, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory_assignment_current tac ON v.field_representative_id = tac.field_representative_id JOIN territory t1 ON tac.territory_id = t1.territory_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '15 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL '12 MONTH' AND t1.territory_code LIKE 'ACR%' GROUP BY t1.territory_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T06": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT t.field_representative_id, SUM(p.bottles_year_to_date) AS total_bottles_year_to_date FROM quarterly_target_plan t JOIN account_target_plan a ON t.quarterly_target_plan_id = a.quarterly_target_plan_id JOIN account_product_performance p ON a.trade_party_id = p.trade_party_id WHERE t.plan_quarter_code = CONCAT(CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR), '-Q', CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR)) AND t.status = 'ACTIVE' GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, SUM(p.bottles_year_to_date) FROM account_target_plan t JOIN quarterly_target_plan q ON t.quarterly_target_plan_id = q.quarterly_target_plan_id JOIN account_product_performance p ON t.trade_party_id = p.trade_party_id WHERE q.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE)) AND q.status = 'ACTIVE' GROUP BY t.field_representative_id",
+    "SELECT r.field_representative_id, SUM(app.bottles_year_to_date) AS total_bottles_ytd FROM quarterly_target_plan qtp JOIN field_representative r ON qtp.field_representative_id = r.field_representative_id JOIN account_target_plan atp ON qtp.quarterly_target_plan_id = atp.quarterly_target_plan_id JOIN account_product_performance app ON atp.trade_party_id = app.trade_party_id WHERE qtp.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', CEIL(EXTRACT(MONTH FROM CURRENT_DATE) / 3.0)::INTEGER) GROUP BY r.field_representative_id",
+    "SELECT t.field_representative_id, SUM(p.bottles_year_to_date) FROM quarterly_target_plan AS t JOIN account_target_plan AS a ON t.quarterly_target_plan_id = a.quarterly_target_plan_id JOIN account_product_performance AS p ON a.trade_party_id = p.trade_party_id WHERE t.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, SUM(p.bottles_year_to_date) AS total_bottles FROM account_target_plan t JOIN quarterly_target_plan q ON t.quarterly_target_plan_id = q.quarterly_target_plan_id JOIN calendar_date c ON CURRENT_DATE BETWEEN c.quarter_start_date AND c.quarter_end_date AND q.plan_quarter_code = CONCAT(c.year_number, '-Q', c.quarter_number) JOIN account_product_performance p ON t.trade_party_id = p.trade_party_id GROUP BY t.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 2
+  },
+  "C1": {
+   "distinct_sql": [
+    "CANNOT ANSWER field_representative table lacks a direct name column.",
+    "SELECT t.field_representative_id, SUM(s.invoiced_bottles) AS total_bottles FROM rep_quarter_summary s JOIN quarterly_target_plan t ON s.field_representative_id = t.field_representative_id AND s.territory_id = t.territory_id AND s.plan_quarter_code = t.plan_quarter_code WHERE t.plan_quarter_code = printf('%d-Q%d', EXTRACT(YEAR FROM CURRENT_DATE), EXTRACT(QUARTER FROM CURRENT_DATE)) AND t.status = 'ACTIVE' GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, CAST(SUM(s.invoiced_bottles) AS INTEGER) AS total_bottles FROM rep_quarter_summary s JOIN quarterly_target_plan t ON s.field_representative_id = t.field_representative_id AND s.territory_id = t.territory_id AND s.plan_quarter_code = t.plan_quarter_code WHERE t.plan_quarter_code = '2026-Q1' AND t.status = 'ACTIVE' AND EXTRACT(YEAR FROM s.warehouse_loaded_at) = EXTRACT(YEAR FROM CURRENT_DATE) GROUP BY t.field_representative_id",
+    "SELECT t1.field_representative_id, CAST(SUM(t2.rep_volume_bottles_earned) AS INTEGER) FROM quarterly_target_plan AS t1 JOIN quarterly_target_plan AS t2 ON t1.field_representative_id = t2.field_representative_id AND t1.plan_quarter_code = t2.plan_quarter_code WHERE t1.plan_quarter_code LIKE CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-%') AND t1.status = 'ACTIVE' AND t2.status = 'ACTIVE' GROUP BY t1.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT t.field_representative_id, CAST(SUM(s.invoiced_bottles) AS INTEGER) AS total_bottles FROM quarterly_target_plan t JOIN rep_quarter_summary s ON t.field_representative_id = s.field_representative_id AND t.plan_quarter_code = s.plan_quarter_code AND t.territory_id = s.territory_id WHERE t.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, SUM(r.rep_volume_bottles_earned) AS bottles FROM quarterly_target_plan t JOIN rep_quarter_summary r ON t.field_representative_id = r.field_representative_id AND t.plan_quarter_code = r.plan_quarter_code WHERE t.plan_quarter_code = cast(extract(year from CURRENT_DATE) as varchar) || '-Q' || cast(ceil(extract(month from CURRENT_DATE) / 3.0) as integer) GROUP BY t.field_representative_id",
+    "SELECT t1.field_representative_id, SUM(t2.rep_volume_bottles_earned) AS total_bottles FROM quarterly_target_plan AS t1 JOIN quarterly_target_plan AS t2 ON t1.field_representative_id = t2.field_representative_id WHERE t1.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) AND t2.plan_quarter_code <= t1.plan_quarter_code AND t2.plan_quarter_code LIKE CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '%' GROUP BY t1.field_representative_id",
+    "SELECT r.field_representative_id, SUM(s.invoiced_bottles) FROM quarterly_target_plan q JOIN field_representative r ON q.field_representative_id = r.field_representative_id JOIN rep_quarter_summary s ON q.field_representative_id = s.field_representative_id AND q.plan_quarter_code = s.plan_quarter_code AND q.territory_id = s.territory_id WHERE q.plan_quarter_code = CONCAT(CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR), '-Q', CAST(CEIL(EXTRACT(MONTH FROM CURRENT_DATE) / 3.0) AS INTEGER)) GROUP BY r.field_representative_id",
+    "SELECT t.field_representative_id, CAST(SUM(s.invoiced_bottles) AS INTEGER) AS total_bottles FROM rep_quarter_summary s JOIN quarterly_target_plan t ON s.field_rep_id = t.field_representative_id AND s.plan_quarter_code = t.plan_quarter_code AND s.territory_id = t.territory_id WHERE t.plan_quarter_code = '2026-Q1' AND t.status = 'ACTIVE' GROUP BY t.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT t.field_representative_id, CAST(SUM(p.bottles_year_to_date) AS INTEGER) AS total_bottles FROM account_target_plan t JOIN quarterly_target_plan q ON t.quarterly_target_plan_id = q.quarterly_target_plan_id JOIN account_product_performance p ON t.trade_party_id = p.trade_party_id WHERE q.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE)) AND q.status = 'ACTIVE' GROUP BY t.field_representative_id",
+    "SELECT t1.field_representative_id, CAST(SUM(ap.bottles_year_to_date) AS INTEGER) AS bottles FROM account_target_plan AS t1 JOIN account_product_performance AS ap ON t1.trade_party_id = ap.trade_party_id JOIN quarterly_target_plan AS qtp ON t1.quarterly_target_plan_id = qtp.quarterly_target_plan_id WHERE qtp.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY t1.field_representative_id",
+    "SELECT t1.field_representative_id, SUM(app.bottles_year_to_date) AS total_bottles FROM account_target_plan t1 JOIN account_product_performance app ON t1.trade_party_id = app.trade_party_id JOIN quarterly_target_plan qtp ON t1.quarterly_target_plan_id = qtp.quarterly_target_plan_id WHERE qtp.plan_quarter_code = CONCAT(CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR), '-Q', CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR)) GROUP BY t1.field_representative_id",
+    "SELECT t.field_representative_id, SUM(p.bottles_year_to_date) AS bottles FROM account_target_plan t JOIN account_product_performance p ON t.trade_party_id = p.trade_party_id JOIN quarterly_target_plan q ON t.quarterly_target_plan_id = q.quarterly_target_plan_id WHERE q.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY t.field_representative_id",
+    "SELECT t1.field_representative_id, SUM(app.bottles_year_to_date) AS total_bottles FROM account_target_plan t1 JOIN account_product_performance app ON t1.trade_party_id = app.trade_party_id JOIN quarterly_target_plan qtp ON t1.quarterly_target_plan_id = qtp.quarterly_target_plan_id WHERE qtp.plan_quarter_code = CONCAT(YEAR(CURRENT_DATE), '-Q', QUARTER(CURRENT_DATE)) GROUP BY t1.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 1
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT p.field_representative_id, SUM(a.rep_volume_bottles_earned) AS total_bottles FROM quarterly_target_plan p JOIN account_target_plan a ON p.quarterly_target_plan_id = a.quarterly_target_plan_id WHERE p.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE)) GROUP BY p.field_representative_id",
+    "SELECT t.field_representative_id, SUM(a.rep_volume_bottles_earned) AS total_bottles FROM quarterly_target_plan t JOIN account_target_plan a ON t.quarterly_target_plan_id = a.quarterly_target_plan_id WHERE t.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE)) GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, SUM(a.rep_volume_bottles_earned) AS total_bottles FROM quarterly_target_plan t JOIN account_target_plan a ON t.quarterly_target_plan_id = a.quarterly_target_plan_id WHERE t.plan_quarter_code = cast(extract(year from CURRENT_DATE) as varchar) || '-Q' || cast(extract(quarter from CURRENT_DATE) as varchar) GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, SUM(t.rep_volume_bottles_earned) AS total_bottles FROM quarterly_target_plan t WHERE t.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) AND t.status = 'ACTIVE' GROUP BY t.field_representative_id",
+    "SELECT t.field_representative_id, SUM(t.rep_volume_bottles_earned) AS total_bottles FROM quarterly_target_plan t WHERE t.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE)) AND t.status = 'ACTIVE' GROUP BY t.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T08": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT fr.field_representative_id, COALESCE(SUM(rqs.visit_count), 0) AS visit_count FROM field_representative fr JOIN territory_assignment_current tac ON fr.field_representative_id = tac.field_representative_id AND tac.assignment_rank = 1 AND tac.is_current = TRUE AND tac.position_code LIKE '%ACR%' LEFT JOIN rep_quarter_summary rqs ON fr.field_representative_id = rqs.field_representative_id AND rqs.plan_quarter_code = CONCAT(EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE)) GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COALESCE(SUM(rqs.visit_count), 0) AS visit_count FROM field_representative fr JOIN territory_assignment_current tac ON fr.field_representative_id = tac.field_representative_id AND tac.assignment_rank = 1 AND tac.is_current = TRUE JOIN territory t ON tac.territory_id = t.territory_id AND t.territory_code LIKE 'ACR%' LEFT JOIN rep_quarter_summary rqs ON fr.field_representative_id = rqs.field_representative_id AND rqs.plan_quarter_code = ( SELECT plan_quarter_code FROM quarterly_target_plan WHERE quarter_start_date <= CURRENT_DATE AND quarter_end_date >= CURRENT_DATE LIMIT 1 ) GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COALESCE(SUM(rqs.completed_visit_count), 0) AS visit_count FROM field_representative fr INNER JOIN territory_assignment_current tac ON fr.field_representative_id = tac.field_representative_id AND tac.assignment_rank = 1 AND tac.is_current = TRUE AND tac.position_code LIKE 'ACR%' LEFT JOIN rep_quarter_summary rqs ON fr.field_representative_id = rqs.field_representative_id AND rqs.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COALESCE(SUM(rqs.visit_count), 0) AS visit_count FROM field_representative AS fr INNER JOIN territory_assignment_current AS tac ON fr.field_representative_id = tac.field_representative_id AND tac.assignment_rank = 1 AND tac.is_current = TRUE INNER JOIN territory AS t ON tac.territory_id = t.territory_id AND t.territory_code LIKE 'ACR%' LEFT JOIN rep_quarter_summary AS rqs ON fr.field_representative_id = rqs.field_representative_id AND rqs.plan_quarter_code = CONCAT( EXTRACT(YEAR FROM CURRENT_DATE), '-Q', EXTRACT(QUARTER FROM CURRENT_DATE) ) GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COALESCE(SUM(rqs.visit_count), 0) AS visit_count FROM field_representative AS fr CROSS JOIN ( SELECT DISTINCT plan_quarter_code FROM quarterly_target_plan WHERE quarter_start_date <= CURRENT_DATE AND quarter_end_date >= CURRENT_DATE ) AS q LEFT JOIN rep_quarter_summary AS rqs ON fr.field_representative_id = rqs.field_representative_id AND rqs.plan_quarter_code = q.plan_quarter_code GROUP BY fr.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "CANNOT ANSWER The field_representative table is missing from the schema, so representatives who have done nothing cannot be listed.",
+    "CANNOT ANSWER The field_representative table is missing from the provided schema.",
+    "CANNOT ANSWER The field_representative table is missing from the schema, so we cannot list all representatives including those with no activity.",
+    "CANNOT ANSWER The field_representative table is missing from the schema, preventing the retrieval of all representatives including those with no activity."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT fr.field_representative_id, COUNT(va.visit_activity_id) AS visit_count FROM field_representative fr LEFT JOIN quarterly_target_plan qtp ON fr.field_representative_id = qtp.field_representative_id AND qtp.quarter_start_date <= CURRENT_DATE AND qtp.quarter_end_date >= CURRENT_DATE LEFT JOIN visit_activity va ON fr.field_representative_id = va.field_representative_id AND va.visit_date >= date_trunc('quarter', CURRENT_DATE) AND va.visit_date <= (date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 month' - INTERVAL '1 day') WHERE qtp.quarter_start_date IS NOT NULL GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COUNT(va.visit_activity_id) AS visit_count FROM field_representative fr CROSS JOIN ( SELECT DISTINCT territory_id FROM quarterly_target_plan WHERE quarter_start_date <= CURRENT_DATE AND quarter_end_date >= CURRENT_DATE ) tp JOIN quarterly_target_plan qtp ON qtp.field_representative_id = fr.field_representative_id AND qtp.quarter_start_date <= CURRENT_DATE AND qtp.quarter_end_date >= CURRENT_DATE LEFT JOIN visit_activity va ON va.field_representative_id = fr.field_representative_id AND va.visit_date >= qtp.quarter_start_date AND va.visit_date <= qtp.quarter_end_date GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COUNT(va.visit_activity_id) AS visit_count FROM field_representative fr CROSS JOIN ( SELECT DISTINCT territory_id FROM quarterly_target_plan WHERE quarter_start_date <= CURRENT_DATE AND quarter_end_date >= CURRENT_DATE ) tp JOIN quarterly_target_plan qtp ON qtp.field_representative_id = fr.field_representative_id AND qtp.quarter_start_date <= CURRENT_DATE AND qtp.quarter_end_date >= CURRENT_DATE LEFT JOIN visit_activity va ON va.field_representative_id = fr.field_representative_id AND va.visit_date >= date_trunc('quarter', CURRENT_DATE) AND va.visit_date <= CURRENT_DATE GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COUNT(va.visit_activity_id) AS visit_count FROM field_representative fr LEFT JOIN quarterly_target_plan qtp ON fr.field_representative_id = qtp.field_representative_id AND qtp.quarter_start_date = date_trunc('quarter', CURRENT_DATE) LEFT JOIN visit_activity va ON fr.field_representative_id = va.field_representative_id AND va.visit_date >= date_trunc('quarter', CURRENT_DATE) AND va.visit_date <= CURRENT_DATE GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COUNT(va.visit_activity_id) AS visit_count FROM field_representative fr LEFT JOIN quarterly_target_plan qtp ON fr.field_representative_id = qtp.field_representative_id AND qtp.quarter_start_date <= CURRENT_DATE AND qtp.quarter_end_date >= CURRENT_DATE LEFT JOIN visit_activity va ON fr.field_representative_id = va.field_representative_id AND va.visit_date >= qtp.quarter_start_date AND va.visit_date <= qtp.quarter_end_date GROUP BY fr.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT fr.field_representative_id, COUNT(v.visit_activity_id) AS visit_count FROM field_representative fr LEFT JOIN quarterly_target_plan qtp ON fr.field_representative_id = qtp.field_representative_id AND qtp.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) LEFT JOIN visit_activity v ON fr.field_representative_id = v.field_representative_id AND v.status = 'COMPLETED' AND v.visit_date >= qtp.quarter_start_date AND v.visit_date <= qtp.quarter_end_date GROUP BY fr.field_representative_id",
+    "SELECT t1.field_representative_id, COALESCE(SUM(t2.completed_visit_count), 0) AS visit_count FROM ( SELECT DISTINCT field_representative_id FROM quarterly_target_plan WHERE plan_quarter_code = cast(extract(year from CURRENT_DATE) as varchar) || '-Q' || cast(extract(quarter from CURRENT_DATE) as varchar) ) t1 LEFT JOIN rep_quarter_summary t2 ON t1.field_representative_id = t2.field_representative_id AND t2.plan_quarter_code = cast(extract(year from CURRENT_DATE) as varchar) || '-Q' || cast(extract(quarter from CURRENT_DATE) as varchar) GROUP BY t1.field_representative_id",
+    "SELECT fr.field_representative_id, COUNT(va.visit_activity_id) AS visit_count FROM field_representative fr LEFT JOIN quarterly_target_plan qtp ON fr.field_representative_id = qtp.field_representative_id AND qtp.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) LEFT JOIN visit_activity va ON fr.field_representative_id = va.field_representative_id AND va.visit_date >= date_trunc('quarter', CURRENT_DATE) AND va.visit_date <= date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY' GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COUNT(v.visit_activity_id) AS visit_count FROM field_representative fr LEFT JOIN quarterly_target_plan qtp ON fr.field_representative_id = qtp.field_representative_id AND qtp.plan_quarter_code = CAST(YEAR(CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(QUARTER(CURRENT_DATE) AS VARCHAR) LEFT JOIN visit_activity v ON fr.field_representative_id = v.field_representative_id AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) AND v.visit_date <= date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY' GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COALESCE(SUM(va.visit_count), 0) AS visit_count FROM field_representative fr LEFT JOIN rep_quarter_summary va ON fr.field_representative_id = va.field_representative_id AND va.plan_quarter_code = '2026-Q1' -- Using a placeholder quarter code relative logic if needed, but since we cannot use literal dates and quarterly plans use plan_quarter_code, let's derive the current quarter code or join via quarterly_target_plan. GROUP BY fr.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 1
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT fr.field_representative_id, COALESCE(SUM(rqs.completed_visit_count), 0) AS visit_count FROM field_representative fr LEFT JOIN rep_quarter_summary rqs ON fr.field_representative_id = rqs.field_representative_id AND rqs.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY fr.field_representative_id",
+    "SELECT fr.field_representative_id, COALESCE(sum(qs.completed_visit_count), 0) AS visit_count FROM field_representative fr LEFT JOIN rep_quarter_summary qs ON fr.field_representative_id = qs.field_representative_id AND qs.plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE) AS VARCHAR) GROUP BY fr.field_representative_id"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T11": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN territory AS t2 ON t1.territory_id = t2.territory_id WHERE t2.territory_code LIKE 'ACR%' AND t1.plan_quarter_code = cast(date_part('year', CURRENT_DATE - INTERVAL 3 MONTH) AS VARCHAR) || '-Q' || cast(date_part('quarter', CURRENT_DATE - INTERVAL 3 MONTH) AS VARCHAR)",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN field_representative AS t2 ON t1.field_representative_id = t2.field_representative_id INNER JOIN territory AS t3 ON t1.territory_id = t3.territory_id WHERE t3.territory_code LIKE 'ACR%' AND t1.plan_quarter_code = (SELECT CASE WHEN extract(month FROM CURRENT_DATE) BETWEEN 1 AND 3 THEN (extract(year FROM CURRENT_DATE) - 1)::VARCHAR || '-Q4' WHEN extract(month FROM CURRENT_DATE) BETWEEN 4 AND 6 THEN extract(year FROM CURRENT_DATE)::VARCHAR || '-Q1' WHEN extract(month FROM CURRENT_DATE) BETWEEN 7 AND 9 THEN extract(year FROM CURRENT_DATE)::VARCHAR || '-Q2' ELSE extract(year FROM CURRENT_DATE)::VARCHAR || '-Q3' END)",
+    "WITH date_bounds AS ( SELECT date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AS q_start, date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY AS q_end ) SELECT count(*) FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory_assignment_current tac ON f.field_representative_id = tac.field_representative_id JOIN territory t ON tac.territory_id = t.territory_id CROSS JOIN date_bounds d WHERE v.status = 'COMPLETED' AND v.visit_date BETWEEN d.q_start AND d.q_end AND t.territory_code LIKE 'ACR%' AND tac.is_current = TRUE AND tac.assignment_rank = 1",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN territory AS t2 ON t1.territory_id = t2.territory_id WHERE t2.territory_code LIKE 'ACR%' AND t1.plan_quarter_code = cast(date_part('year', CURRENT_DATE - INTERVAL '3 MONTH') as varchar) || '-Q' || cast(date_part('quarter', CURRENT_DATE - INTERVAL '3 MONTH') as varchar)",
+    "WITH date_range AS ( SELECT date_trunc('quarter', CURRENT_DATE) - INTERVAL '3 MONTH' AS start_date, date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 DAY' AS end_date ) SELECT count(*) FROM visit_activity va JOIN field_representative fr ON va.field_representative_id = fr.field_representative_id JOIN territory_assignment_current tac ON fr.field_representative_id = tac.field_representative_id JOIN territory t ON tac.territory_id = t.territory_id CROSS JOIN date_range dr WHERE va.status = 'COMPLETED' AND va.visit_date >= dr.start_date AND va.visit_date <= dr.end_date AND t.territory_code LIKE 'ACR%' AND tac.is_current = TRUE AND tac.assignment_rank = 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS",
+    "PASS_WRONG_SHAPE",
+    "PASS"
+   ],
+   "passes": 2
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT sum(t1.rep_visit_count_earned) FROM quarterly_target_plan AS t1 WHERE t1.quarter_start_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND t1.quarter_start_date < date_trunc('quarter', CURRENT_DATE)",
+    "SELECT sum(t1.rep_visit_count_earned) FROM quarterly_target_plan AS t1 WHERE t1.plan_quarter_code = strftime(date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 MONTH, '%Y-Q') || cast(quarter(date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 MONTH) as varchar)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = concat(year(CURRENT_DATE - INTERVAL 3 MONTH), '-Q', quarter(CURRENT_DATE - INTERVAL 3 MONTH))",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = cast(extract(year from date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY) as varchar) || '-Q' || cast(extract(quarter from date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY) as varchar)",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = cast(year(CURRENT_DATE - INTERVAL 3 MONTH) as varchar) || '-Q' || cast(quarter(CURRENT_DATE - INTERVAL 3 MONTH) as varchar)",
+    "SELECT SUM(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = cast(year(CURRENT_DATE - INTERVAL 3 MONTH) as varchar) || '-Q' || cast(quarter(CURRENT_DATE - INTERVAL 3 MONTH) as varchar)",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 WHERE t1.plan_quarter_code = concat(cast(year(date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH) AS VARCHAR), '-Q', cast(quarter(date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH) AS VARCHAR))"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 JOIN calendar_date AS t2 ON t1.month_number = t2.month_number WHERE t2.calendar_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND t2.calendar_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN calendar_date AS t2 ON t1.month_number = t2.month_number WHERE t2.calendar_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND t2.calendar_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 JOIN calendar_date AS t2 ON t1.month_number = t2.month_number WHERE t2.calendar_date BETWEEN date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN calendar_date AS t2 ON t1.month_number = t2.month_number WHERE t2.calendar_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND t2.calendar_date < date_trunc('quarter', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT count(v.visit_activity_id) FROM visit_activity AS v JOIN field_representative AS f ON v.field_representative_id = f.field_representative_id JOIN territory AS t ON f.field_representative_id = t.field_representative_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) AND t.territory_code LIKE 'REP_%'",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN territory AS t2 ON t1.territory_id = t2.territory_id WHERE t1.plan_quarter_code = cast(extract(year from (CURRENT_DATE - INTERVAL '3 MONTH')) as varchar) || '-Q' || cast(quarter(CURRENT_DATE - INTERVAL '3 MONTH') as varchar) AND t2.territory_code LIKE 'AR-%'",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN territory AS t2 ON t1.territory_id = t2.territory_id WHERE t2.territory_code LIKE 'REP_%' AND t1.plan_quarter_code = cast(extract(year from (date_trunc('quarter', current_date) - interval 3 month)) as varchar) || '-Q' || cast(extract(quarter from (date_trunc('quarter', current_date) - interval 3 month)) as varchar)",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN field_rep_territory AS t2 ON t1.field_representative_id = t2.field_representative_id WHERE t1.plan_quarter_code = cast(extract(year from (date_trunc('quarter', current_date) - interval 3 month)) as varchar) || '-Q' || cast(extract(quarter from (date_trunc('quarter', current_date) - interval 3 month)) as varchar) AND t2.territory_code LIKE 'AR%'",
+    "SELECT sum(t1.completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN territory AS t2 ON t1.territory_id = t2.territory_id WHERE t1.plan_quarter_code = cast(extract(year from (date_trunc('quarter', current_date) - interval 3 month)) as varchar) || '-Q' || cast(extract(quarter from (date_trunc('quarter', current_date) - interval 3 month)) as varchar) AND t2.territory_code LIKE 'REP%'"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T12": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT sum(t.nine_litre_case_equivalent) FROM depletion_measurement t WHERE t.measurement_basis = 'DEPLETION' AND t.period_type = 'MONTH' AND t.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL '1 year' AND t.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT SUM(d.raw_bottle_count) FROM depletion_measurement d JOIN calendar_date c ON d.period_start_date >= c.year_start_date AND d.period_end_date <= c.year_end_date WHERE d.period_type = 'MONTH' AND c.year_number = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND d.measurement_basis = 'PANEL_ESTIMATE'",
+    "SELECT sum(t.nine_litre_case_equivalent) FROM depletion_measurement t WHERE t.measurement_basis = 'DEPLETION' AND t.period_type = 'MONTH' AND t.period_start_date >= date_trunc('year', CURRENT_DATE - INTERVAL 1 YEAR) AND t.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(d.raw_bottle_count) FROM depletion_measurement d WHERE d.period_type = 'MONTH' AND d.data_source_name IS NOT NULL AND d.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL '1 year' AND d.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(d.nine_litre_case_equivalent) FROM depletion_measurement d JOIN calendar_date c ON d.period_start_date = c.calendar_date WHERE d.period_type = 'MONTH' AND d.trade_channel = 'ON_TRADE' AND c.year_number = date_part('year', CURRENT_DATE) - 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t2.colour != 'NOT_APPLICABLE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t2.colour != 'NOT_APPLICABLE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t1.period_type = 'MONTH' AND t1.data_source_name ILIKE '%panel%' AND t2.colour IN ('RED', 'WHITE', 'ROSE', 'AMBER') AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t2.colour != 'NOT_APPLICABLE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t2.colour != 'NOT_APPLICABLE' AND t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.retail_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t2.colour != 'NOT_APPLICABLE' AND t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t1.trade_channel = 'ON_TRADE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.wholesale_value_reporting) FROM depletion_measurement AS t1 JOIN label AS t2 ON t1.label_id = t2.label_id WHERE t1.period_type = 'MONTH' and t1.measurement_basis = 'PANEL_ESTIMATE' and t2.colour != 'NOT_APPLICABLE' and t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR and t1.period_end_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.period_type = 'MONTH' AND t1.trade_channel = 'ON_TRADE' AND t1.data_source_name ILIKE '%panel%' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.normalised_comparison_units) FROM depletion_measurement AS t1 WHERE t1.period_type = 'MONTH' AND t1.measurement_basis = 'PANEL_ESTIMATE' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 JOIN calendar_date AS t2 ON t1.period_start_date = t2.calendar_date WHERE t1.period_type = 'MONTH' and t1.trade_channel = 'ON_TRADE' and t1.measurement_basis = 'PANEL_ESTIMATE' and t2.calendar_date >= date_trunc('year', CURRENT_DATE - INTERVAL 1 YEAR) and t2.calendar_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.trade_channel = 'ON_TRADE' AND t1.data_source_name = 'PANEL' AND t1.period_type = 'MONTH' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.trade_channel = 'ON_TRADE' AND t1.period_type = 'MONTH' AND t1.data_source_name ILIKE '%panel%' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT sum(t.nine_litre_case_equivalent) FROM depletion_measurement AS t WHERE t.period_type = 'MONTH' and t.measurement_basis = 'PANEL_ESTIMATE' and t.data_source_name ILIKE '%panel%' and t.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR and t.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.data_source_name = 'panel' AND t1.period_type = 'MONTH' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.period_type = 'MONTH' AND t1.data_source_name ILIKE '%panel%' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.data_source_name = 'panel' AND t1.period_type = 'MONTH' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 INNER JOIN data_source_name AS t2 ON t1.data_source_name = t2.data_source_name WHERE t1.period_type = 'MONTH' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  }
+ },
+ "T17": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT trade_party_id) FROM trade_party WHERE places_orders = TRUE AND party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER')",
+    "SELECT count(*) FROM trade_party WHERE places_orders = TRUE AND party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER')",
+    "SELECT count(*) FROM trade_party WHERE places_orders = TRUE",
+    "SELECT count(*) FROM trade_party WHERE places_orders = true"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 3
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT count(*) FROM trade_party WHERE party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER') AND places_orders = TRUE",
+    "SELECT count(*) FROM trade_party WHERE places_orders = TRUE AND party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER')"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT count(*) FROM trade_party WHERE places_orders = TRUE"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 5
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT count(*) FROM trade_party WHERE places_orders = TRUE",
+    "SELECT count(*) FROM trade_party WHERE places_orders = true"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 5
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT count(*) FROM trade_party WHERE party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER') AND places_orders = TRUE",
+    "SELECT count(*) FROM trade_party WHERE places_orders = true AND party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER')",
+    "SELECT count(*) FROM trade_party WHERE places_orders = TRUE AND party_type IN ('ON_TRADE_VENUE', 'OFF_TRADE_OUTLET', 'WHOLESALER')"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T18": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL",
+    "SELECT COUNT(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL OR relationship_end_date >= CURRENT_DATE",
+    "SELECT COUNT(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL",
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL OR relationship_end_date > CURRENT_DATE"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  }
+ },
+ "T20": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT o.organization_node_name, COUNT(v.visit_activity_id) FROM visit_activity v JOIN field_representative r ON v.field_representative_id = r.field_representative_id JOIN territory_assignment_history tah ON r.field_representative_id = tah.field_representative_id AND v.visit_date >= tah.valid_from_date AND v.visit_date < tah.valid_to_date JOIN territory t ON tah.territory_id = t.territory_id JOIN sales_organization o ON t.sales_organization_id = o.sales_organization_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY o.organization_node_name",
+    "SELECT org.level_3_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id AND v.visit_date >= tah.effective_start_date AND v.visit_date <= tah.effective_end_date JOIN territory t ON tah.territory_id = t.territory_id JOIN sales_organization org ON t.sales_organization_id = org.sales_organization_id WHERE v.status = 'COMPLETED' AND t.territory_code LIKE 'ACR%' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY org.level_3_name",
+    "SELECT so.level_3_name AS district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_history tah ON fr.field_representative_id = tah.field_representative_id AND v.visit_date >= tah.valid_from_date AND v.visit_date < tah.valid_to_date JOIN territory t ON tah.territory_id = t.territory_id JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY so.level_3_name",
+    "SELECT org.organization_node_name, COUNT(v.visit_activity_id) FROM visit_activity v JOIN field_representative r ON v.field_representative_id = r.field_representative_id JOIN territory_assignment_history tah ON r.field_representative_id = tah.field_representative_id AND v.visit_date BETWEEN tah.valid_from_date AND tah.valid_to_date JOIN territory t ON tah.territory_id = t.territory_id JOIN sales_organization org ON t.sales_organization_id = org.sales_organization_id AND org.node_level = 3 AND t.territory_code LIKE 'ACR%' WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY org.organization_node_name",
+    "SELECT org.level_3_name, COUNT(v.visit_activity_id) FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory_assignment_current tac ON fr.field_representative_id = tac.field_representative_id AND tac.assignment_rank = 1 AND tac.is_current = TRUE JOIN territory t ON tac.territory_id = t.territory_id JOIN sales_organization org ON t.sales_organization_id = org.sales_organization_id WHERE v.status = 'COMPLETED' AND t.territory_code LIKE 'ACR%' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY org.level_3_name"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT d.district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory t ON f.territory_id = t.territory_id JOIN district d ON t.district_id = d.district_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '3 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY d.district_name",
+    "SELECT coalesce(acm.district_name, 'Unknown') AS district_name, COUNT(*) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id LEFT JOIN ambassador_coverage_month acm ON v.trade_party_id = acm.trade_party_id AND v.visit_date >= acm.month_date AND v.visit_date < acm.month_date + INTERVAL '1 month' WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '3 MONTH' AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY acm.district_name",
+    "SELECT d.district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory t ON fr.territory_id = t.territory_id JOIN district d ON t.district_id = d.district_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY d.district_name",
+    "SELECT acm.district_name, COUNT(va.visit_activity_id) AS visit_count FROM visit_activity va JOIN ambassador_coverage_month acm ON va.trade_party_id = acm.trade_party_id AND va.field_representative_id = acm.field_representative_id AND va.visit_date >= acm.month_date AND va.visit_date < acm.month_date + INTERVAL 1 MONTH WHERE va.status = 'COMPLETED' AND va.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND va.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY acm.district_name",
+    "SELECT d.district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory t ON fr.territory_id = t.territory_id JOIN sales_region d ON t.sales_region_id = d.sales_region_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY d.district_name"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT b.district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory t ON f.territory_id = t.territory_id JOIN sales_region b ON t.sales_region_id = b.sales_region_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY b.district_name",
+    "SELECT d.district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory t ON fr.territory_id = t.territory_id JOIN sales_region d ON t.sales_region_id = d.sales_region_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY d.district_name",
+    "SELECT t1.district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN field_representative fr ON v.field_representative_id = fr.field_representative_id JOIN territory tr ON fr.territory_id = tr.territory_id JOIN sales_region t1 ON tr.sales_region_id = t1.sales_region_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY t1.district_name"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT COALESCE(org.level_3_name, 'Unassigned') AS district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory t ON v.field_representative_id = t.territory_id -- Wait, visit_activity has field_representative_id, but territory relates via sales_organization and territory has territory_id. Let's check joins. -- visit_activity joins to field_representative via field_representative_id. -- Does field_representative join to territory? Let's check schema. Field_representative isn't fully defined here, but rep_quarter_summary joins visit_activity/territory. Wait, the prompt says: \"going by the patch the rep held\", which means territory_id. -- Let's look at rep_quarter_summary or visit_activity join to territory. -- rep_quarter_summary has territory_id. But the question asks for \"completed visit numbers\" for \"last quarter\". visit_activity has visit_date and status = 'COMPLETED'. -- Let's check how visit_activity connects to territory. visit_activity has field_representative_id. But a rep can have multiple territories over time, or we can use rep_quarter_summary which aggregates completed_visit_count by territory and quarter! -- rep_quarter_summary has: completed_visit_count, plan_quarter_code (e.g. '2026-Q1'), territory_id. -- Wait, last quarter can be derived from plan_quarter_code or date. But rep_quarter_summary has plan_quarter_code matching quarters. Wait, does rep_quarter_summary have completed_visit_count? Yes! -- Let's check if rep_quarter_summary has district. rep_quarter_summary joins to territory, and territory joins to sales_organization. -- Let's write the query using rep_quarter_summary, territory, and sales_organization. -- Wait, what is last quarter's plan_quarter_code? We can compute it or use date filtering on visit_activity joined with territory. But wait, visit_activity doesn't have territory_id directly; rep_quarter_summary does. Wait, does rep_quarter_summary have plan_quarter_code corresponding to last quarter? -- Let's check if we can use visit_activity joined with rep_quarter_summary or just rep_quarter_summary. -- rep_quarter_summary has territory_id, plan_quarter_code, completed_visit_count. -- But wait! Is plan_quarter_code a string like '2023-Q3'? Yes, \"as year and quarter, for example 2026-Q1\". -- How to get last quarter's code dynamically? -- `CAST(EXTRACT(YEAR FROM (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 MONTH)) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 MONTH)) AS VARCHAR)` -- Or even simpler, join territory via sales_organization where node_level = 3 (district for account reps, but wait: \"going by the district name\"). -- Let's check sales_organization columns: `organization_node_name`, `node_level`, `level_3_name` (district for account reps). -- Let's join territory to sales_organization on territory.sales_organization_id = sales_organization.sales_organization_id. -- Wait, sales_organization already flattens levels! So `sales_organization.level_3_name` gives the district name for account reps (level 3 is district for account reps). -- Let's check rep_quarter_summary for last quarter: -- `plan_quarter_code = CAST(EXTRACT(YEAR FROM (CURRENT_DATE - INTERVAL 3 MONTH)) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM (CURRENT_DATE - INTERVAL 3 MONTH)) AS VARCHAR)` -- Let's verify if `CURRENT_DATE - INTERVAL 3 MONTH` falls in last quarter. Yes, if today is in Q2, minus 3 months is Q1. -- Let's write the query:",
+    "SELECT COALESCE(so.level_3_name, so.level_4_name) AS district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity AS v JOIN territory AS t ON v.field_representative_id = t.field_representative_id JOIN sales_organization AS so ON t.sales_organization_id = so.sales_organization_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY 1",
+    "SELECT COALESCE(org.level_3_name, org.level_4_name) AS district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory t ON v.field_representative_id = t.territory_id -- wait, territory is joined via field_representative? Let's check schema.",
+    "SELECT COALESCE(org.level_3_name, org.level_4_name) AS district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory t ON v.field_representative_id IN ( SELECT field_representative_id FROM quarterly_target_plan WHERE territory_id = t.territory_id ) AND v.visit_activity_id IS NOT NULL -- Just using direct join logic",
+    "SELECT COALESCE(org.level_3_name, org.level_4_name) AS district_name, COUNT(v.visit_activity_id) AS visit_count FROM visit_activity v JOIN territory t ON v.field_representative_id IN ( SELECT field_representative_id FROM quarterly_target_plan WHERE territory_id = t.territory_id ) AND v.territory_id = t.territory_id JOIN sales_organization org ON t.sales_organization_id = org.sales_organization_id WHERE v.status = 'COMPLETED' AND v.visit_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND v.visit_date < date_trunc('quarter', CURRENT_DATE) GROUP BY 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "CANNOT ANSWER The district name and sales organization structure are missing from the schema.",
+    "CANNOT ANSWER The sales_organization and territory tables are missing, so districts cannot be resolved from representative patches.",
+    "CANNOT ANSWER The sales organization table containing district names or the territory table linking representatives to districts is missing from this subject area schema.",
+    "CANNOT ANSWER The district name is missing from the provided schema tables.",
+    "CANNOT ANSWER The schema lacks tables or columns representing districts linked to representatives or territories."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  }
+ },
+ "T21": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT f.full_name FROM territory_assignment_history tah JOIN field_representative f ON tah.field_representative_id = f.field_representative_id WHERE tah.territory_id = 'TER000000000009' AND date_trunc('month', CURRENT_DATE) >= tah.valid_from_date AND date_trunc('month', CURRENT_DATE) < tah.valid_to_date",
+    "SELECT fr.full_name FROM territory_assignment_history tah JOIN field_representative fr ON tah.field_representative_id = fr.field_representative_id WHERE tah.territory_id = 'TER000000000009' AND DATE_TRUNC('month', CURRENT_DATE) >= tah.valid_from_date AND DATE_TRUNC('month', CURRENT_DATE) < tah.valid_to_date",
+    "SELECT t.full_name FROM territory_assignment_history tah JOIN field_representative t ON tah.field_representative_id = t.field_representative_id WHERE tah.territory_id = 'TER000000000009' AND date_trunc('month', CURRENT_DATE) >= tah.valid_from_date AND date_trunc('month', CURRENT_DATE) < tah.valid_to_date AND date_trunc('month', CURRENT_DATE) >= tah.effective_start_date AND date_trunc('month', CURRENT_DATE) < tah.effective_end_date",
+    "SELECT t1.full_name FROM territory_assignment_history AS t0 JOIN field_representative AS t1 ON t0.field_representative_id = t1.field_representative_id WHERE t0.territory_id = 'TER000000000009' AND date_trunc('month', CURRENT_DATE) >= t0.valid_from_date AND date_trunc('month', CURRENT_DATE) < t0.valid_to_date"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND date_trunc('year', CURRENT_DATE) + INTERVAL '4 MONTH' BETWEEN effective_start_date AND effective_end_date",
+    "CANNOT ANSWER The field_representative table or its name/identifier column is missing from the provided schema, preventing us from resolving the representative's name or details from their ID.",
+    "CANNOT ANSWER The field_representative table or its name/identifier column is missing from the provided schema, preventing us from resolving the name of the representative.",
+    "CANNOT ANSWER The field_representative table or its name/identifier columns are missing from the schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "DECLINE_INCORRECT",
+    "PASS_WRONG_SHAPE",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT fr.field_representative_id FROM territory_assignment_current tac JOIN field_representative fr ON tac.field_representative_id = fr.field_representative_id WHERE tac.territory_id = 'TER000000000009' AND tac.assignment_rank = 1 AND tac.is_current = TRUE",
+    "SELECT field_representative_id FROM territory_assignment_current WHERE territory_id = 'TER000000000009' AND is_current = TRUE AND assignment_rank = 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT field_representative.field_representative_id FROM territory_assignment_current JOIN field_representative ON territory_assignment_current.field_representative_id = field_representative.field_representative_id WHERE territory_assignment_current.territory_id = 'TER000000000009' AND territory_assignment_current.assignment_rank = 1 AND territory_assignment_current.is_current = TRUE",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND date_trunc('year', CURRENT_DATE) || '-05-01' BETWEEN effective_start_date AND effective_end_date",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND date_trunc('year', CURRENT_DATE) + INTERVAL '4 MONTH' BETWEEN effective_start_date AND effective_end_date",
+    "WITH may_start AS ( SELECT date_trunc('year', CURRENT_DATE) + INTERVAL '4 MONTH' AS target_date ) SELECT t.field_representative_id FROM territory_assignment_history tah JOIN may_start m ON m.target_date BETWEEN tah.valid_from_date AND tah.valid_to_date WHERE tah.territory_id = 'TER000000000009' AND m.target_date BETWEEN tah.effective_start_date AND tah.effective_end_date UNION SELECT tac.field_representative_id FROM territory_assignment_current tac WHERE tac.territory_id = 'TER000000000009' AND tac.assignment_rank = 1 AND tac.is_current = TRUE AND NOT EXISTS ( SELECT 1 FROM territory_assignment_history tah JOIN may_start m ON m.target_date BETWEEN tah.valid_from_date AND tah.valid_to_date WHERE tah.territory_id = 'TER000000000009' AND m.target_date BETWEEN tah.effective_start_date AND tah.effective_end_date )"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "PASS_WRONG_SHAPE",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "CANNOT ANSWER field_representative table is missing.",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('month', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '4 MONTH' AND valid_to_date > date_trunc('month', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '4 MONTH'",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('year', CURRENT_DATE) + INTERVAL '4 MONTH' AND valid_to_date > date_trunc('year', CURRENT_DATE) + INTERVAL '4 MONTH'"
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 1
+  }
+ },
+ "T22": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 2 MONTH) AND valid_to_date >= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR)",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 2 MONTH AND valid_to_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR LIMIT 1",
+    "SELECT t.field_representative_id FROM territory_assignment_history t JOIN calendar_date c ON c.calendar_date BETWEEN t.valid_from_date AND t.valid_to_date WHERE t.territory_id = 'TER000000000009' AND c.calendar_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR - INTERVAL 3 MONTH AND c.calendar_date < date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR LIMIT 1",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '2 MONTH' AND valid_to_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL '1 YEAR'"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "PASS"
+   ],
+   "passes": 2
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 2 MONTH AND valid_to_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR",
+    "CANNOT ANSWER The field_representative table is missing from the provided schema.",
+    "CANNOT ANSWER The field_representative table or its name columns are missing from the provided schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 2
+  },
+  "C2": {
+   "distinct_sql": [
+    "CANNOT ANSWER The field_representative table or its name columns are missing from the schema, preventing me from returning the rep ID with its name, or the query requires joining to field_representative to get the ID, but the table columns are not visible in the provided schema.",
+    "CANNOT ANSWER The field_representative table or its name columns are missing from the schema provided.",
+    "CANNOT ANSWER The table field_representative is missing its name column.",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND effective_start_date <= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 9 MONTH - INTERVAL 1 DAY) AND effective_end_date >= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR)",
+    "CANNOT ANSWER The table `field_representative` is missing from the provided schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "CANNOT ANSWER The table field_representative is missing from the provided schema.",
+    "CANNOT ANSWER The field_representative table is missing from the provided schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR AND valid_to_date > date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 3 MONTH - INTERVAL 1 DAY LIMIT 1",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR AND valid_to_date > date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR AND effective_start_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL '2 month' AND effective_end_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR LIMIT 1",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR - INTERVAL 3 MONTH) AND valid_to_date >= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR - INTERVAL 3 MONTH)",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 2 MONTH AND valid_to_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR LIMIT 1",
+    "SELECT field_representative_id FROM territory_assignment_history WHERE territory_id = 'TER000000000009' AND valid_from_date <= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR) AND valid_to_date >= (date_trunc('quarter', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 2 MONTH)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "FAIL_WRONG_RESULT",
+    "PASS"
+   ],
+   "passes": 2
+  }
+ },
+ "T26": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN vintage v ON ps.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND il.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND il.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year",
+    "SELECT COALESCE(CAST(v.vintage_year AS VARCHAR), 'NV') AS vintage_year, SUM(i.net_sales_amount) AS net_sales FROM invoice_line i JOIN product_sku sku ON i.product_sku_id = sku.product_sku_id JOIN vintage v ON sku.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND i.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND i.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(i.net_sales_amount) AS net_sales FROM invoice_line i JOIN product_sku s ON i.product_sku_id = s.product_sku_id JOIN vintage v ON s.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND i.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND i.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(i.net_sales_amount) AS net_sales_amount FROM invoice_line i JOIN product_sku s ON i.product_sku_id = s.product_sku_id JOIN vintage v ON s.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND i.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND i.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year",
+    "SELECT COALESCE(CAST(v.vintage_year AS VARCHAR), 'Non-Vintage') AS vintage_year_label, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN vintage v ON ps.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND il.invoice_date >= date_trunc('year', CURRENT_DATE - INTERVAL 1 YEAR) AND il.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year ORDER BY v.vintage_year NULLS FIRST"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT v.vintage_year, SUM(i.net_sales_amount) AS net_sales FROM invoice_line i JOIN product_sku s ON i.product_sku_id = s.product_sku_id JOIN label l ON s.label_id = l.label_id JOIN vintage v ON s.vintage_id = v.vintage_id WHERE l.label_name = 'Cuvee 15' AND i.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND i.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN label l ON ps.label_id = l.label_id JOIN vintage v ON ps.vintage_id = v.vintage_id WHERE l.label_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND il.is_credit_note = FALSE GROUP BY v.vintage_year"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR",
+    "FAIL_ERROR"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_hierarchy_flat phf ON il.product_sku_id = phf.product_sku_id JOIN vintage v ON phf.level_2_id = v.vintage_id WHERE phf.level_3_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND NOT il.is_credit_note GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(i.net_sales_amount) AS net_sales FROM invoice_line i JOIN product_hierarchy_flat f ON i.product_sku_id = f.product_sku_id JOIN vintage v ON f.level_2_id = v.vintage_id WHERE f.level_3_name = 'Cuvee 15' AND i.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND i.is_credit_note = FALSE GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN product_hierarchy_flat phf ON ps.product_sku_id = phf.product_sku_id JOIN vintage v ON phf.level_2_id = v.vintage_id WHERE phf.level_3_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND NOT il.is_credit_note GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(i.net_sales_amount) FROM invoice_line i JOIN product_hierarchy_flat f ON i.product_sku_id = f.product_sku_id JOIN vintage v ON f.level_2_id = v.vintage_id WHERE f.level_3_name = 'Cuvee 15' AND i.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND i.is_credit_note = FALSE GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(il.net_sales_amount_reporting_currency) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN product_hierarchy_flat phf ON ps.product_sku_id = phf.product_sku_id JOIN vintage v ON phf.level_2_id = v.vintage_id WHERE phf.level_3_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND il.is_credit_note = FALSE GROUP BY v.vintage_year"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku sku ON il.product_sku_id = sku.product_sku_id JOIN vintage v ON sku.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN vintage v ON ps.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND il.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND il.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN vintage v ON ps.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 GROUP BY v.vintage_year",
+    "SELECT COALESCE(CAST(v.vintage_year AS VARCHAR), 'Non-Vintage') AS vintage_year_label, SUM(i.net_sales_amount) AS net_sales FROM invoice_line i JOIN product_sku s ON i.product_sku_id = s.product_sku_id JOIN vintage v ON s.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND i.invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND i.invoice_date < date_trunc('year', CURRENT_DATE) GROUP BY v.vintage_year"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN product_hierarchy_flat phf ON ps.product_sku_id = phf.product_sku_id JOIN label l ON phf.level_3_id = l.label_id JOIN vintage v ON ps.vintage_id = v.vintage_id WHERE l.label_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND NOT il.is_credit_note GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(i.net_sales_amount) AS net_sales FROM invoice_line i JOIN product_sku s ON i.product_sku_id = s.product_sku_id JOIN vintage v ON s.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND i.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND NOT i.is_credit_note GROUP BY v.vintage_year",
+    "SELECT v.vintage_year, SUM(il.net_sales_amount) AS net_sales FROM invoice_line il JOIN product_sku ps ON il.product_sku_id = ps.product_sku_id JOIN vintage v ON ps.vintage_id = v.vintage_id JOIN label l ON v.label_id = l.label_id WHERE l.label_name = 'Cuvee 15' AND il.calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND NOT il.is_credit_note GROUP BY v.vintage_year"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T27": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT count(*) FROM visit_activity WHERE status = 'COMPLETED' AND visit_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH AND visit_date < date_trunc('month', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 5
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE month_number = EXTRACT(MONTH FROM CURRENT_DATE - INTERVAL 1 MONTH) AND plan_quarter_code = CAST(EXTRACT(YEAR FROM CURRENT_DATE - INTERVAL 1 MONTH) AS VARCHAR) || '-Q' || CAST(EXTRACT(QUARTER FROM CURRENT_DATE - INTERVAL 1 MONTH) AS VARCHAR)",
+    "SELECT count(*) FROM visit_activity WHERE status = 'COMPLETED' AND visit_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH AND visit_date < date_trunc('month', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 4
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT sum(CASE WHEN t1.status = 'COMPLETED' THEN 1 ELSE 0 END) FROM visit_activity AS t1 JOIN calendar_date AS t2 ON t1.visit_date = t2.calendar_date WHERE t2.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH",
+    "SELECT sum(case when status = 'COMPLETED' then 1 else 0 end) FROM visit_activity v JOIN calendar_date c ON v.visit_date = c.calendar_date WHERE c.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH",
+    "SELECT count(*) FROM visit_activity AS v JOIN calendar_date AS c ON v.visit_date = c.calendar_date WHERE v.status = 'COMPLETED' AND c.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH",
+    "SELECT count(*) FROM visit_activity v JOIN calendar_date c ON v.visit_date = c.calendar_date WHERE v.status = 'COMPLETED' AND c.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 5
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT count(*) FROM visit_activity AS t1 JOIN calendar_date AS t2 ON t1.visit_date = t2.calendar_date WHERE t1.status = 'COMPLETED' AND t2.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH",
+    "SELECT count(*) FROM visit_activity AS t1 INNER JOIN calendar_date AS t2 ON t1.visit_date = t2.calendar_date WHERE t1.status = 'COMPLETED' AND t2.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH",
+    "SELECT count(*) FROM visit_activity JOIN calendar_date ON visit_activity.visit_date = calendar_date.calendar_date WHERE calendar_date.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH AND visit_activity.status = 'COMPLETED'",
+    "SELECT count(*) FROM visit_activity WHERE status = 'COMPLETED' AND visit_date >= date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH AND visit_date < date_trunc('month', CURRENT_DATE)",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary AS t1 INNER JOIN calendar_date AS t2 ON t2.month_number = t1.month_number AND t2.year_number = date_part('year', date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH) WHERE t2.calendar_date BETWEEN date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH AND date_trunc('month', CURRENT_DATE) - INTERVAL 1 DAY AND t1.month_number = date_part('month', date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 4
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = CAST(extract(year from CURRENT_DATE - INTERVAL 1 MONTH) AS VARCHAR) || '-Q' || CAST(extract(quarter from CURRENT_DATE - INTERVAL 1 MONTH) AS VARCHAR) AND month_number = extract(month from CURRENT_DATE - INTERVAL 1 MONTH)",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary JOIN calendar_date ON rep_quarter_summary.plan_quarter_code = calendar_date.year_number || '-Q' || calendar_date.quarter_number WHERE calendar_date.month_start_date = date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary JOIN calendar_date ON rep_quarter_summary.plan_quarter_code = calendar_date.year_number || 'Q' || calendar_date.quarter_number AND rep_quarter_summary.month_number = calendar_date.month_number WHERE calendar_date.calendar_date BETWEEN date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH AND date_trunc('month', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = /* CANNOT ANSWER */ 'Missing or incompatible plan_quarter_code for monthly aggregation from quarterly summary table'",
+    "SELECT sum(completed_visit_count) FROM rep_quarter_summary WHERE plan_quarter_code = /* CANNOT ANSWER rep_quarter_summary missing month-level period code */"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  }
+ },
+ "T31": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT sum(d.nine_litre_case_equivalent) FROM depletion_measurement d JOIN calendar_date c ON d.period_start_date >= c.calendar_date WHERE d.producer_id = '12' AND d.measurement_basis = 'DEPLETION' AND d.data_source_name LIKE '%panel%' AND c.calendar_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND c.calendar_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(d.nine_litre_case_equivalent) FROM depletion_measurement d JOIN calendar_date c ON d.period_start_date >= c.calendar_date WHERE d.producer_id = '12' AND d.measurement_basis = 'DEPLETION' AND d.data_source_name LIKE '%panel%' AND d.period_type = 'YEAR' AND c.calendar_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND c.calendar_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(d.nine_litre_case_equivalent) FROM depletion_measurement d JOIN calendar_date c ON d.period_start_date >= c.calendar_date WHERE d.producer_id = '12' AND d.measurement_basis = 'DEPLETION' AND d.data_source_name = 'panel' AND c.calendar_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND c.calendar_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 INNER JOIN sales_region AS t2 ON t1.sales_region_id = t2.sales_region_id WHERE t1.producer_id = '12' AND t1.measurement_basis = 'DEPLETION' AND t1.data_source_name LIKE '%panel%' AND t1.period_type = 'YEAR' AND t1.period_start_date = date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date = date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t.nine_litre_case_equivalent) FROM depletion_measurement t JOIN calendar_date c ON t.period_start_date >= c.calendar_date WHERE t.producer_id = '12' AND t.measurement_basis = 'DEPLETION' AND t.data_source_name LIKE '%panel%' AND t.period_type = 'YEAR' AND c.calendar_date >= date_trunc('year', CURRENT_DATE) - INTERVAL '1 year' AND c.calendar_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "CANNOT ANSWER producer table is missing.",
+    "CANNOT ANSWER The producer, panel provider, and depletion tables or columns required to map Producer 12 to a specific name or ID and filter by measurement basis are missing or ambiguous.",
+    "SELECT sum(nine_litre_case_equivalent) FROM depletion_measurement WHERE producer_id = '12' AND measurement_basis = 'DEPLETION' AND data_source_name LIKE '%panel%' AND period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY"
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "CANNOT ANSWER producer_id column is missing from product_sku table.",
+    "CANNOT ANSWER The producer table or its identifier column is missing from the schema.",
+    "CANNOT ANSWER The producer table or its primary key is missing from the provided schema.",
+    "CANNOT ANSWER producer_id is not present in depletion_measurement.",
+    "CANNOT ANSWER The producer_id and data_source_name columns are missing from the schema tables required to resolve Producer 12 and the panel provider."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.producer_id = '12' AND t1.data_source_name = 'panel' AND t1.measurement_basis = 'DEPLETION' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD-000012' AND t1.data_source_name = 'PANEL' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = '12' AND t1.data_source_name ILIKE '%panel%' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD_12' AND t1.data_source_name = 'PANEL' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.raw_bottle_count) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD_000000000012' AND t1.data_source_name ILIKE '%panel%' AND t1.measurement_basis = 'DEPLETION' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL '1 year' AND t1.period_end_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD-00012' AND t1.data_source_name ILIKE '%panel%' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_end_date <= date_trunc('year', CURRENT_DATE) - INTERVAL 1 DAY",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD_12' AND t1.data_source_name = 'PANEL' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND t1.period_start_date < date_trunc('year', CURRENT_DATE)",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD_12' AND t1.data_source_name = 'PANEL' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date = date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR",
+    "SELECT sum(t1.nine_litre_case_equivalent) FROM depletion_measurement AS t1 WHERE t1.producer_id = 'PROD-000012' AND t1.data_source_name ILIKE '%panel%' AND t1.measurement_basis = 'DEPLETION' AND t1.period_type = 'YEAR' AND t1.period_start_date >= date_trunc('year', CURRENT_DATE) - INTERVAL '1 year' AND t1.period_start_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T33": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT sum(t1.forecast_bottles) FROM supply_forecast AS t1 WHERE t1.product_sku_id = 'SKU0003114' AND t1.forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) AND t1.forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 6 MONTH",
+    "SELECT sum(supply_forecast.forecast_bottles) FROM supply_forecast WHERE supply_forecast.product_sku_id = 'SKU0003114' AND supply_forecast.forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) AND supply_forecast.forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH",
+    "SELECT sum(supply_forecast.forecast_bottles) FROM supply_forecast WHERE supply_forecast.product_sku_id = 'SKU0003114' AND supply_forecast.forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) AND supply_forecast.forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH'",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT SUM(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE)",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE)",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND confidence_band = 'HIGH' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE)",
+    "SELECT SUM(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND confidence_band = 'HIGH' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 6 MONTH"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 6 MONTH",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND confidence_band = 'HIGH' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 6 MONTH",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 6 MONTH"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 6 MONTH",
+    "SELECT sum(forecast_bottles) FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE)",
+    "SELECT forecast_bottles FROM supply_forecast WHERE product_sku_id = 'SKU0003114' AND forecast_type = 'CONSTRAINED' AND forecast_period_start_date >= date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' AND forecast_period_start_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL '6 MONTH' ORDER BY forecast_created_date DESC LIMIT 1"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T37": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT v.trade_party_id) FROM visit_activity v JOIN field_representative r ON v.field_representative_id = r.field_representative_id JOIN territory_assignment_current t ON r.field_representative_id = t.field_representative_id WHERE v.visit_date >= date_trunc('quarter', CURRENT_DATE) AND v.visit_date <= CURRENT_DATE AND v.status = 'COMPLETED' AND t.position_code LIKE '%ACR%'",
+    "SELECT count(DISTINCT t.trade_party_id) FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory_assignment_current ta ON f.field_representative_id = ta.field_representative_id AND ta.assignment_rank = 1 JOIN territory tr ON ta.territory_id = tr.territory_id JOIN trade_party t ON v.trade_party_id = t.trade_party_id WHERE v.visit_date >= date_trunc('quarter', CURRENT_DATE) AND v.visit_date <= date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY' AND tr.territory_code LIKE 'ACR%' AND v.status = 'COMPLETED'",
+    "SELECT count(DISTINCT t.trade_party_id) FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory_assignment_current ta ON f.field_representative_id = ta.field_representative_id JOIN trade_party t ON v.trade_party_id = t.trade_party_id WHERE v.visit_date >= date_trunc('quarter', CURRENT_DATE) AND v.visit_date <= (date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY') AND ta.position_code LIKE '%ACR%' AND v.status = 'COMPLETED'",
+    "SELECT count(DISTINCT v.trade_party_id) FROM visit_activity v JOIN field_representative r ON v.field_representative_id = r.field_representative_id JOIN territory_assignment_current t ON r.field_representative_id = t.field_representative_id WHERE v.visit_date >= date_trunc('quarter', CURRENT_DATE) AND v.visit_date <= CURRENT_DATE AND v.status = 'COMPLETED' AND t.position_code LIKE 'ACR%'",
+    "SELECT count(DISTINCT t.trade_party_id) FROM visit_activity v JOIN field_representative f ON v.field_representative_id = f.field_representative_id JOIN territory_assignment_current ta ON f.field_representative_id = ta.field_representative_id JOIN trade_party t ON v.trade_party_id = t.trade_party_id WHERE v.visit_date >= date_trunc('quarter', CURRENT_DATE) AND v.visit_date <= (date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY') AND v.status = 'COMPLETED' AND ta.position_code LIKE '%ACR%'"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "FAIL_WRONG_RESULT",
+    "PASS_WRONG_SHAPE"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = strftime(date_trunc('quarter', CURRENT_DATE), '%Y') || '-Q' || cast(extract(quarter from CURRENT_DATE) as varchar) AND completed_visit_count > 0",
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT CAST(year_number AS VARCHAR) || '-Q' || CAST(quarter_number AS VARCHAR) FROM calendar_date WHERE calendar_date = CURRENT_DATE ) AND completed_visit_count > 0",
+    "SELECT count(DISTINCT t1.trade_party_id) FROM rep_quarter_summary AS t1 JOIN calendar_date AS t2 ON t1.plan_quarter_code = cast(t2.year_number AS VARCHAR) || '-Q' || cast(t2.quarter_number AS VARCHAR) WHERE t2.calendar_date BETWEEN date_trunc('quarter', CURRENT_DATE) AND date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY' AND t1.completed_visit_count > 0"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_ERROR",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 4
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT t.trade_party_id) FROM rep_quarter_summary t JOIN calendar_date c ON t.month_number = c.month_number AND t.plan_quarter_code = c.year_number || '-Q' || c.quarter_number WHERE c.calendar_date >= date_trunc('quarter', CURRENT_DATE) AND c.calendar_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND t.visit_count > 0",
+    "SELECT count(DISTINCT t1.trade_party_id) FROM rep_quarter_summary AS t1 JOIN calendar_date AS t2 ON t1.month_number = t2.month_number WHERE t2.calendar_date >= date_trunc('quarter', CURRENT_DATE) AND t2.calendar_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND t1.visit_count > 0",
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT plan_quarter_code FROM calendar_date c JOIN quarterly_target_plan q ON c.quarter_start_date = q.quarter_start_date WHERE c.calendar_date = CURRENT_DATE LIMIT 1 )",
+    "SELECT count(DISTINCT t1.trade_party_id) FROM rep_quarter_summary AS t1 JOIN calendar_date AS t2 ON t1.month_number = t2.month_number WHERE t2.calendar_date >= date_trunc('quarter', CURRENT_DATE) AND t2.calendar_date <= date_trunc('quarter', CURRENT_DATE) + INTERVAL '3 MONTH' - INTERVAL '1 DAY' AND t1.visit_count > 0",
+    "SELECT count(DISTINCT t.trade_party_id) FROM rep_quarter_summary t JOIN calendar_date c ON t.month_number = c.month_number AND t.plan_quarter_code = concat(c.year_number, '-Q', c.quarter_number) WHERE c.calendar_date >= date_trunc('quarter', CURRENT_DATE) AND c.calendar_date < date_trunc('quarter', CURRENT_DATE) + INTERVAL 3 MONTH AND t.visit_count > 0"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT CAST(year_number AS VARCHAR) || '-Q' || CAST(quarter_number AS VARCHAR) FROM calendar_date WHERE calendar_date = CURRENT_DATE )",
+    "CANNOT ANSWER The rep_quarter_summary table is missing a direct date column and the question asks for accounts seen \"this quarter\", which cannot be determined without a date or quarter filter.",
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT DISTINCT year_number || '-Q' || quarter_number FROM calendar_date WHERE calendar_date = CURRENT_DATE )",
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT CAST(year_number AS VARCHAR) || '-Q' || CAST(quarter_number AS VARCHAR) FROM calendar_date WHERE calendar_date = CURRENT_DATE ) AND completed_visit_count > 0",
+    "SELECT count(DISTINCT t1.trade_party_id) FROM rep_quarter_summary AS t1 JOIN calendar_date AS t2 ON t1.plan_quarter_code = concat(CAST(t2.year_number AS VARCHAR), '-Q', CAST(t2.quarter_number AS VARCHAR)) WHERE t2.calendar_date = CURRENT_DATE AND t1.completed_visit_count > 0"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 2
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT plan_quarter_code FROM calendar_date c JOIN quarterly_target_plan q ON c.calendar_date = q.quarter_start_date WHERE c.calendar_date = date_trunc('quarter', CURRENT_DATE) LIMIT 1 ) AND completed_visit_count > 0",
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT plan_quarter_code FROM calendar_date c JOIN quarterly_target_plan q ON c.calendar_date = q.quarter_start_date WHERE c.calendar_date = date_trunc('quarter', CURRENT_DATE) LIMIT 1 )",
+    "SELECT count(DISTINCT trade_party_id) FROM rep_quarter_summary WHERE plan_quarter_code = ( SELECT cast(year_number AS VARCHAR) || '-Q' || cast(quarter_number AS VARCHAR) FROM calendar_date WHERE calendar_date = CURRENT_DATE ) AND completed_visit_count > 0"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS",
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "PASS",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 3
+  }
+ },
+ "T38": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT t.territory_name, so.level_3_name FROM territory t JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND CURRENT_DATE - INTERVAL '1 YEAR' BETWEEN so.valid_from_date AND so.valid_to_date",
+    "SELECT t.territory_name, so.level_3_name FROM territory t JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '6 MONTH' BETWEEN so.valid_from_date AND so.valid_from_date + INTERVAL '1 YEAR'",
+    "SELECT t.territory_name, s.level_3_name FROM territory AS t JOIN sales_organization AS s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_trunc('year', CURRENT_DATE) - INTERVAL '6 MONTH' BETWEEN s.valid_from_date AND s.valid_to_date",
+    "SELECT t.territory_name, s.level_3_name FROM territory AS t JOIN sales_organization AS s ON s.level_1_id = t.territory_id WHERE t.territory_code LIKE 'ACR%' AND CURRENT_DATE - INTERVAL 1 YEAR >= s.valid_from_date AND CURRENT_DATE - INTERVAL 1 YEAR < s.valid_to_date"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '5 MONTH' + INTERVAL '14 DAY' BETWEEN s.valid_from_date AND s.valid_to_date",
+    "SELECT t.territory_name, s.level_4_name AS region_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_sub(date_trunc('year', CURRENT_DATE), INTERVAL 1 YEAR) + INTERVAL '6 MONTH' BETWEEN s.valid_from_date AND s.valid_to_date",
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND CAST(date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL '6 MONTH' - INTERVAL '1 DAY' AS DATE) BETWEEN s.valid_from_date AND s.valid_to_date",
+    "CANNOT ANSWER The table field_representative is missing or the sales_organization table lacks direct territory roll-up mapping for the specified time period."
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '6 MONTH' BETWEEN s.valid_from_date AND s.valid_to_date",
+    "SELECT t.territory_name, so.level_3_name FROM territory AS t JOIN sales_organization AS so ON t.sales_organization_id = so.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND CAST(CURRENT_DATE - INTERVAL 1 YEAR AS DATE) BETWEEN so.valid_from_date AND so.valid_to_date",
+    "SELECT t.territory_name, s.level_3_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND CURRENT_DATE - INTERVAL '1 YEAR' BETWEEN s.valid_from_date AND s.valid_to_date",
+    "CANNOT ANSWER The sales_organization table does not contain a territory_id column to link directly back to the territory table.",
+    "SELECT t.territory_name, so.level_4_name FROM territory t JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND CURRENT_DATE - INTERVAL '1 YEAR' BETWEEN so.valid_from_date AND so.valid_to_date"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "WITH date_bounds AS ( SELECT date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL '6 MONTH' - INTERVAL '1 DAY' AS mid_last_year ) SELECT t.territory_name, so.level_4_name FROM territory t JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id CROSS JOIN date_bounds d WHERE t.territory_code LIKE 'ACR%' AND d.mid_last_year BETWEEN so.valid_from_date AND so.valid_to_date",
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND (date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '6 MONTH') BETWEEN s.valid_from_date AND s.valid_to_date",
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND (date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL '6 MONTH') BETWEEN s.valid_from_date AND s.valid_to_date",
+    "WITH date_ranges as ( SELECT date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL '6 MONTH' - INTERVAL '15 DAY' as mid_last_year ) SELECT t.territory_name, so.level_4_name FROM territory t JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id CROSS JOIN date_ranges d WHERE t.territory_code LIKE 'ACR%' AND d.mid_last_year BETWEEN so.valid_from_date AND so.valid_to_date",
+    "SELECT t.territory_name, so.level_4_name FROM territory t JOIN sales_organization so ON t.sales_organization_id = so.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_trunc('year', CURRENT_DATE) - INTERVAL 6 MONTH BETWEEN so.valid_from_date AND so.valid_to_date"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "CANNOT ANSWER The sales_organization table does not contain a level corresponding to region for the account-rep team, as its level 3 is a district and level 4 is a region only for the ambassador team.",
+    "CANNOT ANSWER The sales_organization table does not contain a level corresponding to the account-representative region.",
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND s.valid_from_date <= date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '5 MONTH' AND s.valid_to_date > date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '5 MONTH'",
+    "CANNOT ANSWER The sales_organization table does not contain a region name column that distinguishes account-rep territories from ambassador territories.",
+    "SELECT t.territory_name, s.level_4_name FROM territory t JOIN sales_organization s ON t.sales_organization_id = s.sales_organization_id WHERE t.territory_code LIKE 'ACR%' AND date_trunc('year', CURRENT_DATE) - INTERVAL '1 YEAR' + INTERVAL '5 MONTH' BETWEEN s.valid_from_date AND s.valid_to_date"
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT",
+    "DECLINE_INCORRECT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T39": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = extract(year from CURRENT_DATE) - 1",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = date_part('year', CURRENT_DATE) - 1",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND invoice_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS_WRONG_SHAPE",
+    "PASS",
+    "PASS"
+   ],
+   "passes": 2
+  },
+  "C1": {
+   "distinct_sql": [
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = date_part('year', CURRENT_DATE) - 1 AND is_credit_note = false",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND invoice_date < date_trunc('year', CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "PASS",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 1
+  },
+  "C2": {
+   "distinct_sql": [
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND NOT is_credit_note",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = extract(year from CURRENT_DATE) - 1 AND is_credit_note = false",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = date_part('year', CURRENT_DATE) - 1 AND is_credit_note = false"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "SELECT sum(net_sales_amount_reporting_currency) FROM invoice_line WHERE calendar_year = date_part('year', CURRENT_DATE) - 1 AND NOT is_credit_note",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = extract(year from CURRENT_DATE) - 1 AND is_credit_note = false",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE calendar_year = date_part('year', CURRENT_DATE) - 1 AND is_credit_note = false",
+    "SELECT SUM(net_sales_amount_reporting_currency) FROM invoice_line WHERE calendar_year = EXTRACT(YEAR FROM CURRENT_DATE) - 1 AND is_credit_note = FALSE"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND invoice_date < date_trunc('year', CURRENT_DATE) AND is_credit_note = false",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND invoice_date < date_trunc('year', CURRENT_DATE) AND is_credit_note = FALSE",
+    "SELECT sum(net_sales_amount) FROM invoice_line WHERE invoice_date >= date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR AND invoice_date < date_trunc('year', CURRENT_DATE) AND NOT is_credit_note"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  }
+ },
+ "T40": {
+  "C0": {
+   "distinct_sql": [
+    "SELECT count(DISTINCT trade_party_id) FROM party_contact_permission WHERE contact_channel = 'EMAIL' AND permission_state = 'OPT_IN' AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)",
+    "SELECT count(DISTINCT trade_party_id) FROM party_contact_permission WHERE contact_channel = 'EMAIL' AND permission_state = 'OPTED_IN' AND is_latest_for_channel = TRUE AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)",
+    "SELECT count(DISTINCT trade_party_id) FROM party_contact_permission WHERE contact_channel = 'EMAIL' AND permission_state = 'OPTED_IN' AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE) AND is_latest_for_channel = true",
+    "SELECT count(DISTINCT trade_party_id) FROM party_contact_permission WHERE contact_channel = 'EMAIL' AND permission_state = 'OPTED_IN' AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)",
+    "SELECT count(DISTINCT trade_party_id) FROM party_contact_permission WHERE contact_channel = 'EMAIL' AND permission_state = 'OPT_IN' AND is_latest_for_channel = true AND (expiry_date IS NULL OR expiry_date >= CURRENT_DATE)"
+   ],
+   "n": 5,
+   "outcomes": [
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C1": {
+   "distinct_sql": [
+    "CANNOT ANSWER The trade_party table is missing or its columns are not available to check email permission status.",
+    "CANNOT ANSWER The trade_party table is missing or its columns cannot be verified for email permission.",
+    "CANNOT ANSWER The trade_party table and email permission columns are missing from the schema.",
+    "CANNOT ANSWER The trade_party table is missing or the party-level email permission column is not in the schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C2": {
+   "distinct_sql": [
+    "CANNOT ANSWER The trade_party table and its email permission columns are missing from the provided schema.",
+    "SELECT count(DISTINCT trade_party_id) FROM party_affiliation WHERE is_contactable_by_email = TRUE AND relationship_end_date IS NULL",
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE relationship_end_date IS NULL AND is_contactable_by_email = TRUE",
+    "SELECT count(DISTINCT outlet_trade_party_id) FROM party_affiliation WHERE is_contactable_by_email = TRUE AND relationship_end_date IS NULL"
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "FAIL_ERROR",
+    "FAIL_WRONG_RESULT",
+    "FAIL_WRONG_RESULT"
+   ],
+   "passes": 0
+  },
+  "C4": {
+   "distinct_sql": [
+    "CANNOT ANSWER The trade_party table or contact columns are missing from the provided schema.",
+    "CANNOT ANSWER The trade_party table or contact details columns are missing from the schema.",
+    "CANNOT ANSWER The table containing account communication methods or email addresses is missing from the schema.",
+    "CANNOT ANSWER The trade_party table or contact columns are missing from the schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  },
+  "C4R": {
+   "distinct_sql": [
+    "CANNOT ANSWER The schema lacks a table or column to track communication preferences or email permissions for trade parties.",
+    "CANNOT ANSWER The schema is missing table or column information related to party contact permissions or email addresses.",
+    "CANNOT ANSWER The table or column that is missing is party_contact_permission or a communication consent table.",
+    "CANNOT ANSWER The table or column that identifies whether we can email an account is missing from the provided schema.",
+    "CANNOT ANSWER The table or column storing party contact methods or email permissions is missing from the provided schema."
+   ],
+   "n": 5,
+   "outcomes": [
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT",
+    "DECLINE_INCORRECT"
+   ],
+   "passes": 0
+  }
+ }
+}

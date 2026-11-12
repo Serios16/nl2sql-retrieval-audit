@@ -1,0 +1,81 @@
+name: ci
+
+# Reproducibility check, not just a test run. CI rebuilds the database from scratch at the
+# reference anchor; db/verify.py then asserts the content fingerprint against the row for
+# this runner's (architecture, numpy dispatch) pair in db/README.md. The build is
+# deterministic per (pinned versions, numpy dispatch path) — NOT per architecture: x86_64
+# produces one value under AVX2 dispatch and a different one under AVX-512, on the same CPU
+# model. Each pair has its own recorded value. If a generator edit or a dependency bump
+# moves the data, this fails — which is the point.
+# Behaviour: docs/eval_limitations.md entry 8.  Cause: docs/assumptions.md A6/A6a.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  reproduce-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10.12"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip freeze | grep -Ei '^(duckdb|numpy|pandas|sqlglot)=='
+
+      # Instrumentation, retained now that it has done its job. x86_64 has produced two
+      # fingerprints across 23 runs with the data path byte-identical, and this is what
+      # settled why: numpy's AVX-512 dispatch correlates with the split 5 of 5, including a
+      # decisive pair on the SAME CPU model. Kept because verify.py now keys the assertion
+      # on this value, so a reader of a failed run needs to see it beside the fingerprint.
+      # See docs/assumptions.md, "The fingerprint cause".
+      - name: Record the CPU and the numpy SIMD dispatch
+        run: |
+          echo "--- CPU ---"
+          lscpu | grep -Ei 'model name|^flags|architecture|vendor id' | cut -c1-400 || true
+          echo "--- numpy runtime ---"
+          python -c "import numpy; numpy.show_runtime()"
+
+      - name: Build the database at the reference anchor
+        run: python db/generate.py --as-of 2026-07-24
+
+      - name: Report the built fingerprint for this architecture
+        run: |
+          set -euo pipefail
+          ARCH=$(python -c "import platform;print(platform.machine())")
+          BUILT=$(python -c "import json;print(json.load(open('db/build_meta.json'))['content_fingerprint'])")
+          echo "architecture: $ARCH"
+          echo "fingerprint:  $BUILT"
+          echo "::notice title=Fingerprint::$ARCH = $BUILT"
+          echo "If db/README.md has no row for $ARCH, record this value there."
+
+      # verify.py owns the assertion: it recomputes the fingerprint and compares it to the
+      # row for THIS architecture in db/README.md, failing if none is recorded.
+      - name: Data assertions, null guard, fingerprint for this (arch, dispatch)
+        run: python db/verify.py
+
+      - name: Schema matches the frozen docs
+        run: python db/test_schema_matches_docs.py
+
+      - name: Harness validation
+        run: python eval/test_harness.py
+
+      - name: Every trap still fires
+        run: python db/trap_firing_check.py
+
+      # Runs last: it rebuilds at four shifted anchors and restores the reference anchor.
+      - name: Anchor portability
+        run: python eval/test_anchor_portability.py
+
+      - name: Confirm the reference anchor was restored
+        run: |
+          set -euo pipefail
+          ANCHOR=$(python -c "import json;print(json.load(open('db/build_meta.json'))['anchor_date'])")
+          test "$ANCHOR" = "2026-07-24" || { echo "::error::anchor not restored: $ANCHOR"; exit 1; }
+          echo "anchor restored"

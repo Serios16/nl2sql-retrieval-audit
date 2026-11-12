@@ -1,0 +1,2964 @@
+{
+ "budget": 6500,
+ "chunk_checksum": "23c5a402957a30a3",
+ "chunk_count": 42,
+ "column_narrowing": false,
+ "config_id": "C4",
+ "cross_encoder": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+ "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+ "entries": {
+  "B01": {
+   "bm25_top": [
+    "party_affiliation",
+    "calendar_date",
+    "depletion_measurement",
+    "tasting_event",
+    "_preamble",
+    "outbound_message",
+    "rep_quarter_summary",
+    "product_sku",
+    "account_quarter_snapshot",
+    "visit_activity"
+   ],
+   "chunks": [
+    "_preamble",
+    "depletion_measurement",
+    "trade_party",
+    "party_affiliation"
+   ],
+   "dense_top": [
+    "_preamble",
+    "depletion_measurement",
+    "trade_party",
+    "product_hierarchy_flat",
+    "product_sku",
+    "sales_order",
+    "order_line",
+    "account_product_performance",
+    "visit_product_line",
+    "label"
+   ],
+   "fused_top": [
+    "_preamble",
+    "depletion_measurement",
+    "trade_party",
+    "party_affiliation",
+    "tasting_event",
+    "allocation_line",
+    "visit_product_line",
+    "order_line",
+    "sales_order",
+    "product_sku"
+   ],
+   "gemini_est_total": 6369,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "trade_party"
+   ],
+   "register_retrieved": false
+  },
+  "B02": {
+   "bm25_top": [
+    "_preamble",
+    "product_hierarchy_flat",
+    "trade_party",
+    "depletion_measurement",
+    "vintage",
+    "tasting_event",
+    "label",
+    "allocation_line",
+    "producer",
+    "quarterly_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "producer",
+    "product_hierarchy_flat",
+    "portfolio",
+    "label",
+    "depletion_measurement",
+    "allocation_line"
+   ],
+   "dense_top": [
+    "producer",
+    "portfolio",
+    "label",
+    "product_hierarchy_flat",
+    "depletion_measurement",
+    "quarterly_target_plan",
+    "supply_forecast",
+    "order_line",
+    "allocation_release",
+    "vintage"
+   ],
+   "fused_top": [
+    "_preamble",
+    "producer",
+    "product_hierarchy_flat",
+    "portfolio",
+    "label",
+    "depletion_measurement",
+    "allocation_line",
+    "vintage",
+    "trade_party",
+    "tasting_event"
+   ],
+   "gemini_est_total": 6402,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "producer"
+   ],
+   "register_retrieved": false
+  },
+  "B03": {
+   "bm25_top": [
+    "product_sku",
+    "party_affiliation",
+    "tasting_event",
+    "_preamble",
+    "account_territory_daily",
+    "visit_activity",
+    "trade_party",
+    "sales_order",
+    "allocation_line",
+    "order_line"
+   ],
+   "chunks": [
+    "product_sku",
+    "order_line",
+    "allocation_line",
+    "product_hierarchy_flat",
+    "sales_order",
+    "depletion_measurement"
+   ],
+   "dense_top": [
+    "product_sku",
+    "allocation_line",
+    "product_hierarchy_flat",
+    "order_line",
+    "supply_forecast",
+    "depletion_measurement",
+    "allocation_release",
+    "sales_order",
+    "quarterly_target_plan",
+    "_register"
+   ],
+   "fused_top": [
+    "product_sku",
+    "order_line",
+    "allocation_line",
+    "product_hierarchy_flat",
+    "sales_order",
+    "depletion_measurement",
+    "invoice_line",
+    "trade_party",
+    "party_affiliation",
+    "visit_product_line"
+   ],
+   "gemini_est_total": 5321,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "product_sku"
+   ],
+   "register_retrieved": false
+  },
+  "B04": {
+   "bm25_top": [
+    "label",
+    "vintage",
+    "product_hierarchy_flat",
+    "calendar_date",
+    "_preamble",
+    "trade_party",
+    "depletion_measurement",
+    "party_affiliation",
+    "account_product_performance",
+    "outbound_message"
+   ],
+   "chunks": [
+    "_preamble",
+    "label",
+    "product_hierarchy_flat",
+    "vintage",
+    "account_product_performance",
+    "sales_organization"
+   ],
+   "dense_top": [
+    "label",
+    "vintage",
+    "account_product_performance",
+    "allocation_release",
+    "product_hierarchy_flat",
+    "order_line",
+    "_preamble",
+    "visit_product_line",
+    "depletion_measurement",
+    "tasting_event"
+   ],
+   "fused_top": [
+    "_preamble",
+    "label",
+    "product_hierarchy_flat",
+    "vintage",
+    "account_product_performance",
+    "sales_organization",
+    "calendar_date",
+    "allocation_release",
+    "depletion_measurement",
+    "trade_party"
+   ],
+   "gemini_est_total": 5955,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "label"
+   ],
+   "register_retrieved": false
+  },
+  "B05": {
+   "bm25_top": [
+    "tasting_event",
+    "rep_quarter_summary",
+    "_preamble",
+    "quarterly_target_plan",
+    "outbound_message",
+    "visit_product_line",
+    "visit_activity",
+    "event_attendee",
+    "party_affiliation",
+    "account_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "tasting_event",
+    "event_attendee",
+    "rep_quarter_summary",
+    "outbound_message"
+   ],
+   "dense_top": [
+    "tasting_event",
+    "visit_product_line",
+    "_preamble",
+    "label",
+    "event_attendee",
+    "vintage",
+    "depletion_measurement",
+    "order_line",
+    "portfolio",
+    "product_hierarchy_flat"
+   ],
+   "fused_top": [
+    "_preamble",
+    "tasting_event",
+    "event_attendee",
+    "rep_quarter_summary",
+    "outbound_message",
+    "visit_activity",
+    "visit_product_line",
+    "account_product_performance",
+    "party_affiliation",
+    "vintage"
+   ],
+   "gemini_est_total": 5137,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "tasting_event"
+   ],
+   "register_retrieved": false
+  },
+  "B06": {
+   "bm25_top": [
+    "sales_region",
+    "trade_party",
+    "_preamble",
+    "depletion_measurement",
+    "tasting_event",
+    "sales_organization",
+    "territory",
+    "account_quarter_snapshot",
+    "supply_forecast",
+    "calendar_date"
+   ],
+   "chunks": [
+    "_preamble",
+    "sales_region",
+    "sales_organization",
+    "territory",
+    "account_quarter_snapshot",
+    "supply_forecast",
+    "tasting_event"
+   ],
+   "dense_top": [
+    "sales_region",
+    "territory",
+    "depletion_measurement",
+    "sales_organization",
+    "quarterly_target_plan",
+    "supply_forecast",
+    "product_hierarchy_flat",
+    "ambassador_coverage_month",
+    "account_territory_daily",
+    "account_territory_history"
+   ],
+   "fused_top": [
+    "_preamble",
+    "sales_region",
+    "sales_organization",
+    "territory",
+    "account_quarter_snapshot",
+    "supply_forecast",
+    "tasting_event",
+    "depletion_measurement",
+    "trade_party",
+    "invoice_line"
+   ],
+   "gemini_est_total": 6026,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "sales_region"
+   ],
+   "register_retrieved": false
+  },
+  "B07": {
+   "bm25_top": [
+    "product_hierarchy_flat",
+    "_preamble",
+    "portfolio",
+    "vintage",
+    "depletion_measurement",
+    "producer",
+    "label",
+    "tasting_event",
+    "allocation_line",
+    "visit_activity"
+   ],
+   "chunks": [
+    "_preamble",
+    "portfolio",
+    "product_hierarchy_flat",
+    "producer",
+    "label",
+    "vintage",
+    "depletion_measurement"
+   ],
+   "dense_top": [
+    "portfolio",
+    "producer",
+    "tasting_event",
+    "allocation_release",
+    "vintage",
+    "product_hierarchy_flat",
+    "label",
+    "_preamble",
+    "allocation_line",
+    "supply_forecast"
+   ],
+   "fused_top": [
+    "_preamble",
+    "portfolio",
+    "product_hierarchy_flat",
+    "producer",
+    "label",
+    "vintage",
+    "depletion_measurement",
+    "allocation_line",
+    "tasting_event",
+    "trade_party"
+   ],
+   "gemini_est_total": 6354,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "portfolio",
+    "producer"
+   ],
+   "register_retrieved": false
+  },
+  "B08": {
+   "bm25_top": [
+    "_preamble",
+    "account_territory_daily",
+    "calendar_date",
+    "trade_party",
+    "party_affiliation",
+    "depletion_measurement",
+    "outbound_message",
+    "product_sku",
+    "tasting_event",
+    "account_quarter_snapshot"
+   ],
+   "chunks": [
+    "_preamble",
+    "trade_party",
+    "account_quarter_snapshot",
+    "account_product_performance",
+    "account_territory_daily"
+   ],
+   "dense_top": [
+    "_preamble",
+    "account_territory_history",
+    "trade_party",
+    "account_product_performance",
+    "depletion_measurement",
+    "label",
+    "party_affiliation",
+    "quarterly_target_plan",
+    "ambassador_coverage_month",
+    "rep_quarter_summary"
+   ],
+   "fused_top": [
+    "_preamble",
+    "trade_party",
+    "account_quarter_snapshot",
+    "account_product_performance",
+    "account_territory_daily",
+    "depletion_measurement",
+    "tasting_event",
+    "allocation_line",
+    "rep_quarter_summary",
+    "party_affiliation"
+   ],
+   "gemini_est_total": 5922,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "trade_party"
+   ],
+   "register_retrieved": false
+  },
+  "D01": {
+   "bm25_top": [
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "_preamble",
+    "account_target_plan",
+    "_register",
+    "account_product_performance",
+    "sales_organization",
+    "rep_quarter_summary",
+    "territory",
+    "semester_engagement_plan"
+   ],
+   "chunks": [
+    "_register",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "rep_quarter_summary",
+    "channel_target_plan"
+   ],
+   "dense_top": [
+    "semester_engagement_plan",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "ambassador_coverage_month",
+    "channel_target_plan",
+    "field_representative",
+    "territory",
+    "_register",
+    "rep_quarter_summary",
+    "visit_activity"
+   ],
+   "fused_top": [
+    "_register",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "rep_quarter_summary",
+    "channel_target_plan",
+    "semester_engagement_plan",
+    "calendar_date",
+    "territory",
+    "sales_organization",
+    "visit_activity"
+   ],
+   "gemini_est_total": 6162,
+   "missed_reference_tables": null,
+   "reference_complete": null,
+   "reference_tables": null,
+   "register_retrieved": true
+  },
+  "D02": {
+   "bm25_top": [
+    "depletion_measurement",
+    "_preamble",
+    "allocation_line",
+    "label",
+    "party_affiliation",
+    "quarterly_target_plan",
+    "invoice_line",
+    "calendar_date",
+    "product_sku",
+    "account_product_performance"
+   ],
+   "chunks": [
+    "_preamble",
+    "depletion_measurement",
+    "trade_party",
+    "order_line"
+   ],
+   "dense_top": [
+    "depletion_measurement",
+    "product_sku",
+    "_preamble",
+    "sales_order",
+    "order_line",
+    "allocation_line",
+    "trade_party",
+    "visit_product_line",
+    "supply_forecast",
+    "product_hierarchy_flat"
+   ],
+   "fused_top": [
+    "_preamble",
+    "depletion_measurement",
+    "trade_party",
+    "order_line",
+    "invoice_line",
+    "allocation_line",
+    "product_sku",
+    "sales_order",
+    "calendar_date",
+    "label"
+   ],
+   "gemini_est_total": 6213,
+   "missed_reference_tables": null,
+   "reference_complete": null,
+   "reference_tables": null,
+   "register_retrieved": false
+  },
+  "D03": {
+   "bm25_top": [
+    "order_line",
+    "_preamble",
+    "account_product_performance",
+    "tasting_event",
+    "visit_product_line",
+    "label",
+    "visit_activity",
+    "rep_quarter_summary",
+    "product_sku",
+    "quarterly_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "order_line",
+    "account_product_performance",
+    "visit_product_line",
+    "label",
+    "allocation_release",
+    "product_sku"
+   ],
+   "dense_top": [
+    "_preamble",
+    "order_line",
+    "visit_product_line",
+    "allocation_release",
+    "label",
+    "product_sku",
+    "supply_forecast",
+    "account_product_performance",
+    "allocation_line",
+    "tasting_event"
+   ],
+   "fused_top": [
+    "_preamble",
+    "order_line",
+    "account_product_performance",
+    "visit_product_line",
+    "label",
+    "allocation_release",
+    "product_sku",
+    "allocation_line",
+    "vintage",
+    "depletion_measurement"
+   ],
+   "gemini_est_total": 6031,
+   "missed_reference_tables": null,
+   "reference_complete": null,
+   "reference_tables": null,
+   "register_retrieved": false
+  },
+  "D04": {
+   "bm25_top": [
+    "depletion_measurement",
+    "calendar_date",
+    "invoice_line",
+    "allocation_line",
+    "_preamble",
+    "trade_party",
+    "label",
+    "visit_activity",
+    "account_product_performance",
+    "party_affiliation"
+   ],
+   "chunks": [
+    "_preamble",
+    "trade_party",
+    "depletion_measurement",
+    "calendar_date"
+   ],
+   "dense_top": [
+    "depletion_measurement",
+    "allocation_line",
+    "allocation_release",
+    "_preamble",
+    "product_sku",
+    "producer",
+    "trade_party",
+    "supply_forecast",
+    "sales_order",
+    "ambassador_coverage_month"
+   ],
+   "fused_top": [
+    "_preamble",
+    "trade_party",
+    "depletion_measurement",
+    "calendar_date",
+    "allocation_line",
+    "product_sku",
+    "account_product_performance",
+    "invoice_line",
+    "sales_order",
+    "party_affiliation"
+   ],
+   "gemini_est_total": 6424,
+   "missed_reference_tables": null,
+   "reference_complete": null,
+   "reference_tables": null,
+   "register_retrieved": false
+  },
+  "D05": {
+   "bm25_top": [
+    "calendar_date",
+    "party_affiliation",
+    "outbound_message",
+    "depletion_measurement",
+    "_preamble",
+    "product_sku",
+    "account_territory_history",
+    "supply_forecast",
+    "label",
+    "account_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "allocation_line",
+    "sales_order",
+    "visit_activity"
+   ],
+   "dense_top": [
+    "sales_order",
+    "_preamble",
+    "allocation_line",
+    "invoice_line",
+    "depletion_measurement",
+    "order_line",
+    "calendar_date",
+    "ambassador_coverage_month",
+    "product_sku",
+    "outbound_message"
+   ],
+   "fused_top": [
+    "_preamble",
+    "allocation_line",
+    "sales_order",
+    "visit_activity",
+    "quarterly_target_plan",
+    "outbound_message",
+    "order_line",
+    "trade_party",
+    "supply_forecast",
+    "calendar_date"
+   ],
+   "gemini_est_total": 5203,
+   "missed_reference_tables": null,
+   "reference_complete": null,
+   "reference_tables": null,
+   "register_retrieved": false
+  },
+  "D06": {
+   "bm25_top": [
+    "sales_organization",
+    "quarterly_target_plan",
+    "ambassador_coverage_month",
+    "outbound_message",
+    "territory",
+    "_register",
+    "account_product_performance",
+    "trade_party",
+    "channel_target_plan",
+    "_preamble"
+   ],
+   "chunks": [
+    "sales_organization",
+    "territory",
+    "quarterly_target_plan",
+    "outbound_message",
+    "ambassador_coverage_month",
+    "territory_assignment_current",
+    "field_representative",
+    "rep_quarter_summary"
+   ],
+   "dense_top": [
+    "quarterly_target_plan",
+    "field_representative",
+    "territory",
+    "territory_assignment_current",
+    "sales_region",
+    "semester_engagement_plan",
+    "sales_organization",
+    "visit_activity",
+    "rep_quarter_summary",
+    "depletion_measurement"
+   ],
+   "fused_top": [
+    "sales_organization",
+    "territory",
+    "quarterly_target_plan",
+    "outbound_message",
+    "ambassador_coverage_month",
+    "territory_assignment_current",
+    "field_representative",
+    "rep_quarter_summary",
+    "account_product_performance",
+    "depletion_measurement"
+   ],
+   "gemini_est_total": 6443,
+   "missed_reference_tables": null,
+   "reference_complete": null,
+   "reference_tables": null,
+   "register_retrieved": false
+  },
+  "R01": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "party_affiliation",
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "account_target_plan",
+    "_register",
+    "_preamble",
+    "trade_party",
+    "visit_activity",
+    "calendar_date"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "party_affiliation",
+    "visit_activity"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "party_affiliation",
+    "account_quarter_snapshot",
+    "quarterly_target_plan",
+    "tasting_event",
+    "account_target_plan",
+    "sales_order",
+    "ambassador_coverage_month",
+    "visit_product_line",
+    "party_group"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "party_affiliation",
+    "visit_activity",
+    "calendar_date",
+    "channel_target_plan",
+    "account_quarter_snapshot",
+    "outbound_message",
+    "territory"
+   ],
+   "gemini_est_total": 5857,
+   "missed_reference_tables": [
+    "trade_party"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "trade_party",
+    "visit_activity"
+   ],
+   "register_retrieved": false
+  },
+  "R02": {
+   "bm25_top": [
+    "trade_party",
+    "_preamble",
+    "party_affiliation",
+    "allocation_line",
+    "calendar_date",
+    "outbound_message",
+    "visit_activity",
+    "tasting_event",
+    "sales_order",
+    "quarterly_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "trade_party",
+    "account_product_performance",
+    "allocation_line"
+   ],
+   "dense_top": [
+    "_preamble",
+    "trade_party",
+    "account_product_performance",
+    "party_affiliation",
+    "sales_order",
+    "depletion_measurement",
+    "label",
+    "visit_activity",
+    "field_representative",
+    "tasting_event"
+   ],
+   "fused_top": [
+    "_preamble",
+    "trade_party",
+    "account_product_performance",
+    "allocation_line",
+    "depletion_measurement",
+    "visit_activity",
+    "sales_order",
+    "party_affiliation",
+    "ambassador_coverage_month",
+    "quarterly_target_plan"
+   ],
+   "gemini_est_total": 5400,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "trade_party"
+   ],
+   "register_retrieved": false
+  },
+  "R03": {
+   "bm25_top": [
+    "depletion_measurement",
+    "_preamble",
+    "account_product_performance",
+    "invoice_line",
+    "_register",
+    "visit_product_line",
+    "order_line",
+    "trade_party",
+    "outbound_message",
+    "quarterly_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "depletion_measurement",
+    "allocation_line",
+    "account_product_performance"
+   ],
+   "dense_top": [
+    "producer",
+    "portfolio",
+    "allocation_release",
+    "supply_forecast",
+    "vintage",
+    "depletion_measurement",
+    "product_hierarchy_flat",
+    "rep_quarter_summary",
+    "ambassador_coverage_month",
+    "party_group"
+   ],
+   "fused_top": [
+    "_preamble",
+    "depletion_measurement",
+    "allocation_line",
+    "account_product_performance",
+    "trade_party",
+    "quarterly_target_plan",
+    "invoice_line",
+    "product_sku",
+    "sales_order",
+    "account_territory_daily"
+   ],
+   "gemini_est_total": 5466,
+   "missed_reference_tables": [
+    "producer"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "depletion_measurement",
+    "producer"
+   ],
+   "register_retrieved": false
+  },
+  "T01": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "territory_assignment_current",
+    "calendar_date",
+    "channel_target_plan",
+    "_register",
+    "account_target_plan",
+    "sales_region",
+    "outbound_message"
+   ],
+   "chunks": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "visit_activity",
+    "account_target_plan",
+    "calendar_date",
+    "territory_assignment_current"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "ambassador_coverage_month",
+    "quarterly_target_plan",
+    "account_quarter_snapshot",
+    "semester_engagement_plan",
+    "visit_activity",
+    "account_territory_daily",
+    "field_representative",
+    "account_target_plan",
+    "channel_target_plan"
+   ],
+   "fused_top": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "visit_activity",
+    "account_target_plan",
+    "calendar_date",
+    "territory_assignment_current",
+    "channel_target_plan",
+    "account_territory_daily",
+    "account_quarter_snapshot",
+    "field_representative"
+   ],
+   "gemini_est_total": 6378,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "territory_assignment_current",
+    "visit_activity"
+   ],
+   "register_retrieved": false
+  },
+  "T02": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "account_target_plan",
+    "visit_activity",
+    "_preamble",
+    "quarterly_target_plan",
+    "tasting_event",
+    "calendar_date",
+    "ambassador_coverage_month",
+    "_register",
+    "channel_target_plan"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "territory_assignment_current",
+    "territory",
+    "territory_assignment_history",
+    "account_territory_daily"
+   ],
+   "dense_top": [
+    "ambassador_coverage_month",
+    "territory",
+    "rep_quarter_summary",
+    "account_territory_history",
+    "territory_assignment_history",
+    "territory_assignment_current",
+    "quarterly_target_plan",
+    "account_territory_daily",
+    "semester_engagement_plan",
+    "visit_activity"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "territory_assignment_current",
+    "territory",
+    "territory_assignment_history",
+    "account_territory_daily",
+    "account_territory_history",
+    "ambassador_coverage_month",
+    "field_representative"
+   ],
+   "gemini_est_total": 6334,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "territory_assignment_history",
+    "visit_activity"
+   ],
+   "register_retrieved": false
+  },
+  "T03": {
+   "bm25_top": [
+    "ambassador_coverage_month",
+    "sales_organization",
+    "rep_quarter_summary",
+    "calendar_date",
+    "_preamble",
+    "invoice_line",
+    "account_territory_daily",
+    "visit_activity",
+    "quarterly_target_plan",
+    "account_territory_history"
+   ],
+   "chunks": [
+    "account_territory_daily",
+    "account_territory_history",
+    "ambassador_coverage_month",
+    "rep_quarter_summary",
+    "territory",
+    "quarterly_target_plan",
+    "account_quarter_snapshot"
+   ],
+   "dense_top": [
+    "account_territory_history",
+    "territory",
+    "ambassador_coverage_month",
+    "account_territory_daily",
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "sales_region",
+    "territory_assignment_history",
+    "semester_engagement_plan",
+    "territory_assignment_current"
+   ],
+   "fused_top": [
+    "account_territory_daily",
+    "account_territory_history",
+    "ambassador_coverage_month",
+    "rep_quarter_summary",
+    "territory",
+    "quarterly_target_plan",
+    "account_quarter_snapshot",
+    "visit_activity",
+    "semester_engagement_plan",
+    "sales_organization"
+   ],
+   "gemini_est_total": 5623,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "account_territory_daily"
+   ],
+   "register_retrieved": false
+  },
+  "T04": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "_preamble",
+    "visit_activity",
+    "visit_product_line",
+    "_register",
+    "label",
+    "quarterly_target_plan",
+    "vintage",
+    "tasting_event",
+    "trade_party"
+   ],
+   "chunks": [
+    "_preamble",
+    "visit_product_line",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_product_performance"
+   ],
+   "dense_top": [
+    "visit_product_line",
+    "_preamble",
+    "tasting_event",
+    "allocation_release",
+    "rep_quarter_summary",
+    "label",
+    "order_line",
+    "vintage",
+    "event_attendee",
+    "account_product_performance"
+   ],
+   "fused_top": [
+    "_preamble",
+    "visit_product_line",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_product_performance",
+    "account_target_plan",
+    "visit_activity",
+    "tasting_event",
+    "calendar_date",
+    "account_quarter_snapshot"
+   ],
+   "gemini_est_total": 6227,
+   "missed_reference_tables": [
+    "label",
+    "product_sku",
+    "vintage",
+    "visit_activity"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "label",
+    "product_sku",
+    "vintage",
+    "visit_activity",
+    "visit_product_line"
+   ],
+   "register_retrieved": false
+  },
+  "T05": {
+   "bm25_top": [
+    "calendar_date",
+    "rep_quarter_summary",
+    "invoice_line",
+    "outbound_message",
+    "account_product_performance",
+    "account_target_plan",
+    "_preamble",
+    "trade_party",
+    "depletion_measurement",
+    "order_line"
+   ],
+   "chunks": [
+    "_preamble",
+    "account_quarter_snapshot",
+    "trade_party",
+    "depletion_measurement"
+   ],
+   "dense_top": [
+    "depletion_measurement",
+    "allocation_release",
+    "rep_quarter_summary",
+    "_preamble",
+    "supply_forecast",
+    "sales_order",
+    "producer",
+    "invoice_line",
+    "party_group",
+    "ambassador_coverage_month"
+   ],
+   "fused_top": [
+    "_preamble",
+    "account_quarter_snapshot",
+    "trade_party",
+    "depletion_measurement",
+    "rep_quarter_summary",
+    "calendar_date",
+    "quarterly_target_plan",
+    "invoice_line",
+    "tasting_event",
+    "account_target_plan"
+   ],
+   "gemini_est_total": 6191,
+   "missed_reference_tables": [
+    "invoice_line"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "invoice_line",
+    "trade_party"
+   ],
+   "register_retrieved": false
+  },
+  "T06": {
+   "bm25_top": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "calendar_date",
+    "rep_quarter_summary",
+    "_preamble",
+    "channel_target_plan",
+    "trade_party",
+    "party_affiliation",
+    "visit_activity",
+    "account_quarter_snapshot"
+   ],
+   "chunks": [
+    "_preamble",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "account_product_performance"
+   ],
+   "dense_top": [
+    "_preamble",
+    "label",
+    "quarterly_target_plan",
+    "account_quarter_snapshot",
+    "rep_quarter_summary",
+    "product_sku",
+    "order_line",
+    "visit_product_line",
+    "vintage",
+    "semester_engagement_plan"
+   ],
+   "fused_top": [
+    "_preamble",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "account_product_performance",
+    "channel_target_plan",
+    "rep_quarter_summary",
+    "visit_activity",
+    "allocation_line",
+    "label",
+    "calendar_date"
+   ],
+   "gemini_est_total": 5902,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "account_product_performance",
+    "account_target_plan",
+    "quarterly_target_plan"
+   ],
+   "register_retrieved": false
+  },
+  "T07": {
+   "bm25_top": [
+    "ambassador_coverage_month",
+    "_register",
+    "account_territory_history",
+    "account_territory_daily",
+    "quarterly_target_plan",
+    "party_affiliation",
+    "_preamble",
+    "allocation_line",
+    "trade_party",
+    "rep_quarter_summary"
+   ],
+   "chunks": [
+    "ambassador_coverage_month",
+    "account_territory_history",
+    "semester_engagement_plan",
+    "calendar_date",
+    "territory",
+    "visit_activity",
+    "rep_quarter_summary",
+    "account_territory_daily"
+   ],
+   "dense_top": [
+    "ambassador_coverage_month",
+    "semester_engagement_plan",
+    "account_territory_daily",
+    "rep_quarter_summary",
+    "visit_activity",
+    "account_territory_history",
+    "account_target_plan",
+    "territory",
+    "quarterly_target_plan",
+    "field_representative"
+   ],
+   "fused_top": [
+    "ambassador_coverage_month",
+    "account_territory_history",
+    "semester_engagement_plan",
+    "calendar_date",
+    "territory",
+    "visit_activity",
+    "rep_quarter_summary",
+    "account_territory_daily",
+    "allocation_line",
+    "sales_organization"
+   ],
+   "gemini_est_total": 6290,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "ambassador_coverage_month"
+   ],
+   "register_retrieved": false
+  },
+  "T08": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "account_target_plan",
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "_preamble",
+    "visit_activity",
+    "_register",
+    "trade_party",
+    "tasting_event",
+    "calendar_date"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "account_target_plan"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "visit_activity",
+    "ambassador_coverage_month",
+    "field_representative",
+    "visit_topic_line",
+    "account_quarter_snapshot",
+    "tasting_event",
+    "event_attendee",
+    "calendar_date",
+    "account_target_plan"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "account_target_plan",
+    "channel_target_plan",
+    "calendar_date",
+    "field_representative",
+    "territory",
+    "account_quarter_snapshot",
+    "outbound_message"
+   ],
+   "gemini_est_total": 5134,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "quarterly_target_plan",
+    "rep_quarter_summary"
+   ],
+   "register_retrieved": false
+  },
+  "T09": {
+   "bm25_top": [
+    "label",
+    "_preamble",
+    "calendar_date",
+    "order_line",
+    "rep_quarter_summary",
+    "account_product_performance",
+    "party_affiliation",
+    "visit_product_line",
+    "trade_party",
+    "_register"
+   ],
+   "chunks": [
+    "_preamble",
+    "label",
+    "order_line",
+    "account_product_performance",
+    "vintage",
+    "visit_product_line"
+   ],
+   "dense_top": [
+    "_preamble",
+    "visit_product_line",
+    "label",
+    "allocation_release",
+    "product_sku",
+    "depletion_measurement",
+    "supply_forecast",
+    "order_line",
+    "allocation_line",
+    "vintage"
+   ],
+   "fused_top": [
+    "_preamble",
+    "label",
+    "order_line",
+    "account_product_performance",
+    "vintage",
+    "visit_product_line",
+    "invoice_line",
+    "depletion_measurement",
+    "allocation_line",
+    "rep_quarter_summary"
+   ],
+   "gemini_est_total": 5468,
+   "missed_reference_tables": [
+    "invoice_line",
+    "portfolio",
+    "product_sku"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "invoice_line",
+    "label",
+    "portfolio",
+    "product_sku",
+    "vintage"
+   ],
+   "register_retrieved": false
+  },
+  "T10": {
+   "bm25_top": [
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "rep_quarter_summary",
+    "calendar_date",
+    "tasting_event",
+    "depletion_measurement",
+    "account_quarter_snapshot",
+    "visit_activity",
+    "party_affiliation",
+    "_register"
+   ],
+   "chunks": [
+    "depletion_measurement",
+    "quarterly_target_plan",
+    "calendar_date",
+    "account_quarter_snapshot",
+    "rep_quarter_summary"
+   ],
+   "dense_top": [
+    "account_quarter_snapshot",
+    "calendar_date",
+    "rep_quarter_summary",
+    "invoice_line",
+    "quarterly_target_plan",
+    "supply_forecast",
+    "account_territory_daily",
+    "ambassador_coverage_month",
+    "allocation_release",
+    "depletion_measurement"
+   ],
+   "fused_top": [
+    "depletion_measurement",
+    "quarterly_target_plan",
+    "calendar_date",
+    "account_quarter_snapshot",
+    "rep_quarter_summary",
+    "invoice_line",
+    "visit_activity",
+    "account_target_plan",
+    "channel_target_plan",
+    "tasting_event"
+   ],
+   "gemini_est_total": 5665,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "calendar_date"
+   ],
+   "register_retrieved": false
+  },
+  "T11": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "visit_activity",
+    "account_target_plan",
+    "_register",
+    "account_quarter_snapshot",
+    "calendar_date",
+    "ambassador_coverage_month",
+    "_preamble"
+   ],
+   "chunks": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "visit_activity",
+    "account_target_plan",
+    "calendar_date"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "account_quarter_snapshot",
+    "ambassador_coverage_month",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "account_territory_history",
+    "visit_activity",
+    "semester_engagement_plan",
+    "channel_target_plan",
+    "field_representative"
+   ],
+   "fused_top": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "visit_activity",
+    "account_target_plan",
+    "calendar_date",
+    "channel_target_plan",
+    "territory",
+    "account_quarter_snapshot",
+    "field_representative",
+    "ambassador_coverage_month"
+   ],
+   "gemini_est_total": 5912,
+   "missed_reference_tables": [
+    "territory",
+    "territory_assignment_current"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "territory",
+    "territory_assignment_current",
+    "visit_activity"
+   ],
+   "register_retrieved": false
+  },
+  "T12": {
+   "bm25_top": [
+    "depletion_measurement",
+    "label",
+    "_preamble",
+    "calendar_date",
+    "_register",
+    "invoice_line",
+    "semester_engagement_plan",
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "trade_party"
+   ],
+   "chunks": [
+    "_preamble",
+    "depletion_measurement",
+    "account_product_performance",
+    "label",
+    "vintage"
+   ],
+   "dense_top": [
+    "_preamble",
+    "depletion_measurement",
+    "visit_product_line",
+    "label",
+    "allocation_release",
+    "order_line",
+    "vintage",
+    "account_product_performance",
+    "supply_forecast",
+    "tasting_event"
+   ],
+   "fused_top": [
+    "_preamble",
+    "depletion_measurement",
+    "account_product_performance",
+    "label",
+    "vintage",
+    "trade_party",
+    "order_line",
+    "product_sku",
+    "tasting_event",
+    "invoice_line"
+   ],
+   "gemini_est_total": 6050,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "depletion_measurement"
+   ],
+   "register_retrieved": false
+  },
+  "T13": {
+   "bm25_top": [
+    "allocation_line",
+    "product_sku",
+    "vintage",
+    "_preamble",
+    "trade_party",
+    "rep_quarter_summary",
+    "order_line",
+    "outbound_message",
+    "visit_activity",
+    "channel_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "allocation_line",
+    "product_sku",
+    "allocation_release",
+    "account_product_performance",
+    "order_line",
+    "account_target_plan"
+   ],
+   "dense_top": [
+    "allocation_line",
+    "_preamble",
+    "product_sku",
+    "order_line",
+    "visit_product_line",
+    "account_product_performance",
+    "allocation_release",
+    "label",
+    "sales_order",
+    "channel_target_plan"
+   ],
+   "fused_top": [
+    "_preamble",
+    "allocation_line",
+    "product_sku",
+    "allocation_release",
+    "account_product_performance",
+    "order_line",
+    "account_target_plan",
+    "visit_product_line",
+    "visit_activity",
+    "rep_quarter_summary"
+   ],
+   "gemini_est_total": 6280,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "allocation_line"
+   ],
+   "register_retrieved": false
+  },
+  "T14": {
+   "bm25_top": [
+    "supply_forecast",
+    "quarterly_target_plan",
+    "_preamble",
+    "calendar_date",
+    "channel_target_plan",
+    "visit_activity",
+    "label",
+    "account_target_plan",
+    "depletion_measurement",
+    "rep_quarter_summary"
+   ],
+   "chunks": [
+    "_preamble",
+    "supply_forecast",
+    "depletion_measurement",
+    "quarterly_target_plan"
+   ],
+   "dense_top": [
+    "supply_forecast",
+    "product_sku",
+    "allocation_release",
+    "allocation_line",
+    "quarterly_target_plan",
+    "producer",
+    "product_hierarchy_flat",
+    "_preamble",
+    "depletion_measurement",
+    "order_line"
+   ],
+   "fused_top": [
+    "_preamble",
+    "supply_forecast",
+    "depletion_measurement",
+    "quarterly_target_plan",
+    "product_sku",
+    "channel_target_plan",
+    "invoice_line",
+    "order_line",
+    "product_hierarchy_flat",
+    "account_target_plan"
+   ],
+   "gemini_est_total": 6167,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "supply_forecast"
+   ],
+   "register_retrieved": false
+  },
+  "T15": {
+   "bm25_top": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "channel_target_plan",
+    "rep_quarter_summary",
+    "_preamble",
+    "account_quarter_snapshot",
+    "territory",
+    "semester_engagement_plan",
+    "visit_activity",
+    "_register"
+   ],
+   "chunks": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "rep_quarter_summary",
+    "channel_target_plan",
+    "territory",
+    "semester_engagement_plan"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_quarter_snapshot",
+    "account_target_plan",
+    "channel_target_plan",
+    "field_representative",
+    "allocation_line",
+    "semester_engagement_plan",
+    "ambassador_coverage_month",
+    "invoice_line"
+   ],
+   "fused_top": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "rep_quarter_summary",
+    "channel_target_plan",
+    "territory",
+    "semester_engagement_plan",
+    "calendar_date",
+    "account_quarter_snapshot",
+    "field_representative",
+    "visit_activity"
+   ],
+   "gemini_est_total": 6177,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "quarterly_target_plan"
+   ],
+   "register_retrieved": false
+  },
+  "T16": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "_preamble",
+    "calendar_date",
+    "sales_order",
+    "outbound_message",
+    "trade_party",
+    "quarterly_target_plan",
+    "visit_activity",
+    "product_sku",
+    "account_target_plan"
+   ],
+   "chunks": [
+    "_preamble",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan"
+   ],
+   "dense_top": [
+    "_preamble",
+    "order_line",
+    "allocation_line",
+    "visit_product_line",
+    "product_sku",
+    "rep_quarter_summary",
+    "account_quarter_snapshot",
+    "label",
+    "ambassador_coverage_month",
+    "sales_order"
+   ],
+   "fused_top": [
+    "_preamble",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "account_product_performance",
+    "allocation_line",
+    "product_sku",
+    "order_line",
+    "channel_target_plan",
+    "visit_product_line"
+   ],
+   "gemini_est_total": 5702,
+   "missed_reference_tables": [
+    "order_line",
+    "sales_order"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "order_line",
+    "sales_order"
+   ],
+   "register_retrieved": false
+  },
+  "T17": {
+   "bm25_top": [
+    "_preamble",
+    "rep_quarter_summary",
+    "party_affiliation",
+    "trade_party",
+    "product_sku",
+    "depletion_measurement",
+    "calendar_date",
+    "tasting_event",
+    "visit_activity",
+    "sales_order"
+   ],
+   "chunks": [
+    "_preamble",
+    "trade_party",
+    "depletion_measurement",
+    "sales_order"
+   ],
+   "dense_top": [
+    "_preamble",
+    "sales_order",
+    "order_line",
+    "trade_party",
+    "depletion_measurement",
+    "allocation_line",
+    "party_affiliation",
+    "visit_product_line",
+    "account_product_performance",
+    "tasting_event"
+   ],
+   "fused_top": [
+    "_preamble",
+    "trade_party",
+    "depletion_measurement",
+    "sales_order",
+    "party_affiliation",
+    "rep_quarter_summary",
+    "product_sku",
+    "calendar_date",
+    "tasting_event",
+    "invoice_line"
+   ],
+   "gemini_est_total": 6415,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "trade_party"
+   ],
+   "register_retrieved": false
+  },
+  "T18": {
+   "bm25_top": [
+    "party_affiliation",
+    "_preamble",
+    "tasting_event",
+    "visit_activity",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "depletion_measurement",
+    "sales_region",
+    "channel_target_plan",
+    "territory"
+   ],
+   "chunks": [
+    "party_affiliation",
+    "trade_party",
+    "depletion_measurement",
+    "tasting_event"
+   ],
+   "dense_top": [
+    "party_affiliation",
+    "channel_target_plan",
+    "sales_order",
+    "semester_engagement_plan",
+    "field_representative",
+    "visit_activity",
+    "quarterly_target_plan",
+    "depletion_measurement",
+    "trade_party",
+    "allocation_line"
+   ],
+   "fused_top": [
+    "party_affiliation",
+    "trade_party",
+    "depletion_measurement",
+    "tasting_event",
+    "visit_activity",
+    "channel_target_plan",
+    "rep_quarter_summary",
+    "allocation_line",
+    "sales_order",
+    "party_contact_permission"
+   ],
+   "gemini_est_total": 5229,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "party_affiliation"
+   ],
+   "register_retrieved": false
+  },
+  "T19": {
+   "bm25_top": [
+    "tasting_event",
+    "party_affiliation",
+    "visit_activity",
+    "field_representative",
+    "_preamble",
+    "ambassador_coverage_month",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "semester_engagement_plan",
+    "territory_assignment_current"
+   ],
+   "chunks": [
+    "field_representative",
+    "visit_activity",
+    "territory_assignment_current",
+    "sales_organization",
+    "territory",
+    "quarterly_target_plan",
+    "party_affiliation"
+   ],
+   "dense_top": [
+    "visit_activity",
+    "territory_assignment_current",
+    "field_representative",
+    "_register",
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "party_affiliation",
+    "sales_organization",
+    "territory_assignment_history",
+    "rep_quarter_summary"
+   ],
+   "fused_top": [
+    "field_representative",
+    "visit_activity",
+    "territory_assignment_current",
+    "sales_organization",
+    "territory",
+    "quarterly_target_plan",
+    "party_affiliation",
+    "rep_quarter_summary",
+    "ambassador_coverage_month",
+    "tasting_event"
+   ],
+   "gemini_est_total": 6450,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "field_representative"
+   ],
+   "register_retrieved": false
+  },
+  "T20": {
+   "bm25_top": [
+    "account_target_plan",
+    "rep_quarter_summary",
+    "calendar_date",
+    "sales_organization",
+    "_register",
+    "visit_activity",
+    "ambassador_coverage_month",
+    "quarterly_target_plan",
+    "channel_target_plan",
+    "party_affiliation"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "account_target_plan",
+    "territory",
+    "sales_organization"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "ambassador_coverage_month",
+    "visit_activity",
+    "quarterly_target_plan",
+    "visit_topic_line",
+    "semester_engagement_plan",
+    "field_representative",
+    "party_group",
+    "territory",
+    "account_territory_history"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "visit_activity",
+    "account_target_plan",
+    "territory",
+    "sales_organization",
+    "calendar_date",
+    "territory_assignment_current",
+    "ambassador_coverage_month",
+    "visit_topic_line"
+   ],
+   "gemini_est_total": 6408,
+   "missed_reference_tables": [
+    "territory_assignment_current"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "sales_organization",
+    "territory",
+    "territory_assignment_current",
+    "visit_activity"
+   ],
+   "register_retrieved": false
+  },
+  "T21": {
+   "bm25_top": [
+    "account_territory_history",
+    "party_affiliation",
+    "ambassador_coverage_month",
+    "trade_party",
+    "territory_assignment_history",
+    "account_target_plan",
+    "semester_engagement_plan",
+    "account_product_performance",
+    "quarterly_target_plan",
+    "account_territory_daily"
+   ],
+   "chunks": [
+    "account_territory_history",
+    "territory_assignment_history",
+    "ambassador_coverage_month",
+    "territory_assignment_current",
+    "territory",
+    "semester_engagement_plan",
+    "account_territory_daily",
+    "quarterly_target_plan"
+   ],
+   "dense_top": [
+    "account_territory_history",
+    "territory_assignment_history",
+    "territory",
+    "territory_assignment_current",
+    "account_territory_daily",
+    "quarterly_target_plan",
+    "ambassador_coverage_month",
+    "field_representative",
+    "sales_region",
+    "semester_engagement_plan"
+   ],
+   "fused_top": [
+    "account_territory_history",
+    "territory_assignment_history",
+    "ambassador_coverage_month",
+    "territory_assignment_current",
+    "territory",
+    "semester_engagement_plan",
+    "account_territory_daily",
+    "quarterly_target_plan",
+    "field_representative",
+    "rep_quarter_summary"
+   ],
+   "gemini_est_total": 6030,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "territory_assignment_history"
+   ],
+   "register_retrieved": false
+  },
+  "T22": {
+   "bm25_top": [
+    "calendar_date",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "territory_assignment_history",
+    "channel_target_plan",
+    "visit_activity",
+    "party_affiliation",
+    "territory",
+    "_preamble"
+   ],
+   "chunks": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "territory_assignment_history",
+    "territory",
+    "territory_assignment_current",
+    "visit_activity"
+   ],
+   "dense_top": [
+    "territory_assignment_history",
+    "account_territory_history",
+    "quarterly_target_plan",
+    "territory",
+    "territory_assignment_current",
+    "rep_quarter_summary",
+    "field_representative",
+    "ambassador_coverage_month",
+    "account_territory_daily",
+    "account_quarter_snapshot"
+   ],
+   "fused_top": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "territory_assignment_history",
+    "territory",
+    "territory_assignment_current",
+    "visit_activity",
+    "account_target_plan",
+    "semester_engagement_plan",
+    "account_territory_history",
+    "account_quarter_snapshot"
+   ],
+   "gemini_est_total": 5874,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "territory_assignment_history"
+   ],
+   "register_retrieved": false
+  },
+  "T23": {
+   "bm25_top": [
+    "territory",
+    "sales_organization",
+    "ambassador_coverage_month",
+    "_register",
+    "account_territory_history",
+    "_preamble",
+    "rep_quarter_summary",
+    "trade_party",
+    "visit_activity",
+    "quarterly_target_plan"
+   ],
+   "chunks": [
+    "territory",
+    "sales_organization",
+    "account_territory_history",
+    "territory_assignment_current",
+    "quarterly_target_plan",
+    "visit_activity"
+   ],
+   "dense_top": [
+    "territory",
+    "ambassador_coverage_month",
+    "territory_assignment_current",
+    "quarterly_target_plan",
+    "field_representative",
+    "rep_quarter_summary",
+    "semester_engagement_plan",
+    "allocation_line",
+    "account_territory_daily",
+    "account_territory_history"
+   ],
+   "fused_top": [
+    "territory",
+    "sales_organization",
+    "account_territory_history",
+    "territory_assignment_current",
+    "quarterly_target_plan",
+    "visit_activity",
+    "channel_target_plan",
+    "account_territory_daily",
+    "ambassador_coverage_month",
+    "rep_quarter_summary"
+   ],
+   "gemini_est_total": 5807,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "sales_organization",
+    "territory"
+   ],
+   "register_retrieved": false
+  },
+  "T25": {
+   "bm25_top": [
+    "label",
+    "account_product_performance",
+    "_register",
+    "_preamble",
+    "invoice_line",
+    "order_line",
+    "trade_party",
+    "depletion_measurement",
+    "sales_order",
+    "rep_quarter_summary"
+   ],
+   "chunks": [
+    "_preamble",
+    "account_product_performance",
+    "depletion_measurement"
+   ],
+   "dense_top": [
+    "allocation_release",
+    "quarterly_target_plan",
+    "allocation_line",
+    "depletion_measurement",
+    "party_group",
+    "_preamble",
+    "supply_forecast",
+    "rep_quarter_summary",
+    "semester_engagement_plan",
+    "product_sku"
+   ],
+   "fused_top": [
+    "_preamble",
+    "account_product_performance",
+    "depletion_measurement",
+    "invoice_line",
+    "label",
+    "order_line",
+    "vintage",
+    "sales_order",
+    "allocation_line",
+    "trade_party"
+   ],
+   "gemini_est_total": 4983,
+   "missed_reference_tables": [
+    "invoice_line",
+    "label",
+    "product_sku",
+    "vintage"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "invoice_line",
+    "label",
+    "product_sku",
+    "vintage"
+   ],
+   "register_retrieved": false
+  },
+  "T26": {
+   "bm25_top": [
+    "vintage",
+    "_register",
+    "account_product_performance",
+    "invoice_line",
+    "label",
+    "_preamble",
+    "product_hierarchy_flat",
+    "rep_quarter_summary",
+    "calendar_date",
+    "product_sku"
+   ],
+   "chunks": [
+    "vintage",
+    "label",
+    "account_product_performance",
+    "invoice_line",
+    "product_hierarchy_flat",
+    "product_sku"
+   ],
+   "dense_top": [
+    "invoice_line",
+    "allocation_release",
+    "supply_forecast",
+    "depletion_measurement",
+    "tasting_event",
+    "vintage",
+    "producer",
+    "visit_product_line",
+    "account_quarter_snapshot",
+    "party_group"
+   ],
+   "fused_top": [
+    "vintage",
+    "label",
+    "account_product_performance",
+    "invoice_line",
+    "product_hierarchy_flat",
+    "product_sku",
+    "depletion_measurement",
+    "allocation_release",
+    "calendar_date",
+    "sales_order"
+   ],
+   "gemini_est_total": 5445,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "invoice_line",
+    "product_hierarchy_flat"
+   ],
+   "register_retrieved": false
+  },
+  "T27": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "visit_activity",
+    "ambassador_coverage_month",
+    "tasting_event",
+    "calendar_date",
+    "account_product_performance",
+    "_register",
+    "account_target_plan",
+    "party_affiliation",
+    "visit_product_line"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "visit_activity",
+    "visit_product_line",
+    "calendar_date",
+    "account_target_plan",
+    "ambassador_coverage_month"
+   ],
+   "dense_top": [
+    "ambassador_coverage_month",
+    "rep_quarter_summary",
+    "account_territory_daily",
+    "visit_topic_line",
+    "account_territory_history",
+    "semester_engagement_plan",
+    "visit_activity",
+    "calendar_date",
+    "account_quarter_snapshot",
+    "account_target_plan"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "visit_activity",
+    "visit_product_line",
+    "calendar_date",
+    "account_target_plan",
+    "ambassador_coverage_month",
+    "tasting_event",
+    "account_product_performance",
+    "account_territory_daily",
+    "quarterly_target_plan"
+   ],
+   "gemini_est_total": 5589,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "visit_activity"
+   ],
+   "register_retrieved": false
+  },
+  "T28": {
+   "bm25_top": [
+    "tasting_event",
+    "calendar_date",
+    "rep_quarter_summary",
+    "_register",
+    "_preamble",
+    "trade_party",
+    "ambassador_coverage_month",
+    "party_affiliation",
+    "visit_activity",
+    "account_product_performance"
+   ],
+   "chunks": [
+    "tasting_event",
+    "calendar_date",
+    "account_territory_daily",
+    "outbound_message",
+    "rep_quarter_summary",
+    "account_product_performance",
+    "allocation_line",
+    "account_territory_history"
+   ],
+   "dense_top": [
+    "ambassador_coverage_month",
+    "tasting_event",
+    "rep_quarter_summary",
+    "semester_engagement_plan",
+    "calendar_date",
+    "account_territory_daily",
+    "account_territory_history",
+    "quarterly_target_plan",
+    "event_attendee",
+    "channel_target_plan"
+   ],
+   "fused_top": [
+    "tasting_event",
+    "calendar_date",
+    "account_territory_daily",
+    "outbound_message",
+    "rep_quarter_summary",
+    "account_product_performance",
+    "allocation_line",
+    "account_territory_history",
+    "visit_activity",
+    "ambassador_coverage_month"
+   ],
+   "gemini_est_total": 5884,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "tasting_event"
+   ],
+   "register_retrieved": false
+  },
+  "T29": {
+   "bm25_top": [
+    "tasting_event",
+    "_preamble",
+    "visit_activity",
+    "outbound_message",
+    "account_quarter_snapshot",
+    "party_affiliation",
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "trade_party",
+    "visit_product_line"
+   ],
+   "chunks": [
+    "tasting_event",
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "outbound_message",
+    "account_quarter_snapshot",
+    "account_target_plan"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "tasting_event",
+    "ambassador_coverage_month",
+    "account_quarter_snapshot",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "channel_target_plan",
+    "visit_activity",
+    "event_attendee",
+    "account_territory_daily"
+   ],
+   "fused_top": [
+    "tasting_event",
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "outbound_message",
+    "account_quarter_snapshot",
+    "account_target_plan",
+    "calendar_date",
+    "visit_activity",
+    "channel_target_plan",
+    "field_representative"
+   ],
+   "gemini_est_total": 5799,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "tasting_event"
+   ],
+   "register_retrieved": false
+  },
+  "T30": {
+   "bm25_top": [
+    "outbound_message",
+    "calendar_date",
+    "order_line",
+    "_preamble",
+    "_register",
+    "ambassador_coverage_month",
+    "allocation_line",
+    "tasting_event",
+    "rep_quarter_summary",
+    "trade_party"
+   ],
+   "chunks": [
+    "outbound_message",
+    "allocation_line",
+    "allocation_release",
+    "order_line",
+    "sales_order",
+    "calendar_date",
+    "account_territory_daily",
+    "ambassador_coverage_month"
+   ],
+   "dense_top": [
+    "allocation_line",
+    "ambassador_coverage_month",
+    "semester_engagement_plan",
+    "allocation_release",
+    "quarterly_target_plan",
+    "outbound_message",
+    "channel_target_plan",
+    "calendar_date",
+    "rep_quarter_summary",
+    "supply_forecast"
+   ],
+   "fused_top": [
+    "outbound_message",
+    "allocation_line",
+    "allocation_release",
+    "order_line",
+    "sales_order",
+    "calendar_date",
+    "account_territory_daily",
+    "ambassador_coverage_month",
+    "trade_party",
+    "account_territory_history"
+   ],
+   "gemini_est_total": 5145,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "outbound_message"
+   ],
+   "register_retrieved": false
+  },
+  "T31": {
+   "bm25_top": [
+    "depletion_measurement",
+    "_preamble",
+    "quarterly_target_plan",
+    "invoice_line",
+    "product_hierarchy_flat",
+    "vintage",
+    "_register",
+    "label",
+    "account_target_plan",
+    "tasting_event"
+   ],
+   "chunks": [
+    "_register",
+    "_preamble",
+    "depletion_measurement",
+    "product_hierarchy_flat",
+    "vintage"
+   ],
+   "dense_top": [
+    "depletion_measurement",
+    "rep_quarter_summary",
+    "producer",
+    "quarterly_target_plan",
+    "allocation_release",
+    "invoice_line",
+    "_register",
+    "account_quarter_snapshot",
+    "supply_forecast",
+    "ambassador_coverage_month"
+   ],
+   "fused_top": [
+    "_register",
+    "_preamble",
+    "depletion_measurement",
+    "product_hierarchy_flat",
+    "vintage",
+    "quarterly_target_plan",
+    "producer",
+    "allocation_line",
+    "account_product_performance",
+    "label"
+   ],
+   "gemini_est_total": 6378,
+   "missed_reference_tables": [
+    "producer"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "depletion_measurement",
+    "producer"
+   ],
+   "register_retrieved": true
+  },
+  "T33": {
+   "bm25_top": [
+    "quarterly_target_plan",
+    "visit_activity",
+    "supply_forecast",
+    "_preamble",
+    "label",
+    "channel_target_plan",
+    "tasting_event",
+    "account_target_plan",
+    "trade_party",
+    "account_quarter_snapshot"
+   ],
+   "chunks": [
+    "supply_forecast",
+    "depletion_measurement",
+    "product_sku",
+    "quarterly_target_plan",
+    "order_line",
+    "allocation_line"
+   ],
+   "dense_top": [
+    "product_sku",
+    "quarterly_target_plan",
+    "supply_forecast",
+    "allocation_line",
+    "rep_quarter_summary",
+    "allocation_release",
+    "order_line",
+    "depletion_measurement",
+    "account_quarter_snapshot",
+    "invoice_line"
+   ],
+   "fused_top": [
+    "supply_forecast",
+    "depletion_measurement",
+    "product_sku",
+    "quarterly_target_plan",
+    "order_line",
+    "allocation_line",
+    "account_target_plan",
+    "rep_quarter_summary",
+    "product_hierarchy_flat",
+    "channel_target_plan"
+   ],
+   "gemini_est_total": 5849,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "supply_forecast"
+   ],
+   "register_retrieved": false
+  },
+  "T34": {
+   "bm25_top": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "_preamble",
+    "channel_target_plan",
+    "depletion_measurement",
+    "account_quarter_snapshot",
+    "rep_quarter_summary",
+    "account_product_performance",
+    "invoice_line",
+    "_register"
+   ],
+   "chunks": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "channel_target_plan",
+    "rep_quarter_summary"
+   ],
+   "dense_top": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "account_target_plan",
+    "account_quarter_snapshot",
+    "field_representative",
+    "channel_target_plan",
+    "_register",
+    "allocation_line",
+    "semester_engagement_plan",
+    "invoice_line"
+   ],
+   "fused_top": [
+    "quarterly_target_plan",
+    "account_target_plan",
+    "channel_target_plan",
+    "rep_quarter_summary",
+    "invoice_line",
+    "account_quarter_snapshot",
+    "territory",
+    "depletion_measurement",
+    "semester_engagement_plan",
+    "account_product_performance"
+   ],
+   "gemini_est_total": 5089,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "quarterly_target_plan"
+   ],
+   "register_retrieved": false
+  },
+  "T35": {
+   "bm25_top": [
+    "outbound_message",
+    "depletion_measurement",
+    "visit_product_line",
+    "_register",
+    "territory_assignment_current",
+    "party_affiliation",
+    "account_product_performance",
+    "account_territory_history",
+    "calendar_date",
+    "_preamble"
+   ],
+   "chunks": [
+    "ambassador_coverage_month",
+    "semester_engagement_plan",
+    "calendar_date",
+    "account_territory_history",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "territory",
+    "account_territory_daily"
+   ],
+   "dense_top": [
+    "ambassador_coverage_month",
+    "semester_engagement_plan",
+    "rep_quarter_summary",
+    "account_territory_history",
+    "quarterly_target_plan",
+    "account_territory_daily",
+    "visit_activity",
+    "territory",
+    "calendar_date",
+    "account_target_plan"
+   ],
+   "fused_top": [
+    "ambassador_coverage_month",
+    "semester_engagement_plan",
+    "calendar_date",
+    "account_territory_history",
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "territory",
+    "account_territory_daily",
+    "visit_activity",
+    "account_target_plan"
+   ],
+   "gemini_est_total": 6417,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "ambassador_coverage_month"
+   ],
+   "register_retrieved": false
+  },
+  "T36": {
+   "bm25_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "_register",
+    "channel_target_plan",
+    "calendar_date",
+    "account_target_plan",
+    "party_affiliation",
+    "visit_activity",
+    "tasting_event",
+    "account_quarter_snapshot"
+   ],
+   "chunks": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "account_target_plan",
+    "calendar_date",
+    "visit_activity"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "account_quarter_snapshot",
+    "quarterly_target_plan",
+    "ambassador_coverage_month",
+    "account_target_plan",
+    "semester_engagement_plan",
+    "invoice_line",
+    "field_representative",
+    "visit_activity",
+    "account_territory_daily"
+   ],
+   "fused_top": [
+    "quarterly_target_plan",
+    "rep_quarter_summary",
+    "account_target_plan",
+    "calendar_date",
+    "visit_activity",
+    "channel_target_plan",
+    "visit_product_line",
+    "account_quarter_snapshot",
+    "territory",
+    "tasting_event"
+   ],
+   "gemini_est_total": 5912,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "rep_quarter_summary"
+   ],
+   "register_retrieved": false
+  },
+  "T37": {
+   "bm25_top": [
+    "calendar_date",
+    "_register",
+    "rep_quarter_summary",
+    "account_target_plan",
+    "_preamble",
+    "outbound_message",
+    "channel_target_plan",
+    "party_affiliation",
+    "account_quarter_snapshot",
+    "quarterly_target_plan"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "calendar_date",
+    "account_quarter_snapshot",
+    "channel_target_plan"
+   ],
+   "dense_top": [
+    "rep_quarter_summary",
+    "account_quarter_snapshot",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "ambassador_coverage_month",
+    "account_territory_history",
+    "field_representative",
+    "invoice_line",
+    "channel_target_plan",
+    "account_territory_daily"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "quarterly_target_plan",
+    "account_target_plan",
+    "calendar_date",
+    "account_quarter_snapshot",
+    "channel_target_plan",
+    "visit_activity",
+    "territory",
+    "allocation_line",
+    "depletion_measurement"
+   ],
+   "gemini_est_total": 6412,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "rep_quarter_summary"
+   ],
+   "register_retrieved": false
+  },
+  "T38": {
+   "bm25_top": [
+    "sales_organization",
+    "ambassador_coverage_month",
+    "sales_region",
+    "_preamble",
+    "account_quarter_snapshot",
+    "territory",
+    "trade_party",
+    "_register",
+    "account_territory_daily",
+    "account_target_plan"
+   ],
+   "chunks": [
+    "sales_organization",
+    "territory",
+    "ambassador_coverage_month",
+    "account_quarter_snapshot",
+    "sales_region",
+    "account_territory_history",
+    "quarterly_target_plan",
+    "account_territory_daily"
+   ],
+   "dense_top": [
+    "account_territory_history",
+    "territory",
+    "ambassador_coverage_month",
+    "quarterly_target_plan",
+    "sales_region",
+    "account_territory_daily",
+    "sales_organization",
+    "territory_assignment_current",
+    "rep_quarter_summary",
+    "account_quarter_snapshot"
+   ],
+   "fused_top": [
+    "sales_organization",
+    "territory",
+    "ambassador_coverage_month",
+    "account_quarter_snapshot",
+    "sales_region",
+    "account_territory_history",
+    "quarterly_target_plan",
+    "account_territory_daily",
+    "rep_quarter_summary",
+    "field_representative"
+   ],
+   "gemini_est_total": 6038,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "sales_organization"
+   ],
+   "register_retrieved": false
+  },
+  "T39": {
+   "bm25_top": [
+    "calendar_date",
+    "account_product_performance",
+    "invoice_line",
+    "rep_quarter_summary",
+    "order_line",
+    "outbound_message",
+    "depletion_measurement",
+    "tasting_event",
+    "_preamble",
+    "visit_activity"
+   ],
+   "chunks": [
+    "invoice_line",
+    "depletion_measurement",
+    "account_product_performance",
+    "sales_order",
+    "vintage",
+    "calendar_date"
+   ],
+   "dense_top": [
+    "supply_forecast",
+    "invoice_line",
+    "depletion_measurement",
+    "allocation_release",
+    "producer",
+    "party_group",
+    "sales_organization",
+    "allocation_line",
+    "sales_order",
+    "account_quarter_snapshot"
+   ],
+   "fused_top": [
+    "invoice_line",
+    "depletion_measurement",
+    "account_product_performance",
+    "sales_order",
+    "vintage",
+    "calendar_date",
+    "sales_organization",
+    "visit_activity",
+    "supply_forecast",
+    "order_line"
+   ],
+   "gemini_est_total": 6459,
+   "missed_reference_tables": [],
+   "reference_complete": true,
+   "reference_tables": [
+    "invoice_line"
+   ],
+   "register_retrieved": false
+  },
+  "T40": {
+   "bm25_top": [
+    "party_affiliation",
+    "tasting_event",
+    "rep_quarter_summary",
+    "_preamble",
+    "field_representative",
+    "trade_party",
+    "product_sku",
+    "allocation_line",
+    "outbound_message",
+    "account_territory_daily"
+   ],
+   "chunks": [
+    "rep_quarter_summary",
+    "allocation_line",
+    "account_territory_daily",
+    "channel_target_plan",
+    "visit_activity",
+    "field_representative"
+   ],
+   "dense_top": [
+    "ambassador_coverage_month",
+    "channel_target_plan",
+    "quarterly_target_plan",
+    "semester_engagement_plan",
+    "allocation_line",
+    "account_territory_history",
+    "party_affiliation",
+    "territory",
+    "rep_quarter_summary",
+    "field_representative"
+   ],
+   "fused_top": [
+    "rep_quarter_summary",
+    "allocation_line",
+    "account_territory_daily",
+    "channel_target_plan",
+    "visit_activity",
+    "field_representative",
+    "trade_party",
+    "account_quarter_snapshot",
+    "account_territory_history",
+    "party_affiliation"
+   ],
+   "gemini_est_total": 5481,
+   "missed_reference_tables": [
+    "party_contact_permission",
+    "trade_party"
+   ],
+   "reference_complete": false,
+   "reference_tables": [
+    "party_contact_permission",
+    "trade_party"
+   ],
+   "register_retrieved": false
+  }
+ },
+ "k": null,
+ "prompt_overhead": 297,
+ "question_order_hash": "6146ae72add9",
+ "reranked": true,
+ "rrf_k": 60,
+ "union_top_k_each": 15
+}
