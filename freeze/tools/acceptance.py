@@ -1,0 +1,1151 @@
+"""
+freeze/tools/acceptance.py — re-run the freeze commands and compare with freeze/expected.json.
+
+    python3 freeze/tools/acceptance.py [--scratch DIR]      run everything, then compare
+    python3 freeze/tools/acceptance.py --replay DIR [--expected FILE]
+                                                            compare a captured run again; runs nothing
+
+The commands are the rows of freeze/tools/commands.tsv, in file order. A full run:
+
+  1. reads freeze/expected.json into memory, before anything else runs;
+  2. refuses to start unless `git status --porcelain` is empty;
+  3. builds the database at the reference anchor;
+  4. runs every row, capturing stdout, stderr and the exit code into a scratch folder outside
+     the repository. A row that names a file in its `rewrites` column has that file hashed and
+     DELETED first, so the file existing afterwards means the script wrote it;
+  5. compares, in five layers:
+       a. exit codes          every row against commands[id].exit_code
+       b. JSON                `report.py --json` summaries against report_py
+       c. parsers             one per named block; a pattern that finds nothing is a mismatch
+       d. numeric lines       the digit-bearing stdout lines against
+                              commands[id].stdout_numeric_lines
+       e. extra assertions    counts recomputed from the database, the logs and per-row
+                              output; printed literals checked against report.py from the same
+                              run; artifacts hashed, deleted and rewritten; a planted one-byte
+                              change that `gen_gold_questions --check` must reject
+  6. requires `git status --porcelain` to be empty again.
+
+Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
+MASKED (volatile by nature, declared below with a reason), UNPROVEN (declared below with a
+reason; nothing here checks it) or MISMATCH. A leaf that no comparison reached and no
+declaration covers is UNACCOUNTED, which is a failure. Exit status 0 only with no mismatch,
+no unaccounted leaf and no failed assertion.
+
+Line-selection rule for layer d, the same rule the fixture was written with: split stdout into
+lines; keep a line only if it contains a digit; strip trailing whitespace; replace the
+repository root by the relative path it prefixes; drop the line (counting it in dropped_lines)
+if it still matches a leak pattern of freeze/tools/check_portable.py.
+"""
+import difflib
+import glob
+import hashlib
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+TABLE = os.path.join(HERE, "commands.tsv")
+EXPECTED = os.path.join(ROOT, "freeze", "expected.json")
+REFERENCE_ANCHOR = "2026-07-24"
+BUILD_COMMAND = ["python3", "db/generate.py", "--as-of", REFERENCE_ANCHOR]
+ENV_OVERRIDES = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+GOLD_CHECK = ["python3", "eval/gen_gold_questions.py", "--check"]
+GOLD_FILES = ["docs/gold_questions.md", "eval/blind_input.md"]
+GOLD_KEY = "docs/gold_questions.md + eval/blind_input.md (gen_gold_questions --check)"
+
+sys.path.insert(0, HERE)
+from check_portable import leak_patterns     # noqa: E402  (one definition of a leak)
+
+
+# ------------------------------------------------------------------ declared lists ------ #
+
+# MASKED: (id pattern, text pattern, reason). Wherever the text pattern matches inside a
+# digit-bearing stdout line of a matching id, the match is replaced by <masked> on both
+# sides before the lines are compared. The rest of the line still has to match.
+MASKED = [
+    (r".*precondition|s1_0[23]_negctl_.*", r"(?<=wall clock \(display only\)  )\S+",
+     "the precondition prints today's date, for display only"),
+    (r"s1_02_negctl_anchor_fallback", r"(?<=anchor\.build_anchor\(\)      )\S+",
+     "this control hides the sidecar, so build_anchor() falls back to today's date"),
+    (r".*_mtime", r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ [+-]\d{4}",
+     "file modification time; the size and the path on the same line are still compared"),
+    (r"s2_31_harness_self", r"(?<=@ )\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d",
+     "time of the run, printed by eval/harness.py"),
+    (r"s2_31_harness_self", r"(?<=commit )[0-9a-f]{7,40}(\+dirty)?",
+     "sha of the commit the harness ran at"),
+    (r"s2_31_harness_self", r"(?<=written: eval/runs/)\d{8}T\d{6}(?=_freeze_self\.json)",
+     "time-stamped name of the run file"),
+]
+
+# UNPROVEN: (path pattern, reason). `*` matches one key; a pattern covers everything below it.
+_ABSENT_COMMANDS = {
+    "s2_22_self_consistency_v3": "eval/stage4/self_consistency.py is not in this repository",
+    "s2_23_concentration": "eval/stage6/concentration.py is not in this repository",
+    "s2_24_imitation_null": "eval/stage6/imitation_null.py is not in this repository",
+    "s2_30_cold_review_checks": "eval/stage4/cold_review_checks.py is not in this repository",
+    "s2_33_regrade_vs_prior_output": "reads a prior output file that exists on no other machine",
+    "s4_00_negctl_numstat_detects_change": "its command names a path on the freeze machine",
+    "s5_07_cmp_reportjson_before_after_rebuilds":
+        "compares two files under freeze/raw, which is not in this repository; the same "
+        "comparison is made here as an extra assertion",
+}
+_ABSENT_PRODUCERS = {
+    "self_consistency_v3": "s2_22", "concentration": "s2_23", "imitation_null": "s2_24",
+    "cold_review_checks": "s2_30", "regrade_vs_prior_output": "s2_33",
+}
+UNPROVEN = [
+    ("format", "label of the fixture format; nothing computes it"),
+    ("about", "prose description of the fixture"),
+    ("measured_commit", "a commit of the frozen repository, whose history is not here"),
+    ("dropped_lines_total", "a total over all 117 freeze commands, 7 of which cannot run here"),
+    ("not_measured", "figures the freeze quoted because no producer exists; nothing recomputes them"),
+    ("environment > note", "prose written by the extractor"),
+    ("headline > C0_all_49 > computed", "label written by the extractor"),
+    ("headline > C0_all_49 > producer", "label written by the extractor"),
+    ("headline > C0_all_49 > also_printed_as_a_literal_by", "label written by the extractor"),
+    ("headline > C5b_minus_C4_on_38 > see", "label written by the extractor"),
+    ("headline > held_out_27", "a pointer into not_measured"),
+    ("stage5_summary > * > c0_baseline_line_as_printed > source", "label written by the extractor"),
+    ("report_py > * > command", "command strings are not compared; the table carries the command"),
+    ("commands > * > command", "command strings are not compared; the table carries the command"),
+    ("commands > * > command_redacted", "describes a withheld command string"),
+    ("commands > * > command_see", "describes a withheld command string"),
+    ("commands > * > role", "label written by the extractor"),
+] + [("commands > " + k, "absent command: " + v) for k, v in _ABSENT_COMMANDS.items()] + [
+    ("producers > " + k, "absent producer: its command " + v + " cannot run here")
+    for k, v in _ABSENT_PRODUCERS.items()]
+
+# UNPROVEN_LITERALS: (id pattern, text pattern, reason). A fragment of a compared line that the
+# producer prints from a literal in its own source and that nothing here recomputes. The line
+# still has to match; each occurrence is counted and reported so a matching line is not read as
+# evidence for the fragment.
+UNPROVEN_LITERALS = [
+    (r"s2_s5summary_.*", r"\(C0 total 8,811,550\)",
+     "literal in eval/stage5/summary.py; no producer run here prints this total"),
+]
+
+
+# ------------------------------------------------------------------ small helpers ------- #
+
+class ParseError(Exception):
+    pass
+
+
+def need(pattern, text, flags=re.M):
+    m = re.search(pattern, text, flags)
+    if not m:
+        raise ParseError(f"pattern not found: {pattern!r}")
+    return m
+
+
+def num(s):
+    s = s.strip().rstrip("%").replace(",", "")
+    if s.startswith("$"):
+        s = s[1:]
+    for conv in (int, float):
+        try:
+            return conv(s)
+        except ValueError:
+            pass
+    return s
+
+
+def ilist(s):
+    return [num(x) for x in s.strip().strip("[]").split(",") if x.strip()]
+
+
+def qlist(s):
+    s = s.strip()
+    return [] if s in ("none", "—", "[]") else re.findall(r"'([^']+)'", s)
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def decode_command(cell):
+    """A command cell back to argv: undo the \\n, \\t and \\\\ escapes, then shell-split."""
+    out, i = [], 0
+    while i < len(cell):
+        if cell[i] == "\\" and i + 1 < len(cell) and cell[i + 1] in "nt\\":
+            out.append({"n": "\n", "t": "\t", "\\": "\\"}[cell[i + 1]])
+            i += 2
+        else:
+            out.append(cell[i])
+            i += 1
+    return shlex.split("".join(out))
+
+
+def load_table(path=TABLE):
+    rows = []
+    with open(path, encoding="utf-8") as fh:
+        header = fh.readline().rstrip("\n").split("\t")
+        if header != ["id", "proves", "rewrites", "command"]:
+            raise SystemExit(f"acceptance: unexpected header in {path}: {header}")
+        for line in fh:
+            if not line.strip():
+                continue
+            rid, proves, rewrites, command = line.rstrip("\n").split("\t", 3)
+            claims = []
+            for item in ([] if proves == "-" else proves.split("; ")):
+                m = re.fullmatch(r"(\w+)(?:\[(.+)\])?", item)
+                if not m:
+                    raise SystemExit(f"acceptance: {rid}: cannot read proves entry {item!r}")
+                claims.append((m[1], m[2]))
+            rows.append({"id": rid, "claims": claims,
+                         "rewrites": None if rewrites == "-" else rewrites,
+                         "argv": decode_command(command)})
+    ids = [r["id"] for r in rows]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("acceptance: duplicate id in the command table")
+    return rows
+
+
+def flatten(node, path=()):
+    """Every leaf below node as (path, value). An empty dict or list is a leaf."""
+    if isinstance(node, dict) and node:
+        for k, v in node.items():
+            yield from flatten(v, path + (k,))
+    elif isinstance(node, list) and node:
+        for i, v in enumerate(node):
+            yield from flatten(v, path + (i,))
+    else:
+        yield path, node
+
+
+def show(path):
+    return " > ".join(str(p) for p in path)
+
+
+def same(a, b):
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return a == b
+    return type(a) is type(b) and a == b
+
+
+# ------------------------------------------------------------------ parsers ------------- #
+# Each returns the structure the matching block of expected.json has. They read what a
+# producer printed; they compute nothing.
+
+def p_environment(t):
+    return {"python": need(r"^python (\S+)", t)[1],
+            "packages": dict(re.findall(r"^package (\S+) (\S+)$", t, re.M)),
+            "architecture": need(r"^architecture (\S+)", t)[1],
+            "numpy_dispatch": need(r"^numpy_dispatch (\S+)", t)[1],
+            "hf_model_revisions": dict(re.findall(r"^hf_model (\S+) (\S+)$", t, re.M)),
+            "env": dict(re.findall(r"^env (\S+) (\S+)$", t, re.M))}
+
+
+def p_precondition(t):
+    m = need(r"db/README\.md row\s+\((\S+), (\S+)\) -> ([0-9a-f]{32}), reference anchor (\S+)", t)
+    return {"sidecar_present": "build_meta.json            present" in t,
+            "sidecar_anchor_date": need(r"sidecar anchor_date\s+(\S+)", t)[1],
+            "sidecar_content_fingerprint": need(r"sidecar content_fingerprint (\S+)", t)[1],
+            "recomputed_fingerprint": need(r"recomputed fingerprint\s+([0-9a-f]{32})", t)[1],
+            "readme_row": {"architecture": m[1], "numpy_dispatch": m[2], "fingerprint": m[3],
+                           "reference_anchor": m[4]},
+            "build_anchor": need(r"anchor\.build_anchor\(\)\s+(\S+)", t)[1],
+            "checks": {c: v == "PASS" for v, c in re.findall(r"\[(PASS|FAIL)\] (.+)", t)},
+            "verdict": need(r"PRECONDITION (HOLDS|FAILS)", t)[1]}
+
+
+def verify_rows(t):
+    return re.findall(r"^(\w+)\s+(>=|<=|==|>|<)\s+(\S+)\s+(\S+)\s+(PASS|FAIL)\s+(.*)$", t, re.M)
+
+
+def p_verify(t):
+    rows = verify_rows(t)
+    a = need(r"assertions: (\d+)/(\d+) passed", t)
+    fp = need(r"FINGERPRINT: (\w+) \((\S+)/(\S+): recomputed ([0-9a-f]{32})", t)
+    return {"assertions_passed": int(a[1]), "assertions_total": int(a[2]),
+            "assertions": {r[0]: {"op": r[1], "threshold": num(r[2]), "actual": num(r[3]),
+                                  "result": r[4], "description": r[5].strip()} for r in rows},
+            "null_guard": need(r"NULL GUARD: (\w+)", t)[1],
+            "fingerprint": {"result": fp[1], "architecture": fp[2], "numpy_dispatch": fp[3],
+                            "recomputed": fp[4]}}
+
+
+def p_schema(t):
+    m = need(r"(\d+) tables, (\d+) columns, (\d+) joins", t)
+    return {"verdict": need(r"SCHEMA MATCH: (\w+)", t)[1],
+            "tables": int(m[1]), "columns": int(m[2]), "joins": int(m[3])}
+
+
+def p_harness(t):
+    checks = {}
+    for m in re.finditer(r"^\[(\d+)\] (.*?):\n(.*?)(?=^\[\d+\] |^={10,})", t, re.M | re.S):
+        checks[m[1]] = {"title": m[2].strip(), "ok_markers": m[3].count("=> OK"),
+                        "other_verdict_markers": len(re.findall(r"=> (?!OK)\S+", m[3]))}
+    v = need(r"HARNESS VALIDATION: (\w+) — (.*)", t)
+    return {"verdict": v[1], "summary": v[2].strip(), "checks": checks}
+
+
+def p_trap(t):
+    rows = {}
+    for line in t.splitlines():
+        f = line.split()
+        if len(f) >= 8 and re.fullmatch(r"[TRB]\d+", f[0]) and f[1].isdigit():
+            rows[f[0]] = {"trap": int(f[1]), "wrong": num(f[2]), "right": num(f[3]),
+                          "ratio": num(f[4]), "predicted": f[5], "expected_band": f[6],
+                          "verdict": f[7], "detail": " ".join(f[8:])}
+    m = need(r"All (\d+) traps fire in the predicted direction; (\d+) also within the predicted "
+             r"magnitude band \((\d+) carry none\)", t)
+    return {"fire_in_direction": int(m[1]), "within_band": int(m[2]), "no_band": int(m[3]),
+            "traps": rows}
+
+
+def p_stage5(t):
+    h = need(r"STAGE 5 — (\S+) generation, (\d+) records, (\d+) runs", t)
+    acc = need(r"ACCURACY over 49:\s+\[(.*)\]\s+mean ([\d.]+) = ([\d.]+)%", t)
+    c0 = need(r"C0 baseline\s+\[(.*)\]\s+mean ([\d.]+) = ([\d.]+)%", t)
+    con = need(r"ACCURACY over the contested 16: mean ([\d.]+) = ([\d.]+)%\s+"
+               r"\(C0 majority-pass on the 16: (\d+)/16\)", t)
+    cond = {}
+    for m in re.finditer(r"refs (complete|incomplete)\s+n=\s*(\d+)\s+\S+ mean\s+([\d.]+)/(\d+) =\s+"
+                         r"([\d.]+)%\s+C0 same set ([\d.]+) avg pass/5 \(([\d.]+)%\)", t):
+        cond[m[1]] = {"n": int(m[2]), "mean_pass": num(m[3]), "rate_pct": num(m[5]),
+                      "c0_same_set_avg_pass_of_5": num(m[6]), "c0_same_set_pct": num(m[7])}
+    c1 = need(r"clause 1 — >=3 of the 18 at majority-pass: (\d+) -> (.*?)\s+(DISPROVED|not fired)", t)
+    c2 = need(r"clause 2 — any of the 13 zero-pass at majority: (.*?)\s+(DISPROVED|not fired)", t)
+    fr = need(r"FALSE REFUSALS: (\d+) of (\d+)", t)
+    frq = re.search(r"^\s+questions: (\[.*\])", t, re.M)
+    mn = need(r"manifest sha \[(.*)\]\s+k=(\S+)\s+budget=(\d+)", t)
+    return {
+        "config": h[1], "records": int(h[2]), "runs": int(h[3]),
+        "order_hash_matches_baseline": need(r"== baseline \w+: (True|False)", t)[1] == "True",
+        "manifest_sha": qlist(mn[1]), "k": num(mn[2]), "budget": int(mn[3]),
+        "context_gemini_est": dict(zip(("median", "max"), map(int, need(
+            r"context gemini-est: median (\d+)\s+max (\d+)", t).groups()))),
+        "prompt_tokens": dict(zip(("median", "total"), map(num, need(
+            r"prompt_tokens actual: median (\d+)\s+total ([\d,]+)", t).groups()))),
+        "per_run_pass": ilist(acc[1]), "mean_pass": num(acc[2]), "rate_pct": num(acc[3]),
+        "c0_baseline_line_as_printed": {"per_run_pass": ilist(c0[1]), "mean_pass": num(c0[2]),
+                                        "rate_pct": num(c0[3])},
+        "delta_points_vs_literal_48_6": num(need(r"delta\s+([+-][\d.]+) points", t)[1]),
+        "contested16": {"mean_pass": num(con[1]), "rate_pct": num(con[2]),
+                        "c0_majority_pass": int(con[3])},
+        "conditioned": cond,
+        "passed_despite_incomplete": qlist(need(r"PASSED DESPITE incomplete references: (.*)", t)[1]),
+        "falsifier": {"clause1_count": int(c1[1]), "clause1_questions": qlist(c1[2]),
+                      "clause1": c1[3], "clause2_questions": qlist(c2[1]), "clause2": c2[2]},
+        "the13": {q: int(n) for q, n in re.findall(r"(\w+) (\d)/5", need(r"the 13:\s+(.*)", t)[1])},
+        "borderline5": {q: {"passes": int(n), "c0": int(c)} for q, n, c in re.findall(
+            r"(\w+) (\d)/5 \(C0 (\d)/5\)", need(r"borderline 5: (.*)", t)[1])},
+        "false_refusals": int(fr[1]), "false_refusals_of": int(fr[2]),
+        "false_refusal_questions": qlist(frq[1]) if frq else [],
+        "register_retrieved": int(need(r"REGISTER retrieved: (\d+)/49", t)[1]),
+        "gained_vs_c0": qlist(need(r"gained: (.*)", t)[1]),
+        "lost_vs_c0": qlist(need(r"lost:\s+(.*)", t)[1]),
+        "lost_refs_complete": dict(re.findall(r"^\s+(\w+): refs_complete=(\w+)", t, re.M)),
+    }
+
+
+def p_stage6(t):
+    h = need(r"STAGE 6 — (\S+) against (\S+)", t)
+    fal = need(r"FALSIFIER — any of the ELEVEN at majority-pass \(null ([\d.]+)\)\n\s+(.*?)\s+->\s+"
+               r"(DISPROVED|not fired)\n\s+(.*)", t)
+    cond = {m[1]: {"n": int(m[2]), "passes": int(m[3]), "records": int(m[4]), "rate_pct": num(m[5])}
+            for m in re.finditer(r"^\s+(complete|incomplete)\s+n=\s*(\d+)\s+\S+ (\d+)/(\d+) = "
+                                 r"([\d.]+)%", t, re.M)}
+    cl = need(r"vs (\S+) on (\S+)'s (\d+) complete: ([+-]?\d+) records, TARGET=CLUSTERED 95% CI "
+              r"\[([+-]?\d+), ([+-]?\d+)\]", t)
+    r = {"config": h[1], "base": h[2],
+         "falsifier": {"null": num(fal[1]), "fired": qlist(fal[2]), "verdict": fal[3],
+                       "eleven": {q: int(n) for q, n in re.findall(r"(\w+) (\d)/5", fal[4])}},
+         "shape_artifacts": {q: {"passes": int(a), "base": int(b)} for q, a, b in re.findall(
+             r"^\s+(T18|T37) (\d)/5\s+\(\S+ (\d)/5\)", t, re.M)},
+         "conditioned": cond,
+         "vs_base_on_config_complete": {"n": int(cl[3]), "delta_records": int(cl[4]),
+                                        "clustered_ci": [int(cl[5]), int(cl[6])]},
+         "false_refusals": int(need(r"FALSE REFUSALS (\d+) of", t)[1]),
+         "register_retrieved": int(need(r"REGISTER retrieved (\d+)/49", t)[1])}
+    fq = re.search(r"TARGET=FIXED-QUESTION 95% CI \[([+-]?[\d.]+), ([+-]?[\d.]+)\] over (.*?)\s+<- "
+                   r"(spans zero|EXCLUDES zero)", t)
+    if fq:
+        vs = need(r"sum_i Var_run\(X_i\)\+Var_run\(Y_i\) = ([\d.]+), half-width ([\d.]+)", t)
+        dg = need(r"(\d+)/(\d+) questions degenerate under BOTH", t)
+        r["fixed_question"] = {"ci": [num(fq[1]), num(fq[2])], "population": fq[3], "verdict": fq[4],
+                               "var_sum": num(vs[1]), "half_width": num(vs[2]),
+                               "degenerate_both": int(dg[1]), "n": int(dg[2])}
+    sd = re.search(r"symmetric difference \[(.*?)\]", t)
+    if sd:
+        r["complete_sets_symmetric_difference"] = qlist(sd[1])
+    cm = re.search(r"COMMON SET n=(\d+) .*?: ([+-]?\d+), CI \[([+-]?\d+), ([+-]?\d+)\]", t)
+    if cm:
+        r["common_set"] = {"n": int(cm[1]), "delta_records": int(cm[2]),
+                           "clustered_ci": [int(cm[3]), int(cm[4])]}
+    return r
+
+
+def p_prices(t):
+    rows = re.findall(r"^\s+(\S+\.jsonl)\s+(\S+)\s+\$([\d.]+)$", t, re.M)
+    if not rows:
+        raise ParseError("prices rows not found")
+    return {"quoted": need(r"prices quoted (\S+)", t)[1],
+            "cost_usd": {f[:-6]: {"model": m, "usd": num(c)} for f, m, c in rows}}
+
+
+def p_values(t):
+    m = need(r"rule selects (\d+) columns across (\d+) tables; threshold stable across \[(.*)\]", t)
+    return {"columns": int(m[1]), "tables": int(m[2]), "stable_thresholds": ilist(m[3])}
+
+
+def p_neutral(t):
+    m = need(r"(\d+) blocks, (\d+) chars", t)
+    return {"blocks": int(m[1]), "chars": int(m[2])}
+
+
+def p_chunks(t):
+    m = need(r"chunks: (\d+)\s+cl100k total: ([\d,]+)", t)
+    rows = re.findall(r"^  (\S+)\s+(\d+)\s+~\s*(\d+)$", t, re.M)
+    return {"chunks": int(m[1]), "cl100k_total": num(m[2]),
+            "per_chunk": {c: {"cl100k": int(a), "gemini_est": int(b)} for c, a, b in rows}}
+
+
+def p_fkgraph(t):
+    m = need(r"edges (\d+)\s+\(self-loops (\d+)\)\s+tables in graph (\d+)", t)
+    return {"edges": int(m[1]), "self_loops": int(m[2]), "tables": int(m[3]),
+            "degree": {a: int(b) for a, b in re.findall(r"^  (\w+)\s+degree (\d+)", t, re.M)}}
+
+
+def p_c4_measure(t):
+    c = need(r"COMPLETENESS: C1 (\d+)/49\s+->\s+C4 (\d+)/49\s+\(ceiling (\d+), (\d+) pairs", t)
+    eb = need(r"entered budget: (\d+) of (\d+)", t)
+    cx = need(r"context: median (\d+) tok\s+max (\d+)\s+chunks median (\d+)\s+register (\d+)/49", t)
+    d7 = need(r"DEGRADED SEVEN: (\d+)/7 -> (\d+)/7 pairs .*?95% CI \[([\d.]+), ([\d.]+)\]", t)
+    return {"completeness_c1": int(c[1]), "completeness_c4": int(c[2]), "ceiling": int(c[3]),
+            "unreachable_pairs": int(c[4]),
+            "gained": qlist(need(r"gained\s+\d+\s+(\[.*\])", t)[1]),
+            "criterion_verdict": need(r"measured (\d+)/49\s+->\s+(\w+)", t)[2],
+            "c1_missed_pairs_entered_budget": int(eb[1]), "c1_missed_pairs": int(eb[2]),
+            "context_median": int(cx[1]), "context_max": int(cx[2]),
+            "chunks_median": int(cx[3]), "register_retrieved": int(cx[4]),
+            "degraded_seven": {"c1": int(d7[1]), "c4": int(d7[2]),
+                               "wilson_ci": [num(d7[3]), num(d7[4])]}}
+
+
+def p_harness_self(t):
+    return {"outcomes": {k: int(v) for k, v in re.findall(
+                r"^\s+(PASS|PASS_WRONG_SHAPE|FAIL_WRONG_RESULT|FAIL_ERROR|NO_ANSWER|"
+                r"DECLINE_CORRECT|DECLINE_INCORRECT)\s+(\d+)$", t, re.M)},
+            "answerable": need(r"ANSWERABLE\s+(\d+/\d+) PASS", t)[1],
+            "decline": need(r"DECLINE\s+(\d+/\d+) correct", t)[1]}
+
+
+def p_regrade(t):
+    h = need(r"re-grading (\d+) records across (\d+) committed run files", t)
+    moved = [{"log": a, "from": b, "to": c, "n": int(d)} for a, b, c, d in re.findall(
+        r"^   (\S+)\s+(FAIL_\w+|PASS\w*|DECLINE_\w+)\s+->\s+(\S+)\s+(\d+)$", t, re.M)]
+    newly = dict(re.findall(r"^   (\S+)\s+(\d+)/5(?:  <- majority of 5)?$",
+                            need(r"NEWLY PASSING.*?\n(.*?)\n\n", t, re.S)[1], re.M))
+    ri = need(r"right instant : (\d+)\s+wrong instant : (\d+)", t)
+    right = {a: int(b) for a, b in re.findall(r"^   (\S+)\s+(\d+)/5 on the right instant", t, re.M)}
+    return {"records": int(h[1]), "files": int(h[2]),
+            "moved_total": int(need(r"records whose outcome changed under E1: (\d+)", t)[1]),
+            "moved": moved, "newly_passing": {k: int(v) for k, v in newly.items()},
+            "branch": need(r"BRANCH as adjudicated by E1 as committed: (FIRES|DOES NOT FIRE)", t)[1],
+            "right_instant": int(ri[1]), "wrong_instant": int(ri[2]),
+            "right_instant_per_log": right,
+            "superset_ok": "[SUPERSET] ok" in t, "reach_ok": "[REACH]    ok" in t}
+
+
+def p_test(t):
+    verdict = None
+    for pat in (r"(STAGE \d VALIDATION: \w+)", r"(ALL CHECKS PASS)", r"^(\d+/\d+ passed)",
+                r"(HARNESS VALIDATION: \w+)", r"(SOME CHECKS FAILED.*)", r"(\d+ FAIL.*)"):
+        m = re.search(pat, t, re.M)
+        if m:
+            verdict = m[1]
+            break
+    if verdict is None:
+        raise ParseError("no test verdict line")
+    ids = re.findall(r"^\s*\[([\w:.]+)\]\s+(PASS|FAIL|SKIPPED)\b", t, re.M)
+    ids += [(i, v) for v, i in re.findall(r"^\s*\[(PASS|FAIL|SKIPPED)\]\s+(T\d+)\b", t, re.M)]
+    return {"verdict": verdict, "checks": dict(ids),
+            "ok_lines": len(re.findall(r"\sOK(\s|$)", t)),
+            "fail_lines": len(re.findall(r"\bFAIL\b", t)),
+            "skipped_lines": len(re.findall(r"\bSKIPPED\b", t))}
+
+
+def p_anchor_portability(t):
+    anchors = {}
+    for m in re.finditer(r"=== rebuilding at --as-of (\S+) ===\n(.*?)(?==== )", t, re.S):
+        p = need(r"(\d+) period expressions, (\d+) references, (\d+) window probes\s+=> (.*)", m[2])
+        anchors[m[1]] = {"period_expressions": int(p[1]), "references": int(p[2]),
+                         "window_probes": int(p[3]), "result": p[4].strip(),
+                         "known_non_portable": re.findall(r"KNOWN NON-PORTABLE \(parked\): (\S+?):",
+                                                          m[2])}
+    if not anchors:
+        raise ParseError("no portability anchors parsed")
+    return {"anchors": anchors,
+            "restored_fingerprint": need(r"rebuilt, fingerprint ([0-9a-f]{32})", t)[1],
+            "verdict": need(r"ANCHOR PORTABILITY: (\w+)", t)[1]}
+
+
+def p_counterfactual(t, exit_code):
+    c = {"exit_code": exit_code}
+    if exit_code == 0:
+        c.update({
+            "per_run_pass": ilist(need(r"PASS per run over 49 answerable\s+\[(.*)\]", t)[1]),
+            "second_anchor": need(r"COUNTERFACTUAL — second anchor (\S+)", t)[1],
+            "discriminating": int(need(r"discriminating questions\s+(\d+) of 49", t)[1]),
+            "excluded_non_portable": qlist(need(r"minus non-portable (\[.*?\])", t)[1]),
+            "subset": int(need(r"minus non-portable \[.*?\]\s+(\d+)", t)[1]),
+            "primary_passes_on_subset": int(need(r"primary passes on that subset\s+(\d+)", t)[1]),
+            "held_at_both_anchors": int(need(r"still passing at both anchors\s+(\d+)", t)[1]),
+            "broke": (need(r"BROKE: (.*)", t)[1] if "BROKE:" in t else []),
+            "blind_on": int(need(r"the check is blind on (\d+) questions", t)[1]),
+        })
+    return c
+
+
+CI_PARSERS = {"verify": p_verify, "schema_matches_docs": p_schema, "test_harness": p_harness,
+              "trap_firing": p_trap}
+PRODUCER_PARSERS = {"c4_measure": p_c4_measure, "prices": p_prices, "values": p_values,
+                    "neutral": p_neutral, "chunks": p_chunks, "fkgraph": p_fkgraph,
+                    "harness_self": p_harness_self, "regrade_equivalence": p_regrade}
+
+
+# ------------------------------------------------------------------ the ledger ---------- #
+
+MISSING = object()
+
+
+class Ledger:
+    """One state per leaf of expected.json, plus every mismatch and every assertion."""
+
+    def __init__(self, expected, unproven=UNPROVEN, masked=MASKED, literals=UNPROVEN_LITERALS):
+        self.expected = expected
+        self.leaves = dict(flatten(expected))
+        self.state = {}                       # path -> (state, reason)
+        self.mismatches = []
+        self.assertions = []                  # (name, ok, detail)
+        self.unproven = [(tuple(p.split(" > ")), why) for p, why in unproven]
+        self.unproven_used = [0] * len(self.unproven)
+        self.masked = masked
+        self.masked_used = [0] * len(masked)
+        self.literals = literals
+        self.literal_hits = [0] * len(literals)
+
+    # -- state --
+    def mark(self, path, state, reason=None):
+        if path in self.leaves:
+            if state != "mismatch" and self.state.get(path, ("",))[0] == "mismatch":
+                return
+            self.state[path] = (state, reason)
+
+    def fail(self, where, what):
+        self.mismatches.append(f"{where}: {what}")
+
+    def check(self, name, ok, detail):
+        self.assertions.append((name, bool(ok), detail))
+        if not ok:
+            self.fail("assertion " + name, detail)
+
+    def unproven_rule(self, path):
+        for n, (rule, why) in enumerate(self.unproven):
+            if len(path) >= len(rule) and all(r == "*" or r == str(p) for r, p in zip(rule, path)):
+                self.unproven_used[n] += 1
+                return why
+        return None
+
+    # -- deep comparison of one block --
+    def compare(self, path, exp, act):
+        why = self.unproven_rule(path)
+        if why is not None:
+            if exp is not MISSING:
+                for p, _ in flatten(exp, path):
+                    self.mark(p, "unproven", why)
+            return
+        if exp is MISSING:
+            self.fail(show(path), f"extra key: this run produced {json.dumps(act)[:200]} "
+                                  "and expected.json has no such key")
+            return
+        if act is MISSING:
+            self.fail(show(path), "missing key: expected.json has it and this run did not produce it")
+            self._missing(path, exp)
+            return
+        if isinstance(exp, dict) and isinstance(act, dict):
+            for k in exp:
+                self.compare(path + (k,), exp[k], act.get(k, MISSING))
+            extra = [k for k in act if k not in exp]
+            for k in extra:
+                self.compare(path + (k,), MISSING, act[k])
+            if not exp:
+                self.mark(path, "mismatch" if extra else "proven")
+            return
+        if isinstance(exp, list) and isinstance(act, list):
+            for i in range(max(len(exp), len(act))):
+                self.compare(path + (i,), exp[i] if i < len(exp) else MISSING,
+                             act[i] if i < len(act) else MISSING)
+            if not exp:
+                self.mark(path, "mismatch" if act else "proven")
+            return
+        if same(exp, act):
+            self.mark(path, "proven")
+        else:
+            self.fail(show(path), f"expected {json.dumps(exp)[:300]}, got {json.dumps(act)[:300]}")
+            for p, _ in flatten(exp, path):
+                self.mark(p, "mismatch")
+
+    def _missing(self, path, exp):
+        for p, _ in flatten(exp, path):
+            why = self.unproven_rule(p)
+            self.mark(p, "unproven" if why else "mismatch", why)
+
+    # -- layer d --
+    def mask(self, rid, line, count=False):
+        hit = False
+        for n, (idp, textp, _) in enumerate(self.masked):
+            if re.fullmatch(idp, rid):
+                line, k = re.subn(textp, "<masked>", line)
+                if k:
+                    hit = True
+                    if count:
+                        self.masked_used[n] += 1
+        return line, hit
+
+    def compare_lines(self, rid, exp_lines, act_lines):
+        base = ("commands", rid, "stdout_numeric_lines")
+        if not exp_lines:
+            self.mark(base, "proven" if not act_lines else "mismatch")
+        em = [self.mask(rid, ln, count=True) for ln in exp_lines]
+        am = [self.mask(rid, ln)[0] for ln in act_lines]
+        for ln in exp_lines:
+            for n, (idp, textp, _) in enumerate(self.literals):
+                if re.fullmatch(idp, rid):
+                    self.literal_hits[n] += len(re.findall(textp, ln))
+        sm = difflib.SequenceMatcher(None, [e[0] for e in em], am, autojunk=False)
+        for tag, i1, i2, j1, j2 in sm.get_opcodes():
+            if tag == "equal":
+                for i in range(i1, i2):
+                    self.mark(base + (i,), "masked" if em[i][1] else "proven")
+                continue
+            for i in range(i1, i2):
+                self.mark(base + (i,), "mismatch")
+            for k in range(max(i2 - i1, j2 - j1)):
+                e = exp_lines[i1 + k] if i1 + k < i2 else None
+                a = act_lines[j1 + k] if j1 + k < j2 else None
+                if a is None:
+                    self.fail(f"{show(base)} > {i1 + k}", f"line missing from this run: {e!r}")
+                elif e is None:
+                    self.fail(f"{show(base)} (after expected line {i1})",
+                              f"extra line in this run: {a!r}")
+                else:
+                    self.fail(f"{show(base)} > {i1 + k}", f"expected {e!r}, got {a!r}")
+
+    # -- completeness --
+    def close(self):
+        """Give every leaf nothing reached its declared state, or call it unaccounted."""
+        unaccounted = []
+        for path in self.leaves:
+            if path in self.state:
+                continue
+            why = self.unproven_rule(path)
+            if why is not None:
+                self.state[path] = ("unproven", why)
+            else:
+                self.state[path] = ("unaccounted", None)
+                unaccounted.append(path)
+        for path in unaccounted:
+            self.fail(show(path), "unaccounted key: nothing compared it and no declared list covers it")
+        for n, (rule, why) in enumerate(self.unproven):
+            if not self.unproven_used[n]:
+                self.fail("UNPROVEN entry " + " > ".join(rule), "declared but matches no key")
+        return unaccounted
+
+
+# ------------------------------------------------------------------ run phase ----------- #
+
+def git(*args):
+    return subprocess.run(["git", "--no-optional-locks", *args], cwd=ROOT,
+                          capture_output=True, text=True)
+
+
+def porcelain():
+    r = git("status", "--porcelain")
+    if r.returncode != 0:
+        raise SystemExit(f"acceptance: git status failed: {r.stderr.strip()}")
+    return r.stdout
+
+
+def run_one(argv, rid, scratch, env, cwd=ROOT):
+    t0 = time.monotonic()
+    with open(os.path.join(scratch, rid + ".stdout"), "wb") as fo, \
+            open(os.path.join(scratch, rid + ".stderr"), "wb") as fe:
+        try:
+            rc = subprocess.run(argv, cwd=cwd, env=env, stdout=fo, stderr=fe).returncode
+        except OSError as e:
+            fe.write(f"acceptance: could not start {argv[0]}: {e}\n".encode())
+            rc = 127
+    return {"exit": rc, "seconds": round(time.monotonic() - t0, 1)}
+
+
+def database_counts():
+    try:
+        import duckdb
+        con = duckdb.connect(os.path.join(ROOT, "db", "wine.duckdb"), read_only=True)
+        try:
+            q = "SELECT count(*) FROM information_schema.{} WHERE table_schema='main'"
+            return {"tables": con.execute(q.format("tables")).fetchone()[0],
+                    "columns": con.execute(q.format("columns")).fetchone()[0]}
+        finally:
+            con.close()
+    except Exception as e:                                   # recorded, then fails an assertion
+        return {"error": f"{type(e).__name__}: {e}"}
+
+
+def gold_planted_check(scratch, env):
+    """`gen_gold_questions --check` on a scratch copy: untouched it must pass, and with one
+    byte changed in either generated file it must fail."""
+    copy = os.path.join(scratch, "gold_copy")
+    tracked = git("ls-files", "-z", "--", "eval", "docs").stdout.split("\0")
+    for rel in tracked:
+        if not rel or rel.startswith("eval/runs/"):
+            continue
+        os.makedirs(os.path.dirname(os.path.join(copy, rel)), exist_ok=True)
+        shutil.copyfile(os.path.join(ROOT, rel), os.path.join(copy, rel))
+    result = {"control_exit": run_one(GOLD_CHECK, "gold_copy_control", scratch, env, cwd=copy)["exit"],
+              "planted": {}}
+    for rel in GOLD_FILES:
+        path = os.path.join(copy, rel)
+        original = open(path, "rb").read()
+        with open(path, "wb") as fh:
+            fh.write(bytes([original[0] ^ 1]) + original[1:])
+        rid = "gold_copy_planted_" + os.path.basename(rel)
+        result["planted"][rel] = run_one(GOLD_CHECK, rid, scratch, env, cwd=copy)["exit"]
+        with open(path, "wb") as fh:
+            fh.write(original)
+    return result
+
+
+def run_all(rows, scratch):
+    env = dict(os.environ, **ENV_OVERRIDES)
+    record = {"root": ROOT, "python3": shutil.which("python3"), "rows": {}, "rewrites": {}}
+    print(f"scratch folder: {scratch}", flush=True)
+    print(f"python3 on PATH: {record['python3']}", flush=True)
+    record["build"] = run_one(BUILD_COMMAND, "build", scratch, env)
+    print(f"build at {REFERENCE_ANCHOR}: exit {record['build']['exit']}, "
+          f"{record['build']['seconds']}s", flush=True)
+    record["database"] = database_counts()
+    for n, row in enumerate(rows, 1):
+        rid, target = row["id"], row["rewrites"]
+        if target:
+            path = os.path.join(ROOT, target)
+            rw = {"before": sha256(path) if os.path.exists(path) else None}
+            if os.path.exists(path):
+                os.remove(path)
+            rw["deleted"] = not os.path.exists(path)
+            record["rewrites"][rid] = rw
+        record["rows"][rid] = run_one(row["argv"], rid, scratch, env)
+        if target:
+            rw["after"] = sha256(path) if os.path.exists(path) else None
+        r = record["rows"][rid]
+        print(f"[{n:3}/{len(rows)}] {rid}: exit {r['exit']}, {r['seconds']}s", flush=True)
+    record["gold"] = gold_planted_check(scratch, env)
+    record["porcelain_after"] = porcelain()
+    with open(os.path.join(scratch, "record.json"), "w") as fh:
+        json.dump(record, fh, indent=1)
+    return record
+
+
+# ------------------------------------------------------------------ compare phase ------- #
+
+class Capture:
+    def __init__(self, scratch, record):
+        self.scratch, self.record = scratch, record
+        self.root = record["root"]
+        self.leaks = leak_patterns()
+
+    def text(self, rid, stream="stdout"):
+        with open(os.path.join(self.scratch, f"{rid}.{stream}"), "rb") as fh:
+            return fh.read().decode("utf-8", errors="replace")
+
+    def raw(self, rid, stream="stdout"):
+        with open(os.path.join(self.scratch, f"{rid}.{stream}"), "rb") as fh:
+            return fh.read()
+
+    def exit(self, rid):
+        return self.record["rows"][rid]["exit"]
+
+    def clean(self, s):
+        return s.replace(self.root + "/", "").replace(self.root, ".")
+
+    def leaky(self, s):
+        return any(p.search(s) for p in self.leaks)
+
+    def numeric_lines(self, rid):
+        keep, dropped = [], 0
+        for line in self.text(rid).splitlines():
+            if not re.search(r"\d", line):
+                continue
+            line = self.clean(line.rstrip())
+            if self.leaky(line):
+                dropped += 1
+                continue
+            keep.append(line)
+        return keep, dropped
+
+
+def log_lines(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+        return sum(1 for ln in fh if ln.strip())
+
+
+def arg_after(argv, flag):
+    return argv[argv.index(flag) + 1] if flag in argv else None
+
+
+def compare_all(expected, rows, cap, ledger):
+    rec = cap.record
+    by_id = {r["id"]: r for r in rows}
+    actual = {}                               # (section, key) -> tree, for the extra assertions
+
+    def block(section, key, build):
+        """Compare one named block; a parser that cannot read its input is a mismatch."""
+        path = (section,) if key is None else (section, key)
+        exp = expected.get(section, MISSING)
+        if key is not None and exp is not MISSING:
+            exp = exp.get(key, MISSING)
+        try:
+            tree = build()
+        except (ParseError, ValueError, KeyError, IndexError) as e:
+            ledger.fail(show(path), f"parser failed: {type(e).__name__}: {e}")
+            if exp is not MISSING:
+                ledger._missing(path, exp)
+            return
+        actual[(section, key)] = tree
+        ledger.compare(path, exp, tree)
+
+    # a + d: exit codes and numeric lines, per command
+    ledger.check("database build exits 0", rec["build"]["exit"] == 0,
+                 f"exit {rec['build']['exit']}")
+    for row in rows:
+        rid = row["id"]
+        exp = expected["commands"].get(rid)
+        if ("commands", rid) not in row["claims"]:
+            ledger.check(f"{rid} exits 0", cap.exit(rid) == 0, f"exit {cap.exit(rid)}")
+            continue
+        if exp is None:
+            ledger.fail(f"commands > {rid}", "extra key: the table has this id and expected.json does not")
+            continue
+        base = ("commands", rid)
+        ledger.compare(base + ("exit_code",), exp["exit_code"], cap.exit(rid))
+        lines, dropped = cap.numeric_lines(rid)
+        ledger.compare_lines(rid, exp["stdout_numeric_lines"], lines)
+        ledger.compare(base + ("dropped_lines",), exp["dropped_lines"], dropped)
+        if "stderr_tail" in exp or cap.exit(rid) != 0:
+            tail = [cap.clean(x) for x in cap.text(rid, "stderr").strip().splitlines()[-3:]]
+            ledger.compare(base + ("stderr_tail",), exp.get("stderr_tail", MISSING),
+                           [x for x in tail if not cap.leaky(x)])
+        for k in exp:
+            if k not in ("exit_code", "stdout_numeric_lines", "dropped_lines", "stderr_tail"):
+                ledger.compare(base + (k,), exp[k], MISSING)
+
+    # b + c: named blocks, driven by the table's `proves` column
+    artifact_rows = {}
+    for row in rows:
+        rid = row["id"]
+        for section, key in row["claims"]:
+            if section == "commands":
+                continue
+            if section == "environment":
+                block(section, None, lambda: p_environment(cap.text(rid)))
+            elif section == "precondition":
+                block(section, key, lambda: p_precondition(cap.text(rid)))
+            elif section == "ci_checks":
+                block(section, key, lambda: CI_PARSERS[key](cap.text(rid)))
+            elif section == "producers":
+                block(section, key, lambda: PRODUCER_PARSERS[key](cap.text(rid)))
+            elif section == "report_py":
+                def build():
+                    if cap.exit(rid) == 0:
+                        return {"exit_code": 0, "summary": json.loads(cap.text(rid))["summary"]}
+                    return {"exit_code": cap.exit(rid),
+                            "refusal": [cap.clean(x) for x in
+                                        cap.text(rid, "stderr").strip().splitlines()[:3]]}
+                block(section, key, build)
+            elif section == "stage5_summary":
+                block(section, key, lambda: p_stage5(cap.text(rid)))
+            elif section == "stage6_summary":
+                def build():
+                    if cap.exit(rid) == 0:
+                        return p_stage6(cap.text(rid))
+                    return {"exit_code": cap.exit(rid),
+                            "error": cap.clean(cap.text(rid, "stderr").strip().splitlines()[-1])}
+                block(section, key, build)
+            elif section == "tests":
+                block(section, key, lambda: dict(p_test(cap.text(rid)), exit_code=cap.exit(rid)))
+            elif section == "anchor_portability":
+                block(section, None, lambda: p_anchor_portability(cap.text(rid)))
+            elif section == "counterfactual":
+                block(section, None, lambda: p_counterfactual(cap.text(rid), cap.exit(rid)))
+            elif section == "artifacts":
+                artifact_rows.setdefault(key, []).append(row)
+            elif section == "headline":
+                pass                          # built below, from the blocks parsed above
+            else:
+                ledger.fail(f"table row {rid}", f"no comparison is defined for section {section!r}")
+
+    for key, claimants in artifact_rows.items():
+        def build():
+            if key == GOLD_KEY:
+                (r,) = claimants
+                return {"script_exit_code": cap.exit(r["id"]), "reproduced": cap.exit(r["id"]) == 0}
+            (script,) = [r for r in claimants if r["rewrites"] == key]
+            (numstat,) = [r for r in claimants if r["rewrites"] is None]
+            ns = [ln.split("\t") for ln in cap.text(numstat["id"]).splitlines() if ln.strip()]
+            return {"script_exit_code": cap.exit(script["id"]), "reproduced": not ns,
+                    "numstat": [{"added": num(a), "deleted": num(d), "path": p} for a, d, p in ns]}
+        block("artifacts", key, build)
+
+    def headline_c0():
+        s = actual[("report_py", "C0_raw_v3")]["summary"]
+        return {k: s[k] for k in ("per_run_pass", "mean_pass", "mean_rate")}
+
+    def headline_c5b():
+        s6 = actual[("stage6_summary", "C5b_vs_C4")]
+        return {"C4_complete": actual[("stage5_summary", "C4")]["conditioned"]["complete"],
+                "C5b_complete": s6["conditioned"]["complete"],
+                "delta_records": s6["vs_base_on_config_complete"]["delta_records"],
+                "clustered_ci": s6["vs_base_on_config_complete"]["clustered_ci"],
+                "fixed_question": s6["fixed_question"]}
+
+    for row in rows:
+        for section, key in row["claims"]:
+            if section == "headline":
+                block(section, key, {"C0_all_49": headline_c0, "C5b_minus_C4_on_38": headline_c5b}[key])
+
+    extra_assertions(expected, rows, by_id, cap, ledger, actual)
+    return actual
+
+
+def extra_assertions(expected, rows, by_id, cap, ledger, actual):
+    """Layer e. Each compares something recomputed here with a value of expected.json that was
+    in memory before anything ran, or with another output of the same run."""
+    rec = cap.record
+
+    def guarded(name, fn):
+        try:
+            fn()
+        except Exception as e:
+            ledger.check(name, False, f"could not be evaluated: {type(e).__name__}: {e}")
+
+    def eq(name, got, want):
+        ledger.check(name, same(want, got) or got == want, f"recomputed {got!r}, expected {want!r}")
+
+    # counts from the database
+    def db_counts():
+        want = expected["ci_checks"]["schema_matches_docs"]
+        eq("database table count (information_schema)", rec["database"].get("tables", rec["database"]),
+           want["tables"])
+        eq("database column count (information_schema)", rec["database"].get("columns", rec["database"]),
+           want["columns"])
+    guarded("database counts", db_counts)
+
+    # counts from per-row output
+    def verify_counts():
+        want = expected["ci_checks"]["verify"]
+        rows_ = verify_rows(cap.text("s2_01_verify"))
+        eq("verify: assertion rows printed", len(rows_), want["assertions_total"])
+        eq("verify: assertion rows marked PASS", sum(r[4] == "PASS" for r in rows_),
+           want["assertions_passed"])
+    guarded("verify row counts", verify_counts)
+
+    def trap_counts():
+        want = expected["ci_checks"]["trap_firing"]
+        eq("trap_firing: trap rows printed", len(p_trap(cap.text("s2_04_trap_firing"))["traps"]),
+           want["fire_in_direction"])
+    guarded("trap row count", trap_counts)
+
+    def chunk_counts():
+        want = expected["producers"]["chunks"]
+        got = p_chunks(cap.text("s2_27_chunks"))["per_chunk"]
+        eq("chunks: chunk rows printed", len(got), want["chunks"])
+        eq("chunks: sum of per-chunk cl100k", sum(v["cl100k"] for v in got.values()),
+           want["cl100k_total"])
+    guarded("chunk counts", chunk_counts)
+
+    def harness_self_counts():
+        want = expected["producers"]["harness_self"]
+        got = p_harness_self(cap.text("s2_31_harness_self"))["outcomes"]
+        eq("harness --self: PASS rows over answerable", f"{got['PASS']}/"
+           f"{sum(v for k, v in got.items() if not k.startswith('DECLINE'))}", want["answerable"])
+    guarded("harness --self counts", harness_self_counts)
+
+    def fixed_question_counts():
+        want = expected["tests"]["s2_45_test_fixed_question"]["verdict"]
+        checks = p_test(cap.text("s2_45_test_fixed_question"))["checks"]
+        eq("test_fixed_question: PASS rows over rows",
+           f"{sum(v == 'PASS' for v in checks.values())}/{len(checks)} passed", want)
+    guarded("test_fixed_question counts", fixed_question_counts)
+
+    # counts from the committed logs
+    def log_counts():
+        for row in rows:
+            for section, key in row["claims"]:
+                if section == "report_py" and "summary" in expected["report_py"].get(key, {}):
+                    eq(f"report_py {key}: records in the log file",
+                       log_lines(arg_after(row["argv"], "--log")),
+                       expected["report_py"][key]["summary"]["n_records"])
+                if section == "stage5_summary" and key in expected["stage5_summary"]:
+                    eq(f"stage5_summary {key}: records in the log file", log_lines(row["argv"][2]),
+                       expected["stage5_summary"][key]["records"])
+        want = expected["producers"]["regrade_equivalence"]
+        logs = sorted(glob.glob(os.path.join(ROOT, "eval", "runs", "stage4", "*.jsonl")))
+        eq("regrade: run files in eval/runs/stage4", len(logs), want["files"])
+        eq("regrade: records over those files",
+           sum(log_lines(os.path.relpath(p, ROOT)) for p in logs), want["records"])
+        got = p_regrade(cap.text("s2_32_regrade_equivalence"))
+        eq("regrade: sum of the moved rows", sum(m["n"] for m in got["moved"]), want["moved_total"])
+    guarded("log counts", log_counts)
+
+    # literals printed by the two summary scripts, against report.py from the same run
+    def literals():
+        rp = lambda k: actual[("report_py", k)]["summary"]
+        v3 = rp("C0_raw_v3")
+        for row in rows:
+            for section, key in row["claims"]:
+                if section == "stage5_summary":
+                    t = cap.text(row["id"])
+                    c0 = need(r"C0 baseline\s+\[(.*)\]\s+mean ([\d.]+) = ([\d.]+)%", t)
+                    eq(f"stage5 {key}: 'C0 baseline' literal vs report.py C0_raw_v3",
+                       [ilist(c0[1]), num(c0[2]), num(c0[3])],
+                       [v3["per_run_pass"], v3["mean_pass"], round(100 * v3["mean_rate"], 1)])
+                    fr = need(r"\(C0 v3 baseline (\d+) of (\d+); v4 worst case (\d+)\)", t)
+                    eq(f"stage5 {key}: false-refusal literals vs report.py C0_raw_v3 and C0_raw_v4",
+                       [int(x) for x in fr.groups()],
+                       [v3["false_refusals"], v3["false_refusals_total"],
+                        rp("C0_raw_v4")["false_refusals"]])
+                if section == "stage6_summary" and cap.exit(row["id"]) == 0:
+                    m = need(r"\(C0 (\d+) / C1 (\d+) / C2 (\d+) / C4 (\d+) / C4R (\d+)\)",
+                             cap.text(row["id"]))
+                    eq(f"stage6 {key}: false-refusal literals vs report.py",
+                       [int(x) for x in m.groups()],
+                       [rp(k)["false_refusals"] for k in
+                        ("C0_raw_v3", "C1_raw", "C2_raw", "C4_raw", "C4R_raw")])
+    guarded("summary literals", literals)
+
+    # every file a row must rewrite: hashed, deleted, and back with the same hash
+    for row in rows:
+        if not row["rewrites"]:
+            continue
+        rw = rec["rewrites"].get(row["id"], {})
+        name = f"{row['id']} rewrote {row['rewrites']}"
+        if not rw.get("before"):
+            ledger.check(name, False, "the file did not exist before the run")
+        elif not rw.get("deleted"):
+            ledger.check(name, False, "the file could not be deleted before the run")
+        elif not rw.get("after"):
+            ledger.check(name, False, "deleted before the run and NOT written by it")
+        else:
+            ledger.check(name, rw["after"] == rw["before"],
+                         f"sha256 before {rw['before'][:16]}, after {rw['after'][:16]}")
+
+    # gen_gold_questions --check must reject a one-byte change
+    gold = rec.get("gold", {})
+    ledger.check("gen_gold_questions --check passes on an untouched scratch copy",
+                 gold.get("control_exit") == 0, f"exit {gold.get('control_exit')}")
+    for rel in GOLD_FILES:
+        rc = gold.get("planted", {}).get(rel)
+        ledger.check(f"gen_gold_questions --check fails on a one-byte change to {rel}",
+                     rc not in (0, None), f"exit {rc}")
+
+    # the comparison the freeze made with cmp (s5_07)
+    def restore_identical():
+        a, b = "s2_reportjson_C0_raw_v3", "s5_06_reportjson_C0_raw_v3_after_restore"
+        ledger.check("report.py --json on C0_raw_v3 is byte-identical after the rebuilds",
+                     cap.raw(a) == cap.raw(b) and len(cap.raw(a)) > 0,
+                     f"{len(cap.raw(a))} bytes before, {len(cap.raw(b))} after")
+    guarded("report after restore", restore_identical)
+
+    ledger.check("git status --porcelain is empty after the run", rec["porcelain_after"] == "",
+                 repr(rec["porcelain_after"][:400]))
+
+
+# ------------------------------------------------------------------ summary ------------- #
+
+def summarise(ledger, rows, record, replay):
+    ledger.close()
+    counts = {}
+    for state, _ in ledger.state.values():
+        counts[state] = counts.get(state, 0) + 1
+    print()
+    print("=" * 78)
+    print("ACCEPTANCE SUMMARY" + ("  (REPLAY of a captured run; nothing was run)" if replay else ""))
+    print("=" * 78)
+    print(f"rows in the table: {len(rows)}    rows run: {len(record['rows'])}    "
+          f"seconds in commands: {sum(r['seconds'] for r in record['rows'].values()):.0f}")
+    print(f"expected.json keys (leaves): {len(ledger.leaves)}")
+    for state in ("proven", "masked", "unproven", "mismatch", "unaccounted"):
+        print(f"  {state:12} {counts.get(state, 0)}")
+    ok = sum(1 for _, good, _ in ledger.assertions if good)
+    print(f"extra assertions: {ok} passed, {len(ledger.assertions) - ok} failed")
+    print()
+    print("MASKED, by entry (lines of expected.json it touched):")
+    for (idp, textp, why), n in zip(ledger.masked, ledger.masked_used):
+        print(f"  {n:4}  {idp}  —  {why}")
+    print("UNPROVEN, by reason (keys):")
+    reasons = {}
+    for state, why in ledger.state.values():
+        if state == "unproven":
+            reasons[why] = reasons.get(why, 0) + 1
+    for why, n in sorted(reasons.items(), key=lambda x: -x[1]):
+        print(f"  {n:4}  {why}")
+    print("UNPROVEN literal fragments inside compared lines (occurrences):")
+    for (idp, textp, why), n in zip(ledger.literals, ledger.literal_hits):
+        print(f"  {n:4}  {idp}  {textp}  —  {why}")
+    print()
+    print(f"MISMATCHES: {len(ledger.mismatches)}")
+    for m in ledger.mismatches:
+        print(f"  - {m}")
+    print()
+    passed = not ledger.mismatches
+    print("RESULT: " + ("no mismatch" if passed else f"{len(ledger.mismatches)} mismatch(es)"))
+    return 0 if passed else 1
+
+
+def main(argv):
+    with open(arg_after(argv, "--expected") or EXPECTED, encoding="utf-8") as fh:
+        expected = json.load(fh)                   # in memory before anything below runs
+    rows = load_table()
+    replay = arg_after(argv, "--replay")
+    if replay:
+        scratch = os.path.abspath(replay)
+        with open(os.path.join(scratch, "record.json")) as fh:
+            record = json.load(fh)
+    else:
+        dirty = porcelain()
+        if dirty:
+            print("acceptance: refusing to start, `git status --porcelain` is not empty:\n" + dirty,
+                  file=sys.stderr)
+            return 2
+        scratch = os.path.realpath(arg_after(argv, "--scratch") or tempfile.mkdtemp(prefix="acceptance-"))
+        if (scratch + os.sep).startswith(os.path.realpath(ROOT) + os.sep):
+            print("acceptance: the scratch folder must be outside the repository", file=sys.stderr)
+            return 2
+        os.makedirs(scratch, exist_ok=True)
+        if os.listdir(scratch):
+            print("acceptance: the scratch folder must be empty", file=sys.stderr)
+            return 2
+        record = run_all(rows, scratch)
+    ledger = Ledger(expected)
+    compare_all(expected, rows, Capture(scratch, record), ledger)
+    return summarise(ledger, rows, record, bool(replay))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

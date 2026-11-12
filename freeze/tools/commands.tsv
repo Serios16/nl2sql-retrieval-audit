@@ -1,0 +1,113 @@
+id	proves	rewrites	command
+s1_01_precondition	commands[s1_01_precondition]; precondition[s1_01_precondition]	-	python3 freeze/tools/precondition.py
+s1_02_negctl_anchor_fallback	commands[s1_02_negctl_anchor_fallback]	-	python3 -c 'import sys; sys.path.insert(0,'"'"'freeze/tools'"'"'); import precondition as p; p.anchor.BUILD_META='"'"'/nonexistent/build_meta.json'"'"'; p.main()'
+s1_03_negctl_wrong_fp	commands[s1_03_negctl_wrong_fp]	-	python3 -c 'import sys; sys.path.insert(0,'"'"'freeze/tools'"'"'); import precondition as p; p.EXPECTED_FINGERPRINT='"'"'0'"'"'*32; p.main()'
+s2_01_verify	commands[s2_01_verify]; ci_checks[verify]	-	python3 db/verify.py
+s2_02_schema_matches_docs	commands[s2_02_schema_matches_docs]; ci_checks[schema_matches_docs]	-	python3 db/test_schema_matches_docs.py
+s2_03_test_harness	commands[s2_03_test_harness]; ci_checks[test_harness]	-	python3 eval/test_harness.py
+s2_04_trap_firing	commands[s2_04_trap_firing]; ci_checks[trap_firing]	-	python3 db/trap_firing_check.py
+s2_05_trap_firing_verbose	commands[s2_05_trap_firing_verbose]	-	python3 db/trap_firing_check.py --verbose
+s2_10_report_C0_raw_v3	commands[s2_10_report_C0_raw_v3]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v3.jsonl
+s2_report_C0R_raw	commands[s2_report_C0R_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0R_raw.jsonl
+s2_reportjson_C0R_raw	commands[s2_reportjson_C0R_raw]; report_py[C0R_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0R_raw.jsonl --json
+s2_report_C0_raw	commands[s2_report_C0_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw.jsonl
+s2_reportjson_C0_raw	commands[s2_reportjson_C0_raw]; report_py[C0_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw.jsonl --json
+s2_report_C0_raw_v2	commands[s2_report_C0_raw_v2]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v2.jsonl
+s2_reportjson_C0_raw_v2	commands[s2_reportjson_C0_raw_v2]; report_py[C0_raw_v2]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v2.jsonl --json
+s2_reportjson_C0_raw_v3	commands[s2_reportjson_C0_raw_v3]; report_py[C0_raw_v3]; headline[C0_all_49]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v3.jsonl --json
+s2_report_C0_raw_v4	commands[s2_report_C0_raw_v4]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v4.jsonl
+s2_reportjson_C0_raw_v4	commands[s2_reportjson_C0_raw_v4]; report_py[C0_raw_v4]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v4.jsonl --json
+s2_report_C0_slotB_gemini-3.6-flash	commands[s2_report_C0_slotB_gemini-3.6-flash]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotB_gemini-3.6-flash.jsonl
+s2_reportjson_C0_slotB_gemini-3.6-flash	commands[s2_reportjson_C0_slotB_gemini-3.6-flash]; report_py[C0_slotB_gemini-3.6-flash]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotB_gemini-3.6-flash.jsonl --json
+s2_report_C0_slotB_reasoning	commands[s2_report_C0_slotB_reasoning]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotB_reasoning.jsonl
+s2_reportjson_C0_slotB_reasoning	commands[s2_reportjson_C0_slotB_reasoning]; report_py[C0_slotB_reasoning]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotB_reasoning.jsonl --json
+s2_report_C0_slotC_glm-4.7	commands[s2_report_C0_slotC_glm-4.7]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotC_glm-4.7.jsonl
+s2_reportjson_C0_slotC_glm-4.7	commands[s2_reportjson_C0_slotC_glm-4.7]; report_py[C0_slotC_glm-4.7]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotC_glm-4.7.jsonl --json
+s2_report_C0_slotC_reasoning	commands[s2_report_C0_slotC_reasoning]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotC_reasoning.jsonl
+s2_reportjson_C0_slotC_reasoning	commands[s2_reportjson_C0_slotC_reasoning]; report_py[C0_slotC_reasoning]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_slotC_reasoning.jsonl --json
+s2_report_C1_raw	commands[s2_report_C1_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C1_raw.jsonl
+s2_reportjson_C1_raw	commands[s2_reportjson_C1_raw]; report_py[C1_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C1_raw.jsonl --json
+s2_report_C2_raw	commands[s2_report_C2_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C2_raw.jsonl
+s2_reportjson_C2_raw	commands[s2_reportjson_C2_raw]; report_py[C2_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C2_raw.jsonl --json
+s2_report_C4R_raw	commands[s2_report_C4R_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C4R_raw.jsonl
+s2_reportjson_C4R_raw	commands[s2_reportjson_C4R_raw]; report_py[C4R_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C4R_raw.jsonl --json
+s2_report_C4_raw	commands[s2_report_C4_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C4_raw.jsonl
+s2_reportjson_C4_raw	commands[s2_reportjson_C4_raw]; report_py[C4_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C4_raw.jsonl --json
+s2_report_C4_slotC_glm-4.7	commands[s2_report_C4_slotC_glm-4.7]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C4_slotC_glm-4.7.jsonl
+s2_reportjson_C4_slotC_glm-4.7	commands[s2_reportjson_C4_slotC_glm-4.7]; report_py[C4_slotC_glm-4.7]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C4_slotC_glm-4.7.jsonl --json
+s2_report_C5a_raw	commands[s2_report_C5a_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5a_raw.jsonl
+s2_reportjson_C5a_raw	commands[s2_reportjson_C5a_raw]; report_py[C5a_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5a_raw.jsonl --json
+s2_report_C5b_raw	commands[s2_report_C5b_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5b_raw.jsonl
+s2_reportjson_C5b_raw	commands[s2_reportjson_C5b_raw]; report_py[C5b_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5b_raw.jsonl --json
+s2_report_C5b_slotC_glm-4.7	commands[s2_report_C5b_slotC_glm-4.7]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5b_slotC_glm-4.7.jsonl
+s2_reportjson_C5b_slotC_glm-4.7	commands[s2_reportjson_C5b_slotC_glm-4.7]; report_py[C5b_slotC_glm-4.7]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5b_slotC_glm-4.7.jsonl --json
+s2_report_C5n_raw	commands[s2_report_C5n_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5n_raw.jsonl
+s2_reportjson_C5n_raw	commands[s2_reportjson_C5n_raw]; report_py[C5n_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C5n_raw.jsonl --json
+s2_report_C6_raw	commands[s2_report_C6_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C6_raw.jsonl
+s2_reportjson_C6_raw	commands[s2_reportjson_C6_raw]; report_py[C6_raw]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C6_raw.jsonl --json
+s2_report_DEFAULT_LOG	commands[s2_report_DEFAULT_LOG]	-	python3 eval/stage4/report.py
+s2_report_C0_raw_allow_mismatch	commands[s2_report_C0_raw_allow_mismatch]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw.jsonl --allow-mismatch
+s2_reportjson_C0_raw_allow_mismatch	commands[s2_reportjson_C0_raw_allow_mismatch]; report_py[C0_raw_allow_mismatch]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw.jsonl --allow-mismatch --json
+s2_s5summary_C1	commands[s2_s5summary_C1]; stage5_summary[C1]	-	python3 eval/stage5/summary.py eval/runs/stage4/C1_raw.jsonl C1
+s2_s5summary_C2	commands[s2_s5summary_C2]; stage5_summary[C2]	-	python3 eval/stage5/summary.py eval/runs/stage4/C2_raw.jsonl C2
+s2_s5summary_C4	commands[s2_s5summary_C4]; stage5_summary[C4]	-	python3 eval/stage5/summary.py eval/runs/stage4/C4_raw.jsonl C4
+s2_s5summary_C4R	commands[s2_s5summary_C4R]; stage5_summary[C4R]	-	python3 eval/stage5/summary.py eval/runs/stage4/C4R_raw.jsonl C4R
+s2_s5summary_C5a	commands[s2_s5summary_C5a]; stage5_summary[C5a]	-	python3 eval/stage5/summary.py eval/runs/stage4/C5a_raw.jsonl C5a
+s2_s5summary_C5b	commands[s2_s5summary_C5b]; stage5_summary[C5b]	-	python3 eval/stage5/summary.py eval/runs/stage4/C5b_raw.jsonl C5b
+s2_s5summary_C5n	commands[s2_s5summary_C5n]; stage5_summary[C5n]	-	python3 eval/stage5/summary.py eval/runs/stage4/C5n_raw.jsonl C5n
+s2_s5summary_C6	commands[s2_s5summary_C6]; stage5_summary[C6]	-	python3 eval/stage5/summary.py eval/runs/stage4/C6_raw.jsonl C6
+s2_s5summary_C4_slotC	commands[s2_s5summary_C4_slotC]; stage5_summary[C4_slotC]	-	python3 eval/stage5/summary.py eval/runs/stage4/C4_slotC_glm-4.7.jsonl C4
+s2_s5summary_C5b_slotC	commands[s2_s5summary_C5b_slotC]; stage5_summary[C5b_slotC]	-	python3 eval/stage5/summary.py eval/runs/stage4/C5b_slotC_glm-4.7.jsonl C5b
+s2_s6summary_C5a_vs_C4	commands[s2_s6summary_C5a_vs_C4]; stage6_summary[C5a_vs_C4]	-	python3 eval/stage6/summary.py C5a C4
+s2_s6summary_C5b_vs_C4	commands[s2_s6summary_C5b_vs_C4]; stage6_summary[C5b_vs_C4]; headline[C5b_minus_C4_on_38]	-	python3 eval/stage6/summary.py C5b C4
+s2_s6summary_C5n_vs_C4	commands[s2_s6summary_C5n_vs_C4]; stage6_summary[C5n_vs_C4]	-	python3 eval/stage6/summary.py C5n C4
+s2_s6summary_C6_vs_C4	commands[s2_s6summary_C6_vs_C4]; stage6_summary[C6_vs_C4]	-	python3 eval/stage6/summary.py C6 C4
+s2_s6summary_C5b_vs_C5n	commands[s2_s6summary_C5b_vs_C5n]; stage6_summary[C5b_vs_C5n]	-	python3 eval/stage6/summary.py C5b C5n
+s2_s6summary_C5b_vs_C5a	commands[s2_s6summary_C5b_vs_C5a]; stage6_summary[C5b_vs_C5a]	-	python3 eval/stage6/summary.py C5b C5a
+s2_s6summary_C0R_vs_C0	commands[s2_s6summary_C0R_vs_C0]; stage6_summary[C0R_vs_C0]	-	python3 eval/stage6/summary.py C0R C0
+s2_20_c4_measure	commands[s2_20_c4_measure]; producers[c4_measure]	-	python3 eval/stage5/c4_measure.py
+s2_21_prices	commands[s2_21_prices]; producers[prices]	-	python3 eval/prices.py
+s2_25_values	commands[s2_25_values]; producers[values]	-	python3 eval/stage6/values.py
+s2_26_neutral	commands[s2_26_neutral]; producers[neutral]	-	python3 eval/stage6/neutral.py
+s2_27_chunks	commands[s2_27_chunks]; producers[chunks]	-	python3 eval/stage5/chunks.py
+s2_28_fkgraph	commands[s2_28_fkgraph]; producers[fkgraph]	-	python3 eval/stage5/fkgraph.py
+s2_31_harness_self	commands[s2_31_harness_self]; producers[harness_self]	-	python3 eval/harness.py --self --label freeze_self
+s2_32_regrade_equivalence	commands[s2_32_regrade_equivalence]; producers[regrade_equivalence]	-	python3 eval/audit/regrade.py
+s2_40_test_stage4	commands[s2_40_test_stage4]; tests[s2_40_test_stage4]	-	python3 eval/stage4/test_stage4.py
+s2_41_test_stage5	commands[s2_41_test_stage5]; tests[s2_41_test_stage5]	-	python3 eval/stage5/test_stage5.py
+s2_42_test_freeze_reproducible	commands[s2_42_test_freeze_reproducible]; tests[s2_42_test_freeze_reproducible]	-	python3 eval/stage5/test_freeze_reproducible.py
+s2_43_test_stage6	commands[s2_43_test_stage6]; tests[s2_43_test_stage6]	-	python3 eval/stage6/test_stage6.py
+s2_44_test_neutral	commands[s2_44_test_neutral]; tests[s2_44_test_neutral]	-	python3 eval/stage6/test_neutral.py
+s2_45_test_fixed_question	commands[s2_45_test_fixed_question]; tests[s2_45_test_fixed_question]	-	python3 eval/stage6/test_fixed_question.py
+s2_46_test_equivalence	commands[s2_46_test_equivalence]; tests[s2_46_test_equivalence]	-	python3 eval/audit/test_equivalence.py
+s4_05_belief_audit	commands[s4_05_belief_audit]; artifacts[eval/stage6/belief_evidence.json]	eval/stage6/belief_evidence.json	python3 eval/stage6/belief_audit.py
+s4_05_belief_audit_numstat	commands[s4_05_belief_audit_numstat]; artifacts[eval/stage6/belief_evidence.json]	-	git --no-optional-locks diff --numstat
+s4_05_belief_audit_diffstat	commands[s4_05_belief_audit_diffstat]	-	git --no-optional-locks diff --stat
+s4_06_gen_gold_questions_check	commands[s4_06_gen_gold_questions_check]; artifacts[docs/gold_questions.md + eval/blind_input.md (gen_gold_questions --check)]	-	python3 eval/gen_gold_questions.py --check
+s4_05_belief_audit_mtime	commands[s4_05_belief_audit_mtime]	-	stat -c '%y %s %n' eval/stage6/belief_evidence.json
+s2_47_test_freeze_reproducible_rerank_family	commands[s2_47_test_freeze_reproducible_rerank_family]; tests[s2_47_test_freeze_reproducible_rerank_family]	-	python3 eval/stage5/test_freeze_reproducible.py --rerank-family
+s4_01_retrieval_report	commands[s4_01_retrieval_report]; artifacts[eval/stage5/manifests/retrieval_eval.json]	eval/stage5/manifests/retrieval_eval.json	python3 eval/stage5/retrieval_report.py
+s4_01_retrieval_report_numstat	commands[s4_01_retrieval_report_numstat]; artifacts[eval/stage5/manifests/retrieval_eval.json]	-	git --no-optional-locks diff --numstat
+s4_01_retrieval_report_diffstat	commands[s4_01_retrieval_report_diffstat]	-	git --no-optional-locks diff --stat
+s4_01_retrieval_report_mtime	commands[s4_01_retrieval_report_mtime]	-	stat -c '%y %s %n' eval/stage5/manifests/retrieval_eval.json
+s4_02_c3_dryrun	commands[s4_02_c3_dryrun]; artifacts[eval/stage5/manifests/c3_dryrun.json]	eval/stage5/manifests/c3_dryrun.json	python3 eval/stage5/c3_dryrun.py
+s4_02_c3_dryrun_numstat	commands[s4_02_c3_dryrun_numstat]; artifacts[eval/stage5/manifests/c3_dryrun.json]	-	git --no-optional-locks diff --numstat
+s4_02_c3_dryrun_diffstat	commands[s4_02_c3_dryrun_diffstat]	-	git --no-optional-locks diff --stat
+s4_02_c3_dryrun_mtime	commands[s4_02_c3_dryrun_mtime]	-	stat -c '%y %s %n' eval/stage5/manifests/c3_dryrun.json
+s4_03_c3_redesign	commands[s4_03_c3_redesign]; artifacts[eval/stage5/manifests/c3_redesign.json]	eval/stage5/manifests/c3_redesign.json	python3 eval/stage5/c3_redesign.py
+s4_03_c3_redesign_numstat	commands[s4_03_c3_redesign_numstat]; artifacts[eval/stage5/manifests/c3_redesign.json]	-	git --no-optional-locks diff --numstat
+s4_03_c3_redesign_diffstat	commands[s4_03_c3_redesign_diffstat]	-	git --no-optional-locks diff --stat
+s4_03_c3_redesign_mtime	commands[s4_03_c3_redesign_mtime]	-	stat -c '%y %s %n' eval/stage5/manifests/c3_redesign.json
+s4_04_c4_gonogo	commands[s4_04_c4_gonogo]; artifacts[eval/stage5/manifests/c4_gonogo.json]	eval/stage5/manifests/c4_gonogo.json	python3 eval/stage5/c4_gonogo.py
+s4_04_c4_gonogo_numstat	commands[s4_04_c4_gonogo_numstat]; artifacts[eval/stage5/manifests/c4_gonogo.json]	-	git --no-optional-locks diff --numstat
+s4_04_c4_gonogo_diffstat	commands[s4_04_c4_gonogo_diffstat]	-	git --no-optional-locks diff --stat
+s4_04_c4_gonogo_mtime	commands[s4_04_c4_gonogo_mtime]	-	stat -c '%y %s %n' eval/stage5/manifests/c4_gonogo.json
+s5_01_anchor_portability	commands[s5_01_anchor_portability]; anchor_portability	-	python3 eval/test_anchor_portability.py
+s5_02_precondition	commands[s5_02_precondition]; precondition[s5_02_precondition]	-	python3 freeze/tools/precondition.py
+s5_03_verify_after_portability	commands[s5_03_verify_after_portability]	-	python3 db/verify.py
+s5_04_report_counterfactual_C0_raw_v3	commands[s5_04_report_counterfactual_C0_raw_v3]; counterfactual	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v3.jsonl --counterfactual
+s5_05_precondition	commands[s5_05_precondition]; precondition[s5_05_precondition]	-	python3 freeze/tools/precondition.py
+s5_06_reportjson_C0_raw_v3_after_restore	commands[s5_06_reportjson_C0_raw_v3_after_restore]	-	python3 eval/stage4/report.py --log eval/runs/stage4/C0_raw_v3.jsonl --json
+s1_04_environment	commands[s1_04_environment]; environment	-	python3 freeze/tools/environment.py
+pf_01_grade_heldout	-	post_freeze/heldout_results.json	python3 post_freeze/grade_heldout.py
+pf_02_token_ratio	-	post_freeze/token_results.json	python3 post_freeze/token_ratio.py
