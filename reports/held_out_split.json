@@ -1,0 +1,824 @@
+{
+ "what": "Each committed log graded on the held-out and edited lists of post_freeze/heldout.json, through orchestrator.grade_run",
+ "list": "post_freeze/heldout.json",
+ "configs": [
+  {
+   "config": "C0 v3",
+   "log": "runs/generation/C0_raw_v3.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 70,
+     "per_run": [
+      13,
+      13,
+      15,
+      15,
+      14
+     ],
+     "rate_pct": 51.9
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 49,
+     "per_run": [
+      9,
+      10,
+      9,
+      10,
+      11
+     ],
+     "rate_pct": 44.5
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 119,
+     "per_run": [
+      22,
+      23,
+      24,
+      25,
+      25
+     ],
+     "rate_pct": 48.6
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": 0,
+    "edited": 0,
+    "all_answerable": 0
+   }
+  },
+  {
+   "config": "C1",
+   "log": "runs/generation/C1_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 51,
+     "per_run": [
+      8,
+      11,
+      10,
+      12,
+      10
+     ],
+     "rate_pct": 37.8
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 30,
+     "per_run": [
+      7,
+      6,
+      5,
+      6,
+      6
+     ],
+     "rate_pct": 27.3
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 81,
+     "per_run": [
+      15,
+      17,
+      15,
+      18,
+      16
+     ],
+     "rate_pct": 33.1
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -19,
+    "edited": -19,
+    "all_answerable": -38
+   }
+  },
+  {
+   "config": "C2",
+   "log": "runs/generation/C2_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 60,
+     "per_run": [
+      11,
+      13,
+      12,
+      12,
+      12
+     ],
+     "rate_pct": 44.4
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 25,
+     "per_run": [
+      4,
+      7,
+      5,
+      4,
+      5
+     ],
+     "rate_pct": 22.7
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 85,
+     "per_run": [
+      15,
+      20,
+      17,
+      16,
+      17
+     ],
+     "rate_pct": 34.7
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -10,
+    "edited": -24,
+    "all_answerable": -34
+   }
+  },
+  {
+   "config": "C4",
+   "log": "runs/generation/C4_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 64,
+     "per_run": [
+      13,
+      11,
+      13,
+      14,
+      13
+     ],
+     "rate_pct": 47.4
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 33,
+     "per_run": [
+      7,
+      6,
+      6,
+      8,
+      6
+     ],
+     "rate_pct": 30.0
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 97,
+     "per_run": [
+      20,
+      17,
+      19,
+      22,
+      19
+     ],
+     "rate_pct": 39.6
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -6,
+    "edited": -16,
+    "all_answerable": -22
+   }
+  },
+  {
+   "config": "C4R",
+   "log": "runs/generation/C4R_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 54,
+     "per_run": [
+      11,
+      10,
+      12,
+      10,
+      11
+     ],
+     "rate_pct": 40.0
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 29,
+     "per_run": [
+      5,
+      6,
+      7,
+      5,
+      6
+     ],
+     "rate_pct": 26.4
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 83,
+     "per_run": [
+      16,
+      16,
+      19,
+      15,
+      17
+     ],
+     "rate_pct": 33.9
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -16,
+    "edited": -20,
+    "all_answerable": -36
+   }
+  },
+  {
+   "config": "C5a",
+   "log": "runs/generation/C5a_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 60,
+     "per_run": [
+      12,
+      11,
+      11,
+      14,
+      12
+     ],
+     "rate_pct": 44.4
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 23,
+     "per_run": [
+      4,
+      5,
+      5,
+      5,
+      4
+     ],
+     "rate_pct": 20.9
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 83,
+     "per_run": [
+      16,
+      16,
+      16,
+      19,
+      16
+     ],
+     "rate_pct": 33.9
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -10,
+    "edited": -26,
+    "all_answerable": -36
+   }
+  },
+  {
+   "config": "C5b",
+   "log": "runs/generation/C5b_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 50,
+     "per_run": [
+      10,
+      11,
+      11,
+      9,
+      9
+     ],
+     "rate_pct": 37.0
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 30,
+     "per_run": [
+      7,
+      6,
+      6,
+      5,
+      6
+     ],
+     "rate_pct": 27.3
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 80,
+     "per_run": [
+      17,
+      17,
+      17,
+      14,
+      15
+     ],
+     "rate_pct": 32.7
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -20,
+    "edited": -19,
+    "all_answerable": -39
+   }
+  },
+  {
+   "config": "C5n",
+   "log": "runs/generation/C5n_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 51,
+     "per_run": [
+      10,
+      11,
+      11,
+      9,
+      10
+     ],
+     "rate_pct": 37.8
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 37,
+     "per_run": [
+      8,
+      7,
+      7,
+      8,
+      7
+     ],
+     "rate_pct": 33.6
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 88,
+     "per_run": [
+      18,
+      18,
+      18,
+      17,
+      17
+     ],
+     "rate_pct": 35.9
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -19,
+    "edited": -12,
+    "all_answerable": -31
+   }
+  },
+  {
+   "config": "C6",
+   "log": "runs/generation/C6_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 50,
+     "per_run": [
+      10,
+      10,
+      10,
+      11,
+      9
+     ],
+     "rate_pct": 37.0
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 43,
+     "per_run": [
+      10,
+      9,
+      7,
+      8,
+      9
+     ],
+     "rate_pct": 39.1
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 93,
+     "per_run": [
+      20,
+      19,
+      17,
+      19,
+      18
+     ],
+     "rate_pct": 38.0
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -20,
+    "edited": -6,
+    "all_answerable": -26
+   }
+  },
+  {
+   "config": "C0R",
+   "log": "runs/generation/C0R_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "f8f97ef80d95314acbe461458bece08c"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": true
+   },
+   "hybrid": false,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 73,
+     "per_run": [
+      16,
+      13,
+      16,
+      14,
+      14
+     ],
+     "rate_pct": 54.1
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 54,
+     "per_run": [
+      11,
+      10,
+      11,
+      13,
+      9
+     ],
+     "rate_pct": 49.1
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 127,
+     "per_run": [
+      27,
+      23,
+      27,
+      27,
+      23
+     ],
+     "rate_pct": 51.8
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": 3,
+    "edited": 5,
+    "all_answerable": 8
+   }
+  },
+  {
+   "config": "C0 v1",
+   "log": "runs/generation/C0_raw.jsonl",
+   "records_in_log": 275,
+   "fingerprint": {
+    "logged": [
+     "28da15637304c7b63e0b8e410baa787b"
+    ],
+    "built": "f8f97ef80d95314acbe461458bece08c",
+    "matches": false
+   },
+   "hybrid": true,
+   "lists": {
+    "held_out": {
+     "questions": 27,
+     "runs": 5,
+     "denominator": 135,
+     "records": 135,
+     "passes": 66,
+     "per_run": [
+      13,
+      12,
+      13,
+      13,
+      15
+     ],
+     "rate_pct": 48.9
+    },
+    "edited": {
+     "questions": 22,
+     "runs": 5,
+     "denominator": 110,
+     "records": 110,
+     "passes": 12,
+     "per_run": [
+      2,
+      3,
+      2,
+      2,
+      3
+     ],
+     "rate_pct": 10.9
+    },
+    "all_answerable": {
+     "questions": 49,
+     "runs": 5,
+     "denominator": 245,
+     "records": 245,
+     "passes": 78,
+     "per_run": [
+      15,
+      15,
+      15,
+      15,
+      18
+     ],
+     "rate_pct": 31.8
+    }
+   },
+   "grade_run_vs_report_grade_all": {
+    "records_compared": 275,
+    "disagree": []
+   },
+   "delta_passes_vs_C0_v3": {
+    "held_out": -4,
+    "edited": -37,
+    "all_answerable": -41
+   }
+  }
+ ],
+ "held_out_range": {
+  "configs": [
+   "C1",
+   "C2",
+   "C4",
+   "C4R",
+   "C5a",
+   "C5b",
+   "C5n",
+   "C6"
+  ],
+  "min": {
+   "passes": 50,
+   "denominator": 135,
+   "rate_pct": 37.0,
+   "configs": [
+    "C5b",
+    "C6"
+   ]
+  },
+  "max": {
+   "passes": 64,
+   "denominator": 135,
+   "rate_pct": 47.4,
+   "configs": [
+    "C4"
+   ]
+  },
+  "C0_v3": {
+   "passes": 70,
+   "denominator": 135,
+   "rate_pct": 51.9
+  }
+ },
+ "v1_to_v3": {
+  "HYBRID": "C0 v1 is graded against a database it was not generated against (log ['28da15637304c7b63e0b8e410baa787b'], built f8f97ef80d95314acbe461458bece08c); every v1 figure here is a hybrid",
+  "by_list": {
+   "held_out": {
+    "v1_passes": 66,
+    "v3_passes": 70,
+    "rise": 4,
+    "denominator": 135
+   },
+   "edited": {
+    "v1_passes": 12,
+    "v3_passes": 49,
+    "rise": 37,
+    "denominator": 110
+   },
+   "all_answerable": {
+    "v1_passes": 78,
+    "v3_passes": 119,
+    "rise": 41,
+    "denominator": 245
+   }
+  },
+  "share_of_rise_on_edited": 0.902,
+  "share_of_rise_on_held_out": 0.098
+ }
+}

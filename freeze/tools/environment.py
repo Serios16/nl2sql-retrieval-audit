@@ -12,7 +12,7 @@ import platform
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "db"))
+sys.path.insert(0, os.path.join(ROOT, "warehouse"))
 import verify                      # noqa: E402
 
 PACKAGES = ["duckdb", "numpy", "pandas", "sqlglot", "google-genai", "python-dotenv",

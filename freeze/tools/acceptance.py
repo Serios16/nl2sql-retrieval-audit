@@ -133,8 +133,9 @@ MASKED = [
      "captured while the freeze was writing its own files, so it says +dirty, and acceptance "
      "starts from a clean tree, so the flag cannot match; the cleanliness of the tree is "
      "checked by this script's own `git status` calls"),
-    (r"s2_31_harness_self", r"(?<=written: eval/runs/)\d{8}T\d{6}(?=_freeze_self\.json)",
-     "time-stamped name of the run file"),
+    (r"s2_31_harness_self", r"(?<=written: )(?:eval/)?runs/\d{8}T\d{6}(?=_freeze_self\.json)",
+     "folder and time-stamped name of the run file: a map row cannot name a file whose name "
+     "is a time, so the folder it moved to (eval/runs/ -> runs/) is masked with the name"),
 ]
 
 # EXCLUDED: every freeze command that is not a row of the table, with the reason.
@@ -324,7 +325,43 @@ SET_ORDER = [
 # JSON or log file, which the renames leave untouched). The line is the whole line as printed,
 # root removed and trailing whitespace stripped; no patterns. An entry that matches no line of
 # its command is a mismatch.
-STALE_ALLOWED = []
+_LITERAL = ("printed from a string literal in {}; strings in code bodies are not edited by the "
+            "renames (fixes step)")
+_FP = "f8f97ef80d95314acbe461458bece08c"
+_PRE = _LITERAL.format("freeze/tools/precondition.py")
+STALE_ALLOWED = [
+    (rid, line, _PRE)
+    for rid, anchor_verdict in (("s1_01_precondition", "PASS"), ("s1_02_negctl_anchor_fallback", "FAIL"),
+                                ("s1_03_negctl_wrong_fp", "PASS"), ("s5_02_precondition", "PASS"),
+                                ("s5_05_precondition", "PASS"))
+    for line in (
+        f"recomputed fingerprint     {_FP}   (db/verify.py compute_fingerprint)",
+        f"db/README.md row           (aarch64, ASIMD) -> {_FP}, reference anchor 2026-07-24",
+        "  [PASS] recomputed == db/README.md row",
+        f"  [{anchor_verdict}] build_anchor() == db/README.md reference anchor")
+] + [
+    ("s2_03_test_harness", "    docs/gold_questions.md + eval/blind_input.md == render(gold_spec)  => OK",
+     _LITERAL.format("tests/grader_checks.py")),
+    ("s2_03_test_harness", "    docs/filter_rules.md claims 19 checked; check [9] implements 19  => OK",
+     _LITERAL.format("tests/grader_checks.py")),
+    ("s4_05_belief_audit", "  written: eval/stage6/belief_evidence.json",
+     _LITERAL.format("configs/examples_belief_audit.py")),
+    ("s4_06_gen_gold_questions_check",
+     "docs/gold_questions.md and eval/blind_input.md are up to date with eval/gold_spec.py",
+     _LITERAL.format("core/render_gold_questions.py")),
+    ("s6_01_check_portable_selftest", "  benign  eval/runs/stage4/C0_raw.jsonl      passes",
+     "a sample string of check_portable's self-test, not a path it opens"),
+    ("s6_11_check_portable_selftest", "  benign  eval/runs/stage4/C0_raw.jsonl      passes",
+     "a sample string of check_portable's self-test, not a path it opens"),
+    # two lines of the file pf_01 writes (reports/held_out_split.json)
+    ("pf_01_grade_heldout", ' "what": "Each committed log graded on the held-out and edited lists of '
+     'post_freeze/heldout.json, through orchestrator.grade_run",',
+     "written into the result file from a string literal in reports/held_out_split.py; strings in "
+     "code bodies are not edited by the renames (fixes step)"),
+    ("pf_01_grade_heldout", ' "list": "post_freeze/heldout.json",',
+     "written into the result file from a string literal in reports/held_out_split.py; strings in "
+     "code bodies are not edited by the renames (fixes step)"),
+]
 
 
 # ------------------------------------------------------------------ renames ------------- #
@@ -1554,9 +1591,17 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
     for name in sorted(os.listdir(cap.scratch)):
         if name.endswith(".written"):
             with open(os.path.join(cap.scratch, name), "rb") as fh:
-                hits = RMAP.stale(cap.clean(fh.read().decode("utf-8", errors="replace")))
-            if hits:
-                stale.append(f"{name} names {sorted(set(hits))[:3]}")
+                text = cap.clean(fh.read().decode("utf-8", errors="replace"))
+            for line in text.splitlines():        # a written file's lines go by its row's id
+                hits = RMAP.stale(line)
+                if not hits:
+                    continue
+                known = [n for n, (rid, wanted, _) in enumerate(STALE_ALLOWED)
+                         if rid + ".written" == name and wanted == line.rstrip()]
+                for n in known:
+                    allowed_used[n] += 1
+                if not known:
+                    stale.append(f"{name} names {sorted(set(hits))[:3]}")
     cap.stale, cap.stale_allowed = len(stale), allowed_used
     ledger.check("no captured output, written file or sidecar names the old path of a moved file",
                  not stale, "; ".join(stale[:6]) or "none")

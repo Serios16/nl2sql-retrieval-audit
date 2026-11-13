@@ -9,42 +9,42 @@ venv/
 .DS_Store
 models/
 data/raw/
-db/build_meta.json
+warehouse/build_meta.json
 
 # Run output is generated and stays out of the repository — with one exception. The C0
 # generation log is the sole evidence for a published number: 275 model responses that cost
 # $2.70 and cannot be regenerated (the sampler is not seedable, and the model id will retire).
-# eval/stage4/report.py derives every stage-4 figure from it, so without it the headline is
+# reports/pass_rates.py derives every stage-4 figure from it, so without it the headline is
 # not reproducible from this repository at all.
-eval/runs/*
-!eval/runs/stage4/
-eval/runs/stage4/*
-!eval/runs/stage4/C0_raw.jsonl
-!eval/runs/stage4/C0_raw_v2.jsonl
-!eval/runs/stage4/C0_raw_v3.jsonl
-!eval/runs/stage4/C0_raw_v4.jsonl
-!eval/runs/stage4/C0_slotB_gemini-3.6-flash.jsonl
-!eval/runs/stage4/C0_slotC_glm-4.7.jsonl
-!eval/runs/stage4/C1_raw.jsonl
-!eval/runs/stage4/C2_raw.jsonl
-!eval/runs/stage4/C4_raw.jsonl
-!eval/runs/stage4/C4R_raw.jsonl
-!eval/runs/stage4/C5b_raw.jsonl
-!eval/runs/stage4/C6_raw.jsonl
-!eval/runs/stage4/C5a_raw.jsonl
+runs/*
+!runs/generation/
+runs/generation/*
+!runs/generation/C0_raw.jsonl
+!runs/generation/C0_raw_v2.jsonl
+!runs/generation/C0_raw_v3.jsonl
+!runs/generation/C0_raw_v4.jsonl
+!runs/generation/C0_slotB_gemini-3.6-flash.jsonl
+!runs/generation/C0_slotC_glm-4.7.jsonl
+!runs/generation/C1_raw.jsonl
+!runs/generation/C2_raw.jsonl
+!runs/generation/C4_raw.jsonl
+!runs/generation/C4R_raw.jsonl
+!runs/generation/C5b_raw.jsonl
+!runs/generation/C6_raw.jsonl
+!runs/generation/C5a_raw.jsonl
 # C5n, the neutral-text control: the sole evidence for the -9 that refutes the exemplar
 # attribution, $0.643 and not regenerable.
-!eval/runs/stage4/C5n_raw.jsonl
+!runs/generation/C5n_raw.jsonl
 # C0-R, the register-free baseline: sole evidence for the +8, $2.623, not regenerable.
-!eval/runs/stage4/C0R_raw.jsonl
+!runs/generation/C0R_raw.jsonl
 # Slot C at C4 and C5-b: sole evidence that the sign of the gap is not model-specific.
-!eval/runs/stage4/C4_slotC_glm-4.7.jsonl
-!eval/runs/stage4/C5b_slotC_glm-4.7.jsonl
+!runs/generation/C4_slotC_glm-4.7.jsonl
+!runs/generation/C5b_slotC_glm-4.7.jsonl
 # The reasoning traces: 22 captured deliberations, the sole evidence for the
 # never-mentioned / considered-rejected / chosen-then-lost split. $1.28, and not
 # regenerable — the sampler is not seedable and both model ids will retire.
-!eval/runs/stage4/C0_slotB_reasoning.jsonl
-!eval/runs/stage4/C0_slotC_reasoning.jsonl
+!runs/generation/C0_slotB_reasoning.jsonl
+!runs/generation/C0_slotC_reasoning.jsonl
 .claude/settings.local.json.tmp.*
 .claude/settings.local.json
 .env.bak

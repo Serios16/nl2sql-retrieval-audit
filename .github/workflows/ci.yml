@@ -1,8 +1,8 @@
 name: ci
 
 # Reproducibility check, not just a test run. CI rebuilds the database from scratch at the
-# reference anchor; db/verify.py then asserts the content fingerprint against the row for
-# this runner's (architecture, numpy dispatch) pair in db/README.md. The build is
+# reference anchor; warehouse/verify.py then asserts the content fingerprint against the row for
+# this runner's (architecture, numpy dispatch) pair in warehouse/README.md. The build is
 # deterministic per (pinned versions, numpy dispatch path) — NOT per architecture: x86_64
 # produces one value under AVX2 dispatch and a different one under AVX-512, on the same CPU
 # model. Each pair has its own recorded value. If a generator edit or a dependency bump
@@ -43,39 +43,39 @@ jobs:
           python -c "import numpy; numpy.show_runtime()"
 
       - name: Build the database at the reference anchor
-        run: python db/generate.py --as-of 2026-07-24
+        run: python warehouse/build.py --as-of 2026-07-24
 
       - name: Report the built fingerprint for this architecture
         run: |
           set -euo pipefail
           ARCH=$(python -c "import platform;print(platform.machine())")
-          BUILT=$(python -c "import json;print(json.load(open('db/build_meta.json'))['content_fingerprint'])")
+          BUILT=$(python -c "import json;print(json.load(open('warehouse/build_meta.json'))['content_fingerprint'])")
           echo "architecture: $ARCH"
           echo "fingerprint:  $BUILT"
           echo "::notice title=Fingerprint::$ARCH = $BUILT"
-          echo "If db/README.md has no row for $ARCH, record this value there."
+          echo "If warehouse/README.md has no row for $ARCH, record this value there."
 
       # verify.py owns the assertion: it recomputes the fingerprint and compares it to the
-      # row for THIS architecture in db/README.md, failing if none is recorded.
+      # row for THIS architecture in warehouse/README.md, failing if none is recorded.
       - name: Data assertions, null guard, fingerprint for this (arch, dispatch)
-        run: python db/verify.py
+        run: python warehouse/verify.py
 
       - name: Schema matches the frozen docs
-        run: python db/test_schema_matches_docs.py
+        run: python warehouse/check_schema_docs.py
 
       - name: Harness validation
-        run: python eval/test_harness.py
+        run: python tests/grader_checks.py
 
       - name: Every trap still fires
-        run: python db/trap_firing_check.py
+        run: python grading/check_traps_fire.py
 
       # Runs last: it rebuilds at four shifted anchors and restores the reference anchor.
       - name: Anchor portability
-        run: python eval/test_anchor_portability.py
+        run: python tests/date_portability.py
 
       - name: Confirm the reference anchor was restored
         run: |
           set -euo pipefail
-          ANCHOR=$(python -c "import json;print(json.load(open('db/build_meta.json'))['anchor_date'])")
+          ANCHOR=$(python -c "import json;print(json.load(open('warehouse/build_meta.json'))['anchor_date'])")
           test "$ANCHOR" = "2026-07-24" || { echo "::error::anchor not restored: $ANCHOR"; exit 1; }
           echo "anchor restored"

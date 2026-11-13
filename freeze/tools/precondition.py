@@ -21,19 +21,19 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, os.path.join(ROOT, "db"))
-sys.path.insert(0, os.path.join(ROOT, "eval"))
+sys.path.insert(0, os.path.join(ROOT, "warehouse"))
+sys.path.insert(0, ROOT)
 
 import duckdb                      # noqa: E402
 import verify                      # noqa: E402
-import anchor                      # noqa: E402
+from grading import dates as anchor                      # noqa: E402
 
 EXPECTED_ANCHOR = "2026-07-24"
 EXPECTED_FINGERPRINT = "f8f97ef80d95314acbe461458bece08c"
 
 
 def main():
-    meta_path = os.path.join(ROOT, "db", "build_meta.json")
+    meta_path = os.path.join(ROOT, "warehouse", "build_meta.json")
     ok = True
     if not os.path.exists(meta_path):
         print("build_meta.json            MISSING")
@@ -45,7 +45,7 @@ def main():
     print(f"sidecar anchor_date        {meta.get('anchor_date')}")
     print(f"sidecar content_fingerprint {meta.get('content_fingerprint')}")
 
-    con = duckdb.connect(os.path.join(ROOT, "db", "wine.duckdb"), read_only=True)
+    con = duckdb.connect(os.path.join(ROOT, "warehouse", "wine.duckdb"), read_only=True)
     try:
         recomputed = verify.compute_fingerprint(con)
     finally:
