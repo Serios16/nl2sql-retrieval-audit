@@ -41,6 +41,17 @@ UNPROVEN_LINES (lines a producer prints from a literal, so that a matching line 
 nothing). EXCLUDED names the freeze commands
 that are not in the table.
 
+RENAMES. freeze/tools/renames.tsv lists every path that has moved since the commit RENAME_BASE
+(old, new, kind). expected.json and frozen.sha256 keep the old paths for good. Everything this
+run produces is translated back, new path to old, before it is compared: captured stdout and
+stderr, the command strings of the table, the `rewrites` column, and the bytes of a rewritten
+file before it is hashed; and the harness finds a file it opens itself by translating the old
+path forward. Before anything runs the map must be one-to-one, agree with what git tracks at
+the base and now, leave every moved non-.py file with its blob unchanged, and introduce no new
+path that already occurs in expected.json or a pinned file. An old path of the map in a
+captured output is a mismatch. Under those conditions translation is one-to-one on every
+accepted output, so two different outputs cannot be made equal by it.
+
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
 MASKED, UNPROVEN or MISMATCH. A leaf that no comparison reached and no declaration covers is
 UNACCOUNTED, which is a failure. Equality is strict on type: 1 equals neither True nor 1.0.
@@ -71,12 +82,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 TABLE = os.path.join(HERE, "commands.tsv")
 FROZEN = os.path.join(HERE, "frozen.sha256")
+RENAMES = os.path.join(HERE, "renames.tsv")
+RENAME_BASE = "14ff9dd452962bae9bc0d5fa1ec75fbdc2c061c2"     # the last commit before any rename
 EXPECTED = os.path.join(ROOT, "freeze", "expected.json")
 REFERENCE_ANCHOR = "2026-07-24"
 BUILD_COMMAND = ["python3", "db/generate.py", "--as-of", REFERENCE_ANCHOR]
 ENV_OVERRIDES = {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
 GOLD_CHECK = ["python3", "eval/gen_gold_questions.py", "--check"]
-GOLD_FILES = ["docs/gold_questions.md", "eval/blind_input.md"]
+GOLD_FILES = ["docs/gold_questions.md", "eval/blind_input.md"]       # old paths, like every
+# path this file names: RMAP.locate() gives where each one is now
 GOLD_KEY = "docs/gold_questions.md + eval/blind_input.md (gen_gold_questions --check)"
 
 # A row's command may leave one output file outside the tracked tree that a later comparison
@@ -167,6 +181,9 @@ UNPROVEN = [
     ("headline > held_out_27 > see", "a pointer to not_measured > held_out_27"),
     ("not_measured > held_out_27 > source", "names the document the figures were quoted from"),
     ("not_measured > held_out_27 > definition_rule", "prose statement of the rule"),
+    ("not_measured > held_out_27 > definition_list_as_authored",
+     "the list was only ever compared with post_freeze/heldout.json, a tracked copy of it; the "
+     "figures that list produces are rebuilt under not_measured > held_out_27 > quoted"),
     ("not_measured > held_out_27 > producer",
      "the fixture records that no producer existed at the freeze; one was added after it"),
     ("not_measured > held_out_27 > why", "prose written by the extractor"),
@@ -296,6 +313,135 @@ SET_ORDER = [
 ]
 
 
+# ------------------------------------------------------------------ renames ------------- #
+
+class RenameMap:
+    """The rows of freeze/tools/renames.tsv: (old path, new path, kind).
+
+    kind  file       a tracked file that moved
+          generated  an untracked path that commands print or write (the database, a missing
+                     file named in an error)
+          prefix     a folder prefix ending in "/", for untracked output folders
+
+    A path is replaced only where it stands as a whole token: not preceded by a word character,
+    ".", "/" or "-", and (for file and generated rows) not followed by one that would continue
+    the name. Longer paths are tried first.
+    """
+    KINDS = ("file", "generated", "prefix")
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.new_of = {o: n for o, n, _ in rows}
+        self.old_of = {n: o for o, n, _ in rows}
+        self._news, self._olds = self._pattern(self.old_of), self._pattern(self.new_of)
+
+    @staticmethod
+    def _pattern(table):
+        if not table:
+            return None
+        alts = [re.escape(k) + ("" if k.endswith("/") else r"(?![\w/-]|\.\w)")
+                for k in sorted(table, key=len, reverse=True)]
+        return re.compile(r"(?<![\w./-])(" + "|".join(alts) + ")")
+
+    @classmethod
+    def load(cls, path=None):
+        rows = []
+        with open(path or RENAMES, encoding="utf-8") as fh:
+            header = fh.readline().rstrip("\n").split("\t")
+            if header != ["old", "new", "kind"]:
+                raise ValueError(f"unexpected header {header}")
+            for line in fh:
+                if line.strip():
+                    parts = line.rstrip("\n").split("\t")
+                    if len(parts) != 3:
+                        raise ValueError(f"not three columns: {line.rstrip()!r}")
+                    rows.append(tuple(parts))
+        return cls(rows)
+
+    def structure_problems(self):
+        """Start check 1, the part that needs no repository: the map is one-to-one."""
+        out = []
+        olds, news = [o for o, _, _ in self.rows], [n for _, n, _ in self.rows]
+        out += [f"old path listed twice: {o}" for o in sorted({o for o in olds if olds.count(o) > 1})]
+        out += [f"new path listed twice: {n}" for n in sorted({n for n in news if news.count(n) > 1})]
+        out += [f"path is both an old and a new path: {x}" for x in sorted(set(olds) & set(news))]
+        for o, n, kind in self.rows:
+            if kind not in self.KINDS:
+                out.append(f"unknown kind {kind!r}: {o}")
+            if not o or not n or o.startswith("/") or n.startswith("/"):
+                out.append(f"paths must be relative and non-empty: {o!r} -> {n!r}")
+            if (kind == "prefix") != (o.endswith("/") and n.endswith("/")) or \
+                    (kind != "prefix" and (o.endswith("/") or n.endswith("/"))):
+                out.append(f"only a prefix row ends in '/', and both of its paths do: {o} -> {n}")
+        return out
+
+    def repo_problems(self):
+        """Start checks 1 and 4 against git: every old file path was tracked at RENAME_BASE and
+        is not tracked now; every new one is tracked now; nothing tracked at the base has gone
+        without a row; a generated path is tracked on neither side; and a moved file that is
+        not a .py file has the blob it had at the base."""
+        def tree(rev):
+            r = git("ls-tree", "-r", rev)
+            if r.returncode != 0:
+                raise ValueError(f"git ls-tree {rev} failed: {r.stderr.strip()}")
+            return {ln.split("\t", 1)[1]: ln.split()[2] for ln in r.stdout.splitlines()}
+        base, now = tree(RENAME_BASE), tree("HEAD")
+        out = [f"tracked at the base, gone now, and not in the map: {p}"
+               for p in sorted(set(base) - set(now) - set(self.new_of))]
+        for o, n, kind in self.rows:
+            if kind == "file":
+                if o not in base:
+                    out.append(f"old path was not tracked at the base: {o}")
+                if o in now:
+                    out.append(f"old path is still tracked: {o}")
+                if n not in now:
+                    out.append(f"new path is not tracked: {n}")
+                elif o in base and not n.endswith(".py") and base[o] != now[n]:
+                    out.append(f"moved file changed content (not a pure move): {o} -> {n}")
+            elif kind == "generated":
+                out += [f"{kind} path is tracked: {x}" for x in (o, n) if x in base or x in now]
+        return out
+
+    def fresh_problems(self, named_texts):
+        """Start check 2: no new path occurs in a text that is in the old vocabulary."""
+        out = []
+        if self._news:
+            for name, text in named_texts:
+                hit = self._news.search(text)
+                if hit:
+                    out.append(f"new path {hit[1]} already occurs in {name}")
+        return out
+
+    def to_old(self, text):
+        """(text with every new path replaced by its old path, number of replacements)."""
+        return self._news.subn(lambda m: self.old_of[m[1]], text) if self._news else (text, 0)
+
+    def locate(self, old_rel):
+        """Where a path of the old vocabulary is now."""
+        return self._olds.sub(lambda m: self.new_of[m[1]], old_rel) if self._olds else old_rel
+
+    def old_name(self, new_rel):
+        return self.to_old(new_rel)[0]
+
+    def stale(self, text):
+        """The old paths of the map that occur in a text."""
+        return [m[1] for m in self._olds.finditer(text)] if self._olds else []
+
+
+RMAP = RenameMap([])                # replaced in main() by the tracked map, once it has passed
+
+
+def sha256_old_vocabulary(path):
+    """(sha256 of a file after its new paths are translated back, number of replacements)."""
+    with open(path, "rb") as fh:
+        data = fh.read()
+    try:
+        text, k = RMAP.to_old(data.decode("utf-8"))
+    except UnicodeDecodeError:
+        return hashlib.sha256(data).hexdigest(), 0
+    return hashlib.sha256(text.encode("utf-8")).hexdigest(), k
+
+
 # ------------------------------------------------------------------ small helpers ------- #
 
 class ParseError(Exception):
@@ -372,8 +518,10 @@ def load_table(path=TABLE):
             argv = decode_command(command)
             if source == "adapted":           # the one placeholder an adapted row may carry
                 argv = [a.replace("{ROOT}", ROOT) for a in argv]
+            rewrites = None if rewrites == "-" else rewrites
             rows.append({"id": rid, "claims": claims, "source": source, "command": command,
-                         "rewrites": None if rewrites == "-" else rewrites, "argv": argv})
+                         "rewrites": rewrites, "argv": argv,
+                         "pin": rewrites and RMAP.old_name(rewrites)})
     ids = [r["id"] for r in rows]
     if len(ids) != len(set(ids)):
         raise SystemExit("acceptance: duplicate id in the command table")
@@ -397,7 +545,7 @@ def verify_frozen(frozen, skip=()):
     """One line per frozen file that is missing or does not have its recorded hash."""
     problems = []
     for rel, digest in frozen.items():
-        path = os.path.join(ROOT, rel)
+        path = os.path.join(ROOT, RMAP.locate(rel))
         if rel in skip:
             continue
         if not os.path.exists(path):
@@ -956,7 +1104,7 @@ def run_one(argv, rid, scratch, env, cwd=ROOT):
 def database_counts():
     try:
         import duckdb
-        con = duckdb.connect(os.path.join(ROOT, "db", "wine.duckdb"), read_only=True)
+        con = duckdb.connect(os.path.join(ROOT, RMAP.locate("db/wine.duckdb")), read_only=True)
         try:
             q = "SELECT count(*) FROM information_schema.{} WHERE table_schema='main'"
             return {"tables": con.execute(q.format("tables")).fetchone()[0],
@@ -967,25 +1115,27 @@ def database_counts():
         return {"error": f"{type(e).__name__}: {e}"}
 
 
-def gold_planted_check(scratch, env):
-    """`gen_gold_questions --check` on a scratch copy: untouched it must pass, and with one
-    byte changed in either generated file it must fail."""
+def gold_planted_check(scratch, env, frozen):
+    """`gen_gold_questions --check` on a scratch copy of the tracked files (the run logs left
+    out): untouched it must pass, and with one byte changed in either generated file it must
+    fail."""
     copy = os.path.join(scratch, "gold_copy")
-    tracked = git("ls-files", "-z", "--", "eval", "docs").stdout.split("\0")
-    for rel in tracked:
-        if not rel or rel.startswith("eval/runs/"):
+    logs = {RMAP.locate(rel) for rel in frozen if rel.startswith("eval/runs/")}
+    gold_check = [RMAP.locate(a) for a in GOLD_CHECK]
+    for rel in git("ls-files", "-z").stdout.split("\0"):
+        if not rel or rel in logs:
             continue
         os.makedirs(os.path.dirname(os.path.join(copy, rel)), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, rel), os.path.join(copy, rel))
-    result = {"control_exit": run_one(GOLD_CHECK, "gold_copy_control", scratch, env, cwd=copy)["exit"],
+    result = {"control_exit": run_one(gold_check, "gold_copy_control", scratch, env, cwd=copy)["exit"],
               "planted": {}}
     for rel in GOLD_FILES:
-        path = os.path.join(copy, rel)
+        path = os.path.join(copy, RMAP.locate(rel))
         original = open(path, "rb").read()
         with open(path, "wb") as fh:
             fh.write(bytes([original[0] ^ 1]) + original[1:])
         rid = "gold_copy_planted_" + os.path.basename(rel)
-        result["planted"][rel] = run_one(GOLD_CHECK, rid, scratch, env, cwd=copy)["exit"]
+        result["planted"][rel] = run_one(gold_check, rid, scratch, env, cwd=copy)["exit"]
         with open(path, "wb") as fh:
             fh.write(original)
     return result
@@ -997,7 +1147,7 @@ def run_all(rows, scratch, frozen):
               "rows": {}, "rewrites": {}}
     print(f"scratch folder: {scratch}", flush=True)
     print(f"python3 on PATH: {record['python3']}", flush=True)
-    record["build"] = run_one(BUILD_COMMAND, "build", scratch, env)
+    record["build"] = run_one([RMAP.locate(a) for a in BUILD_COMMAND], "build", scratch, env)
     print(f"build at {REFERENCE_ANCHOR}: exit {record['build']['exit']}, "
           f"{record['build']['seconds']}s", flush=True)
     record["database"] = database_counts()
@@ -1010,17 +1160,18 @@ def run_all(rows, scratch, frozen):
                 os.remove(path)
             rw["deleted"] = not os.path.exists(path)
             record["rewrites"][rid] = rw
-        side = SIDE_OUTPUT.get(rid)
+        side = SIDE_OUTPUT.get(rid) and RMAP.locate(SIDE_OUTPUT[rid])
         if side and os.path.exists(os.path.join(ROOT, side)):
             os.remove(os.path.join(ROOT, side))
         record["rows"][rid] = run_one(row["argv"], rid, scratch, env)
-        if target:
-            rw["after"] = sha256(path) if os.path.exists(path) else None
+        if target:                           # hashed in the old vocabulary, as it is pinned
+            rw["after"], rw["translated"] = (sha256_old_vocabulary(path) if os.path.exists(path)
+                                             else (None, 0))
         if side and os.path.exists(os.path.join(ROOT, side)):
             shutil.copyfile(os.path.join(ROOT, side), os.path.join(scratch, rid + ".side"))
         r = record["rows"][rid]
         print(f"[{n:3}/{len(rows)}] {rid}: exit {r['exit']}, {r['seconds']}s", flush=True)
-    record["gold"] = gold_planted_check(scratch, env)
+    record["gold"] = gold_planted_check(scratch, env, frozen)
     record["porcelain_after"] = porcelain()
     record["frozen_after"] = verify_frozen(frozen)
     record["outputs"] = captured_files(scratch)
@@ -1037,10 +1188,24 @@ class Capture:
         self.frozen, self.replay_problems = frozen, list(replay_problems)
         self.root = record["root"]
         self.leaks = leak_patterns()
+        self.lines_translated = 0
+        self.commands_translated = set()
+
+    def cleaned(self, rid, stream="stdout"):
+        """A captured stream as text, the repository root removed; paths as the run printed them."""
+        with open(os.path.join(self.scratch, f"{rid}.{stream}"), "rb") as fh:
+            return self.clean(fh.read().decode("utf-8", errors="replace"))
 
     def text(self, rid, stream="stdout"):
-        with open(os.path.join(self.scratch, f"{rid}.{stream}"), "rb") as fh:
-            return fh.read().decode("utf-8", errors="replace")
+        """A captured stream as the comparisons read it: root removed, paths in the old vocabulary."""
+        return RMAP.to_old(self.cleaned(rid, stream))[0]
+
+    def command(self, row):
+        """A table row's command string in the old vocabulary."""
+        old, k = RMAP.to_old(row["command"])
+        if k:
+            self.commands_translated.add(row["id"])
+        return old
 
     def raw(self, rid, stream="stdout"):
         with open(os.path.join(self.scratch, f"{rid}.{stream}"), "rb") as fh:
@@ -1057,13 +1222,14 @@ class Capture:
 
     def numeric_lines(self, rid):
         keep, dropped = [], 0
-        for line in self.text(rid).splitlines():
-            line = self.clean(line.rstrip())
-            if not re.search(r"\d", line):
+        for line in self.cleaned(rid).splitlines():
+            line, k = RMAP.to_old(line.rstrip())      # before the digit test: a digit in a new
+            if not re.search(r"\d", line):            # path must not change which lines count
                 continue
             if self.leaky(line):
                 dropped += 1
                 continue
+            self.lines_translated += bool(k)
             keep.append(line)
         return keep, dropped
 
@@ -1116,7 +1282,7 @@ def compare_all(expected, rows, cap, ledger):
         ledger.compare_lines(rid, exp["stdout_numeric_lines"], lines)
         ledger.compare(base + ("dropped_lines",), exp["dropped_lines"], dropped)
         if exp.get("command") is not None and row["source"] == "manifest":
-            ledger.compare(base + ("command",), exp["command"], row["command"])
+            ledger.compare(base + ("command",), exp["command"], cap.command(row))
         if "stderr_tail" in exp or cap.exit(rid) != 0:
             tail = [cap.clean(x) for x in cap.text(rid, "stderr").strip().splitlines()[-3:]]
             ledger.compare(base + ("stderr_tail",), exp.get("stderr_tail", MISSING),
@@ -1144,9 +1310,9 @@ def compare_all(expected, rows, cap, ledger):
             elif section == "report_py":
                 def build():
                     if cap.exit(rid) == 0:
-                        return {"command": row["command"], "exit_code": 0,
+                        return {"command": cap.command(row), "exit_code": 0,
                                 "summary": json.loads(cap.text(rid))["summary"]}
-                    return {"command": row["command"], "exit_code": cap.exit(rid),
+                    return {"command": cap.command(row), "exit_code": cap.exit(rid),
                             "refusal": [cap.clean(x) for x in
                                         cap.text(rid, "stderr").strip().splitlines()[:3]]}
                 block(section, key, build)
@@ -1177,7 +1343,7 @@ def compare_all(expected, rows, cap, ledger):
             if key == GOLD_KEY:
                 (r,) = claimants
                 return {"script_exit_code": cap.exit(r["id"]), "reproduced": cap.exit(r["id"]) == 0}
-            (script,) = [r for r in claimants if r["rewrites"] == key]
+            (script,) = [r for r in claimants if r["pin"] == key]
             (numstat,) = [r for r in claimants if r["rewrites"] is None]
             ns = [ln.split("\t") for ln in cap.text(numstat["id"]).splitlines() if ln.strip()]
             return {"script_exit_code": cap.exit(script["id"]), "reproduced": not ns,
@@ -1306,14 +1472,6 @@ def derived_blocks(expected, cap, ledger, block, actual):
         ledger.fail(show(ho + ("quoted",)), f"could not be rebuilt: {type(e).__name__}: {e}")
         built = MISSING
     ledger.compare(ho + ("quoted",), want.get("quoted", MISSING), built)
-    try:
-        with open(os.path.join(ROOT, "post_freeze", "heldout.json"), encoding="utf-8") as fh:
-            ids = sorted(json.load(fh)["held_out_ids"])
-    except (OSError, ValueError, KeyError) as e:
-        ledger.fail(show(ho + ("definition_list_as_authored",)), f"heldout.json: {e}")
-        ids = MISSING
-    ledger.compare(ho + ("definition_list_as_authored",),
-                   want.get("definition_list_as_authored", MISSING), ids)
 
 
 def extra_assertions(expected, rows, by_id, cap, ledger, actual):
@@ -1335,6 +1493,17 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
                  rec.get("frozen_after") == [], "; ".join(rec.get("frozen_after") or ["not recorded"]))
     for problem in cap.replay_problems:
         ledger.check("replay integrity", False, problem)
+
+    # an old path of the rename map in what this run printed: a reference the renames missed
+    stale = []
+    for row in rows:
+        for stream in ("stdout", "stderr"):
+            hits = RMAP.stale(cap.cleaned(row["id"], stream))
+            if hits:
+                stale.append(f"{row['id']}.{stream} names {sorted(set(hits))[:3]}")
+    cap.stale = len(stale)
+    ledger.check("no captured output names the old path of a moved file", not stale,
+                 "; ".join(stale[:6]) or "none")
 
     # rows that prove no key of the fixture: their own output must say they passed
     for row in rows:
@@ -1376,7 +1545,7 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
     guarded("trap row counts", trap_counts)
 
     def join_count():
-        with open(os.path.join(ROOT, "docs", "schema.md"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, RMAP.locate("docs/schema.md")), encoding="utf-8") as fh:
             joins = sum(1 for ln in fh if re.match(r"^- \w+\.\w+ -> \w+\.\w+", ln))
         eq("schema: join lines in docs/schema.md", joins,
            expected["ci_checks"]["schema_matches_docs"]["joins"])
@@ -1425,7 +1594,8 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
                     eq(f"stage5_summary {key}: records in the log file", log_lines(row["argv"][2]),
                        expected["stage5_summary"][key]["records"])
         want = expected["producers"]["regrade_equivalence"]
-        logs = sorted(glob.glob(os.path.join(ROOT, "eval", "runs", "stage4", "*.jsonl")))
+        logs = sorted(glob.glob(os.path.join(ROOT, os.path.dirname(
+            RMAP.locate("eval/runs/stage4/C0_raw_v3.jsonl")), "*.jsonl")))
         eq("regrade: run files in eval/runs/stage4", len(logs), want["files"])
         eq("regrade: records over those files",
            sum(log_lines(os.path.relpath(p, ROOT)) for p in logs), want["records"])
@@ -1465,7 +1635,7 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
             continue
         rw = rec["rewrites"].get(row["id"], {})
         name = f"{row['id']} rewrote {row['rewrites']}"
-        pinned = cap.frozen.get(row["rewrites"])
+        pinned = cap.frozen.get(row["pin"])
         if pinned is None:
             ledger.check(name, False, "the file is not listed in freeze/tools/frozen.sha256")
         elif not rw.get("deleted"):
@@ -1491,7 +1661,7 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
 
 # ------------------------------------------------------------------ summary ------------- #
 
-def summarise(ledger, rows, record, replay):
+def summarise(ledger, rows, record, replay, cap):
     ran = {r["id"] for r in rows}
     stray = sorted(k for k in ledger.expected.get("commands", {}) if k not in ran and k not in EXCLUDED)
     ledger.check("every command of the fixture is a table row or is declared in EXCLUDED",
@@ -1518,6 +1688,10 @@ def summarise(ledger, rows, record, replay):
     print(f"numeric lines compared: {ledger.lines_expected} in expected.json against "
           f"{ledger.lines_actual} from this run, over "
           f"{sum(1 for r in rows if ('commands', r['id']) in r['claims'])} commands")
+    print(f"renames: {len(RMAP.rows)} rows in freeze/tools/renames.tsv; translated back to old "
+          f"paths: {cap.lines_translated} numeric lines, {len(cap.commands_translated)} command "
+          f"strings, {sum(1 for r in record['rewrites'].values() if r.get('translated'))} rewritten "
+          f"files; outputs naming a stale old path: {getattr(cap, 'stale', 'not checked')}")
     print()
     print("BY TOP-LEVEL GROUP of expected.json (keys), with the reason for each masked or "
           "unproven count:")
@@ -1608,7 +1782,26 @@ def main(argv):
     if args.replay and args.scratch:
         ap.error("--scratch has no meaning together with --replay")
 
+    global RMAP
     frozen = load_frozen()
+    try:
+        rmap = RenameMap.load()
+        problems = rmap.structure_problems() or rmap.repo_problems()
+    except (OSError, ValueError) as e:
+        problems = [f"{type(e).__name__}: {e}"]
+    if not problems and rmap.rows:              # nothing new may already be an old-vocabulary word
+        texts = []
+        for rel in frozen:
+            path = os.path.join(ROOT, rmap.locate(rel))
+            if os.path.exists(path):
+                with open(path, "rb") as fh:
+                    texts.append((rel, fh.read().decode("utf-8", errors="replace")))
+        problems = rmap.fresh_problems(texts)
+    if problems:
+        print("acceptance: refusing to start, freeze/tools/renames.tsv does not hold:\n  "
+              + "\n  ".join(problems[:20]), file=sys.stderr)
+        return 2
+    RMAP = rmap
     problems = verify_frozen(frozen, skip=("freeze/expected.json",) if args.expected else ())
     if problems:
         print("acceptance: refusing to start, frozen files do not have their recorded hashes:\n  "
@@ -1623,7 +1816,7 @@ def main(argv):
     expected = json.loads(raw.decode("utf-8"))
     rows = load_table()
     for row in rows:
-        if row["rewrites"] and row["rewrites"] not in frozen:
+        if row["rewrites"] and row["pin"] not in frozen:
             print(f"acceptance: refusing to start, {row['id']} rewrites {row['rewrites']}, which "
                   "is not listed in freeze/tools/frozen.sha256", file=sys.stderr)
             return 2
@@ -1650,8 +1843,9 @@ def main(argv):
         record = run_all(rows, scratch, frozen)
         problems = []
     ledger = Ledger(expected)
-    compare_all(expected, rows, Capture(scratch, record, frozen, problems), ledger)
-    return summarise(ledger, rows, record, bool(args.replay))
+    cap = Capture(scratch, record, frozen, problems)
+    compare_all(expected, rows, cap, ledger)
+    return summarise(ledger, rows, record, bool(args.replay), cap)
 
 
 if __name__ == "__main__":
