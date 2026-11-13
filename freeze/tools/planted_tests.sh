@@ -5,16 +5,17 @@
 #
 # CAPTURE is the scratch folder of a full acceptance run made at the current HEAD. Run from the
 # repository root with a clean tree. Each test doctors a copy of the capture (or a copy of the
-# fixture, or a scratch clone of the repository) and replays it; nothing is re-run, except the
-# direct tests F3, S1x and ARG1-4, which start the harness itself and expect it to refuse.
-# S1x runs `git clean -fdX`, so the built database is removed. Everything else happens in a
-# temporary folder that is deleted at the end.
+# fixture, or a scratch clone of the repository) and replays it; nothing is re-run. The direct
+# tests F3, S1x and ARG1-4 start the harness itself and expect it to refuse; F3 and S1x do so
+# inside a scratch clone. Nothing in the working repository is created, changed or cleaned:
+# everything happens in a temporary folder that is deleted at the end.
 #
 # One line per test:  id | want | exit | mismatches | verdict | description | first mismatch
 # "pass" means the replay found no mismatch (exit 3); "FAIL" means it found at least one
-# (exit 1); "refuse" or "exit N" means the command had to end with that status. The verdict is
-# `as-wanted` or `UNEXPECTED`. The script exits 0 only if no line says UNEXPECTED. Read the last
-# column too: it shows what each failure was caught by.
+# (exit 1); "exit N" means the command had to end with that status AND print a line matching
+# the message the test names. The verdict is `as-wanted` or `UNEXPECTED`. The script exits 0
+# only if no line says UNEXPECTED. Read the last column too: it shows what each failure was
+# caught by.
 if [ $# != 1 ] || [ ! -f "$1/record.json" ]; then echo "usage: bash freeze/tools/planted_tests.sh CAPTURE" >&2; exit 2; fi
 if [ -n "$(git status --porcelain)" ]; then echo "planted_tests: the tree is not clean" >&2; exit 2; fi
 BASE=$(cd "$1" && pwd); REPO=$(pwd); S=$(mktemp -d) || exit 2; H=freeze/tools/acceptance.py; E=$S/pl.expected.json; CL=$S/clone
@@ -27,12 +28,12 @@ import hashlib, json, os, subprocess, sys
 d = sys.argv[1]; r = json.load(open(f"{d}/record.json"))
 r["head"] = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 r["outputs"] = {n: hashlib.sha256(open(f"{d}/{n}", "rb").read()).hexdigest()
-                for n in sorted(os.listdir(d)) if n.endswith((".stdout", ".stderr", ".side"))}
+                for n in sorted(os.listdir(d)) if n.endswith((".stdout", ".stderr", ".side", ".written"))}
 r.setdefault("frozen_after", [])
 json.dump(r, open(f"{d}/record.json", "w"), indent=1)
 PY
 say() { echo "$1" | tee -a $LOG; }
-fresh() { rm -rf $S/pl; mkdir $S/pl; cp $BASE/*.stdout $BASE/*.stderr $BASE/*.side $BASE/record.json $S/pl/; cp freeze/expected.json $E; }
+fresh() { rm -rf $S/pl; mkdir $S/pl; cp $BASE/*.stdout $BASE/*.stderr $BASE/*.side $BASE/*.written $BASE/record.json $S/pl/; cp freeze/expected.json $E; }
 forge() { python3 $S/forge.py $S/pl; }
 py() { python3 - "$@"; }
 # t <id> <want: pass|FAIL> <description> [replay args]
@@ -44,10 +45,17 @@ t() { local id=$1 want=$2 desc=$3; shift 3
       { [ $want = pass ] && [ $rc = 3 ]; } && verdict=as-wanted
       { [ $want = FAIL ] && [ $rc = 1 ] && [ "${n:-0}" -ge 1 ]; } && verdict=as-wanted
       say "$id | $want | $rc | ${n:-?} | $verdict | $desc | $first"; }
-# x <id> <wanted exit> <description> <command...>: a command that must end with that status
-x() { local id=$1 want=$2 desc=$3; shift 3; "$@" > $S/pl.out 2>&1; local rc=$?
-      local verdict=UNEXPECTED; [ $rc = $want ] && verdict=as-wanted
-      say "$id | exit $want | $rc | - | $verdict | $desc | $( (grep -m1 -A1 DIFFERENT $S/pl.out || grep -m1 -A1 -E 'REVIEW|refusing|cannot start|does not hold|error:' $S/pl.out) | tr '\n' ' ' | cut -c1-170)"; }
+# x <id> <wanted exit> <message regex> <description> <command...>: a command that must end
+# with that status and print a line matching the regex
+x() { local id=$1 want=$2 msg=$3 desc=$4; shift 4; "$@" > $S/pl.out 2>&1; local rc=$?
+      local verdict=UNEXPECTED; [ $rc = $want ] && grep -qE -e "$msg" $S/pl.out && verdict=as-wanted
+      say "$id | exit $want | $rc | - | $verdict | $desc | $(grep -m1 -A1 -E -e "$msg" $S/pl.out | tr '\n' ' ' | sed "s|$S|SCRATCH|g;s|$BASE|CAPTURE|g" | cut -c1-170)"; }
+# where a path of the old vocabulary is now, by the tracked rename map
+loc() { python3 -c 'import sys; sys.path.insert(0, "freeze/tools"); import acceptance as A; print(A.RenameMap.load().locate(sys.argv[1]))' "$1"; }
+gitc() { git -C $CL -c user.name=planted -c user.email=planted@example.invalid "$@"; }
+clone() { rm -rf $CL; git clone -q "$REPO" $CL; }
+row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> $CL/freeze/tools/renames.tsv; }
+HC=$CL/freeze/tools/acceptance.py
 
 echo "## the original six"
 fresh; t P0 pass "control: the capture as it is"
@@ -80,7 +88,7 @@ echo "## the SET_ORDER set"
 fresh; py $S/pl <<'PY'
 import re,sys
 d=sys.argv[1]
-for f in ('s2_20_c4_measure','s4_02_c3_dryrun'):
+for f in ('s2_20_c4_measure','s4_02_c3_dryrun','s4_03_c3_redesign'):
     p=f'{d}/{f}.stdout'; L=open(p).read().split('\n')
     i=[k for k,l in enumerate(L) if re.search(r'^\s+B07 -> ',l)]; assert len(i)==2 and i[1]==i[0]+1,i
     L[i[0]],L[i[1]]=L[i[1]],L[i[0]]; open(p,'w').write('\n'.join(L))
@@ -90,11 +98,13 @@ for k,l in enumerate(L):
         L[k]=re.sub(r'\{([^{}]*)\}', lambda m:'{'+', '.join(reversed([x.strip() for x in m[1].split(',')]))+'}', l); n+=1
 assert n==2; open(p,'w').write('\n'.join(L))
 PY
-forge; t S0 pass "member order reversed in all three SET_ORDER ids of the capture"
+forge; t S0 pass "member order reversed in all four SET_ORDER ids of the capture"
 fresh; sed -i 's/B07 -> producer /B07 -> producex /' $S/pl/s2_20_c4_measure.stdout; forge
 t S1 FAIL "changed member in s2_20_c4_measure (producer -> producex)"
 fresh; sed -i 's/B07 -> portfolio /B07 -> portfolix /' $S/pl/s4_02_c3_dryrun.stdout; forge
 t S2 FAIL "changed member in s4_02_c3_dryrun (portfolio -> portfolix)"
+fresh; sed -i 's/B07 -> producer /B07 -> producex /' $S/pl/s4_03_c3_redesign.stdout; forge
+t S2b FAIL "changed member in s4_03_c3_redesign (producer -> producex)"
 fresh; sed -i "/T02 == exactly/s/'visit_activity'/'visit_activitx'/" $S/pl/s2_41_test_stage5.stdout; forge
 t S3 FAIL "changed member on the T02 line of s2_41_test_stage5"
 fresh; sed -i "/T01 has 2 tables/s/'territory_assignment_current'/'territory_assignment_history'/" $S/pl/s2_41_test_stage5.stdout; forge
@@ -124,15 +134,17 @@ import json,sys
 p=sys.argv[1]; d=json.load(open(p)); r=d['rewrites']['pf_02_token_ratio']; r['before']=r['after']='b'*64; json.dump(d,open(p,'w'))
 PY
 t F2 FAIL "a row rewrote its file with bytes other than the pinned ones"
-python3 - <<'PY'
-p='eval/runs/stage4/C1_raw.jsonl'; b=open(p,'rb').read(); open(p,'wb').write(bytes([b[0]^1])+b[1:])
+clone; python3 - $CL/$(loc eval/runs/stage4/C1_raw.jsonl) <<'PY'
+import sys
+p=sys.argv[1]; b=open(p,'rb').read(); open(p,'wb').write(bytes([b[0]^1])+b[1:])
 PY
-python3 $H --scratch $S/never > $S/pl.out 2>&1; rc=$?; python3 $H --replay $BASE > $S/pl2.out 2>&1; rc2=$?
-git checkout -- eval/runs/stage4/C1_raw.jsonl
-v=UNEXPECTED; [ $rc = 2 ] && [ $rc2 = 2 ] && [ ! -e $S/never ] && v=as-wanted
-say "F3 | refuse | $rc and $rc2 (replay) | - | $v | direct: one byte of a pinned run log changed in the working tree; restored, porcelain [$(git status --porcelain)] | $(head -1 $S/pl.out | cut -c1-110)"
-i=0; for a in "--replya $BASE" "--expected $E" "--scratch $S/x --replay $BASE" "--rep $BASE"; do i=$((i+1)); python3 $H $a > $S/pl.out 2>&1; rc=$?
-  v=UNEXPECTED; [ $rc = 2 ] && v=as-wanted; say "ARG$i | refuse | $rc | - | $v | direct: arguments [$(echo $a | sed "s|$S|SCRATCH|g;s|$BASE|CAPTURE|g")] | $(tail -1 $S/pl.out | sed "s|$S|SCRATCH|g;s|$BASE|CAPTURE|g" | cut -c1-110)"; done
+x F3 2 "refusing to start, frozen files do not have their recorded hashes" "in a clone: one byte of a pinned run log changed; a full run refuses" python3 $HC --scratch $S/never
+x F3r 2 "refusing to start, frozen files do not have their recorded hashes" "in the same clone: a replay refuses too" python3 $HC --replay $BASE
+[ -e $S/never ] && say "F3n | no scratch | - | - | UNEXPECTED | the refused run created its scratch folder |"
+x ARG1 2 "unrecognized arguments: --replya" "arguments: a misspelt option" python3 $H --replya $BASE
+x ARG2 2 "--expected is allowed only together with --replay" "arguments: --expected without --replay" python3 $H --expected $E
+x ARG3 2 "--scratch has no meaning together with --replay" "arguments: --scratch with --replay" python3 $H --scratch $S/x --replay $BASE
+x ARG4 2 "unrecognized arguments: --rep" "arguments: an abbreviated option" python3 $H --rep $BASE
 fresh; sed -i 's/27 also within/28 also within/' $S/pl/s2_04_trap_firing.stdout $S/pl/s2_05_trap_firing_verbose.stdout; forge; py $E <<'PY'
 import json,sys
 p=sys.argv[1]; d=json.load(open(p)); d['ci_checks']['trap_firing']['within_band']=28
@@ -196,9 +208,9 @@ fresh; sed -i 's/^SELF-TEST PASS$/SELF-TEST FAIL (1)/' $S/pl/s6_11_check_portabl
 t W2 FAIL "check_portable's self-test ends with FAIL"
 fresh; sed -i 's/after planted 1-byte change: \[.*\]/after planted 1-byte change: []/' $S/pl/s4_00_negctl_numstat_detects_change.stdout; forge
 t W3 FAIL "the adapted s4_00 row prints an empty numstat after the planted change"
-git clean -fdXq; mkdir -p db && : > db/build_meta.json; python3 $H --scratch $S/never > $S/pl.out 2>&1; rc=$?; rm -f db/build_meta.json
-v=UNEXPECTED; [ $rc = 2 ] && [ ! -e $S/never ] && v=as-wanted
-say "S1x | refuse | $rc | - | $v | direct: an ignored file exists at the start; removed, status --ignored [$(git status --porcelain --ignored)] | $(head -1 $S/pl.out | cut -c1-110)"
+clone; mkdir -p $(dirname $CL/$(loc db/build_meta.json)); : > $CL/$(loc db/build_meta.json)
+x S1x 2 "refusing to start, .git status --porcelain --ignored. is not empty" "in a clone: an ignored file exists at the start" python3 $HC --scratch $S/never
+[ -e $S/never ] && say "S1n | no scratch | - | - | UNEXPECTED | the refused run created its scratch folder |"
 fresh; py $E <<'PY'
 import json,sys
 p=sys.argv[1]; d=json.load(open(p)); d['ci_checks']['schema_matches_docs']['tables']=40.0; d['precondition']['s1_01_precondition']['sidecar_present']=1; json.dump(d,open(p,'w'),ensure_ascii=False)
@@ -226,46 +238,60 @@ PY
 t N7 pass "definition_list_as_authored differs in the fixture copy (the key is UNPROVEN, so this is not detected)" --expected $E
 
 echo "## the rename map, on a scratch clone with one fake rename"
-OLDP=eval/stage6/belief_evidence.json; NEWP=eval/stage6/belief_proof.json
-gitc() { git -C $CL -c user.name=planted -c user.email=planted@example.invalid "$@"; }
-clone() { rm -rf $CL; git clone -q "$REPO" $CL; }
-row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> $CL/freeze/tools/renames.tsv; }
-# the fake rename: the file moves, the map gets its row, the table names the new path
-fake() { clone; gitc mv $OLDP $NEWP; row $OLDP $NEWP file
-         python3 - $CL/freeze/tools/commands.tsv $OLDP $NEWP <<'PY'
+OLDP=eval/stage6/belief_evidence.json; CUR=$(loc $OLDP); NEWP=$(dirname $CUR)/belief_proof.json
+# the fake rename: the file moves once more, the map names the new path, and so does the table
+fake() { clone; gitc mv $CUR $NEWP
+         python3 - $CL/freeze/tools/renames.tsv $CL/freeze/tools/commands.tsv $OLDP $CUR $NEWP <<'PY'
 import sys
-p, old, new = sys.argv[1:]; out = []
-for line in open(p, encoding="utf-8"):
+m, t, old, cur, new = sys.argv[1:]
+rows = [l.rstrip("\n").split("\t") for l in open(m, encoding="utf-8")]
+rows = [r for r in rows if r[0] != old] + [[old, new, "file"]]
+open(m, "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in rows))
+out = []
+for line in open(t, encoding="utf-8"):
     c = line.rstrip("\n").split("\t", 4)
     if len(c) == 5 and c[0] != "id":
-        c[2] = c[2].replace(old, new); c[4] = c[4].replace(old, new)   # rewrites and command only
+        c[2] = c[2].replace(cur, new); c[4] = c[4].replace(cur, new)   # rewrites and command only
     out.append("\t".join(c) + "\n")
-open(p, "w", encoding="utf-8").write("".join(out))
+open(t, "w", encoding="utf-8").write("".join(out))
 PY
          gitc commit -qam "fake rename"; }
 # what a run after that rename would have printed
-printed() { sed -i "s|$OLDP|$NEWP|g" "$@"; }
-tc() { H=$CL/freeze/tools/acceptance.py; (cd $CL && python3 $S/forge.py $S/pl); t "$@"; H=freeze/tools/acceptance.py; }
+printed() { sed -i "s|$CUR|$NEWP|g" "$@"; }
+tc() { H=$HC; (cd $CL && python3 $S/forge.py $S/pl); t "$@"; H=freeze/tools/acceptance.py; }
 fake; fresh; printed $S/pl/s4_05_belief_audit.stdout $S/pl/s4_05_belief_audit_mtime.stdout
 tc X0 pass "one file renamed; the capture prints the new path on two lines and the table names it in two commands"
-say "     X0 summary: $(grep -m1 '^renames:' $S/pl.out | cut -c1-200)"
+say "     X0 summary: $(grep -m1 '^renames:' $S/pl.out | cut -c1-230)"
 fresh; printed $S/pl/s4_05_belief_audit.stdout $S/pl/s4_05_belief_audit_mtime.stdout
 sed -i -E "s| ([0-9]+)9 $NEWP| \18 $NEWP|" $S/pl/s4_05_belief_audit_mtime.stdout
 tc X1 FAIL "a digit changed on a translated line (the file size printed before the new path)"
-fresh; printed $S/pl/s4_05_belief_audit.stdout
-tc X2 FAIL "a stale old path: one output still names the path the file had before the rename"
+fresh; printed $S/pl/s4_05_belief_audit.stdout; sed -i "s|$CUR|$OLDP|g" $S/pl/s4_05_belief_audit_mtime.stdout
+tc X2 FAIL "a stale old path: one output names the path the file had at the base"
+fresh; printed $S/pl/s4_05_belief_audit.stdout $S/pl/s4_05_belief_audit_mtime.stdout
+printf '\n{"see": "%s"}\n' $OLDP >> $S/pl/s4_05_belief_audit.written
+tc X7 FAIL "a stale old path inside the file a row wrote (the copy the run kept)"
 fake; row $OLDP eval/stage6/belief_proof2.json file; gitc commit -qam "two new names"
-x X3 2 "the map gives one old path two new names" python3 $CL/freeze/tools/acceptance.py --replay $S/pl
+x X3 2 "old path listed twice" "the map gives one old path two new names" python3 $HC --replay $S/pl
 clone; gitc mv docs/build_map.md docs/build_plan.md; printf ' ' >> $CL/docs/build_plan.md; row docs/build_map.md docs/build_plan.md file; gitc commit -qam "move and edit"
-x X4 2 "a moved non-.py file also changed by one byte" python3 $CL/freeze/tools/acceptance.py --replay $S/pl
+x X4 2 "moved file changed content \(not a pure move\)" "a moved non-.py file also changed by one byte" python3 $HC --replay $S/pl
 clone; gitc mv docs/build_map.md docs/assumptions.md; row docs/build_map.md docs/assumptions.md file; gitc commit -qam "used name"
-x X5 2 "the new path is a name expected.json already uses for another file" python3 $CL/freeze/tools/acceptance.py --replay $S/pl
+x X5 2 "new path docs/assumptions.md already occurs in" "the new path is a name the old vocabulary already uses for another file" python3 $HC --replay $S/pl
 clone; gitc mv docs/build_map.md docs/build_plan.md; gitc commit -qam "no row"
-x X6 2 "a file moved without a row in the map" python3 $CL/freeze/tools/acceptance.py --replay $S/pl
+x X6 2 "tracked at the base, gone now, and not in the map" "a file moved without a row in the map" python3 $HC --replay $S/pl
+clone; row '51.1%' '51.2%' generated; gitc commit -qam "a number as a path"
+x G1 2 "does not look like a path" "a generated row that would turn 51.1% into 51.2%" python3 $HC --replay $S/pl
+clone; row eval/nowhere/never_printed.json runs/never_printed.json generated; gitc commit -qam "an invented generated path"
+x G2 2 "generated path does not occur in any file tracked at the base" "a generated row whose old path nothing ever named" python3 $HC --replay $S/pl
+clone; row eval/stage5/manifests/C0R.json retrieval/manifests/C0R.json generated; row eval/stage5/manifests/C0R.json/part retrieval/part.json generated; gitc commit -qam "nested"
+x G3 2 "path nested in or overlapping another" "two rows, one path nested in the other" python3 $HC --replay $S/pl
+clone; row eval/stage5/manifests/C0R.json retrieval/manifests/C0R.json generated; row docs/build_map.md plan/eval/stage5/manifests/C0R.json generated; gitc commit -qam "overlap"
+x G4 2 "path nested in or overlapping another" "two rows, one path the tail of the other" python3 $HC --replay $S/pl
+clone; row eval/runs/ runs/ prefix; gitc commit -qam "prefix"
+x G5 2 "unknown kind 'prefix'" "a folder-prefix row" python3 $HC --replay $S/pl
 rm -rf $CL
 
 echo "## the syntax-tree comparison"
-A=$S/ast; mkdir -p $A/eval/stage9 $A/core $A/lab; C=$REPO/freeze/tools/ast_compare.py
+A=$S/ast; mkdir -p $A/eval/stage9 $A/lab; C=$REPO/freeze/tools/ast_compare.py
 cat > $A/eval/stage9/old.py <<'PY'
 """eval/stage9/old.py — reads eval/gold_spec.py and docs/schema.md."""
 import os
@@ -277,6 +303,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import gold_spec  # noqa: E402
 
 SCHEMA = os.path.join(ROOT, "docs", "schema.md")
+LOGS = os.path.join("eval", "runs")
 LIMIT = 5
 
 
@@ -285,35 +312,50 @@ def count(rows):
     for r in rows:
         if r["n"] >= LIMIT:
             total += r["n"]
-    print("see docs/schema.md")
+    print("see docs/schema.md", end="\n")
+    print("rendered into a pinned file: docs/schema.md")
     return total + len(gold_spec.SPEC)
 PY
-printf 'old\tnew\tkind\neval/gold_spec.py\tcore/questions.py\tfile\ndocs/schema.md\twarehouse/schema.md\tfile\neval/stage9/old.py\tlab/new.py\tfile\n' > $A/paths.tsv
-printf '*\tgold_spec\tquestions\n' > $A/names.tsv
-# the pure rename: one folder up, the module and two paths renamed, nothing else
-sed -e 's|eval/stage9/old.py|lab/new.py|; s|eval/gold_spec.py|core/questions.py|; s|docs/schema.md|warehouse/schema.md|g' \
+printf 'old\tnew\tkind\neval/gold_spec.py\tcore/gold_questions.py\tfile\ndocs/schema.md\twarehouse/schema.md\tfile\neval/stage9/old.py\tlab/new.py\tfile\n' > $A/paths.tsv
+# the rename as the rules allow it: the import keeps its name through an alias, the path
+# expressions follow the move, one printed path is translated and one is kept as it was
+sed -e '1s|eval/stage9/old.py|lab/new.py|; 1s|eval/gold_spec.py|core/gold_questions.py|; 1s|docs/schema.md|warehouse/schema.md|' \
     -e 's|^ROOT = os.path.dirname(os.path.dirname(HERE))|ROOT = os.path.dirname(HERE)|' \
     -e 's|sys.path.insert(0, os.path.dirname(HERE))|sys.path.insert(0, os.path.join(ROOT, "core"))|' \
-    -e 's|"docs", "schema.md"|"warehouse", "schema.md"|; s|gold_spec|questions|g' $A/eval/stage9/old.py > $A/lab/new.py
-ac() { (cd $A && python3 $C eval/stage9/old.py "$1" --new-rel lab/new.py --names names.tsv --paths paths.tsv); }
-x T0 3 "a pure rename: equal; the moved file path is verified, the folder put on sys.path is printed for review" ac lab/new.py
-say "     T0 output: $(sed -n 2p $S/pl.out | cut -c1-170)"
-sed 's/^LIMIT = 5$/LIMIT = 6/' $A/lab/new.py > $A/lab/t1.py;   x T1 1 "a changed constant (LIMIT = 5 -> 6)" ac lab/t1.py
-sed 's/>= LIMIT/> LIMIT/' $A/lab/new.py > $A/lab/t2.py;        x T2 1 "a changed operator (>= -> >)" ac lab/t2.py
+    -e 's|^import gold_spec  # noqa: E402|import gold_questions as gold_spec  # noqa: E402|' \
+    -e 's|"docs", "schema.md"|"warehouse", "schema.md"|; s|os.path.join("eval", "runs")|os.path.join("runs", "generation")|' \
+    -e 's|print("see docs/schema.md"|print("see warehouse/schema.md"|' $A/eval/stage9/old.py > $A/lab/new.py
+ac() { (cd $A && python3 $C eval/stage9/old.py "$@" --new-rel lab/new.py --paths paths.tsv --review-file $A/review.txt); }
+x T0 3 "RESULT: equal, with the lines above to review" "the rename as allowed: equal, with lines to review" ac lab/new.py
+say "     T0 output: $(sed -n 2p $S/pl.out | cut -c1-200)"
+x T0a 3 "REVIEW  line 7: " "  ... the folder put on sys.path is printed for review" ac lab/new.py
+x T0b 3 "starts from a bare string" "  ... the path built from a bare string is printed for review, not resolved" ac lab/new.py
+x T0c 3 "KEPT    line 21: 'rendered into a pinned file: docs/schema.md'" "  ... the string left as it was is printed as KEPT" ac lab/new.py
+[ "$(grep -c -E 'REVIEW|KEPT' $A/review.txt)" -ge 3 ] || say "T0f | review file | - | - | UNEXPECTED | the review file did not get the lines |"
+sed 's/^LIMIT = 5$/LIMIT = 6/' $A/lab/new.py > $A/lab/t1.py;   x T1 1 "DIFFERENT" "a changed constant (LIMIT = 5 -> 6)" ac lab/t1.py
+sed 's/>= LIMIT/> LIMIT/' $A/lab/new.py > $A/lab/t2.py;        x T2 1 "DIFFERENT" "a changed operator (>= -> >)" ac lab/t2.py
 python3 - $A/lab/new.py $A/lab/t3.py <<'PY'
 import sys
 L = open(sys.argv[1]).read().split("\n"); i = next(k for k, l in enumerate(L) if l.startswith("    total = 0"))
-j = next(k for k, l in enumerate(L) if l.startswith("    print(")); L[i], L[j] = L[j], L[i]; open(sys.argv[2], "w").write("\n".join(L))
+j = next(k for k, l in enumerate(L) if l.startswith("    return ")); L[i], L[j] = L[j], L[i]; open(sys.argv[2], "w").write("\n".join(L))
 PY
-x T3 1 "two statements reordered" ac lab/t3.py
+x T3 1 "DIFFERENT" "two statements reordered" ac lab/t3.py
 sed 's|"warehouse", "schema.md"|"warehouse", "known_traps.md"|' $A/lab/new.py > $A/lab/t4.py
-x T4 3 "a path expression points at a file the map does not give: not verified, printed for review" ac lab/t4.py
-sed 's/total = 0/questions = 0/; s/total += /questions += /; s/return total + /return questions + /' $A/lab/new.py > $A/lab/t5.py
-x T5 1 "a local variable takes the name the module was renamed to (two names merged)" ac lab/t5.py
-sed 's|^LIMIT = 5$|LIMIT = 5\n|' $A/lab/new.py > $A/lab/t6.py;  x T6 1 "a line added" ac lab/t6.py
-sed 's|see warehouse/schema.md|see warehouse/schema.sql|' $A/lab/new.py > $A/lab/t7.py; x T7 1 "a printed string changed beyond the path map" ac lab/t7.py
+x T4 3 "REVIEW  line 10: .*known_traps.md" "a path expression points at a file the map does not give: printed for review" ac lab/t4.py
+sed 's|^import gold_questions as gold_spec  # noqa: E402|import gold_questions  # noqa: E402|; s|len(gold_spec.SPEC)|len(gold_questions.SPEC)|' $A/lab/new.py > $A/lab/t5.py
+x T5 1 "DIFFERENT" "a body rename: the module is used under its new name" ac lab/t5.py
+sed 's|^import gold_questions as gold_spec  # noqa: E402|import gold_questions  # noqa: E402|' $A/lab/new.py > $A/lab/t5b.py
+x T5b 1 "the import binds \['gold_questions'\], it bound \['gold_spec'\]" "an import that binds another name" ac lab/t5b.py
+sed 's|^LIMIT = 5$|LIMIT = 5\n|' $A/lab/new.py > $A/lab/t6.py;  x T6 1 "line count differs" "a line added" ac lab/t6.py
+sed 's|see warehouse/schema.md|see warehouse/schema.sql|' $A/lab/new.py > $A/lab/t7.py
+x T7 1 "a string changed, and is neither" "a printed string changed beyond the path map" ac lab/t7.py
+printf '[{"file": "lab/new.py", "old": "see docs/schema.md", "new": "see warehouse/schema.sql"}]' > $A/pairs.json
+x T7p 3 "PAIR    line 20: 'see docs/schema.md'  ->  'see warehouse/schema.sql'" "the same change, declared as a pair: accepted and printed" ac lab/t7.py --pairs pairs.json
+sed 's|, end="\\n")|, sep="\\n")|' $A/lab/new.py > $A/lab/t9.py; x T9 1 "DIFFERENT" "a renamed keyword argument (end= -> sep=)" ac lab/t9.py
+sed 's|^ROOT = os.path.dirname(HERE)|ROOT = os.path.dirname(os.path.dirname(HERE))|' $A/lab/new.py > $A/lab/t10.py
+x T10 1 "an unchanged path expression now points elsewhere" "a moved file whose unchanged ROOT expression now points above the repository" ac lab/t10.py
 cp $A/eval/stage9/old.py $A/lab/same.py
-x T8 0 "a file against itself, with the empty tracked map" python3 $C $A/eval/stage9/old.py $A/lab/same.py --old-rel a.py --new-rel a.py
+x T8 0 "RESULT: equal$" "a file against itself, with the tracked map" python3 $C $A/eval/stage9/old.py $A/lab/same.py --old-rel a.py --new-rel a.py
 
 bad=$(grep -c UNEXPECTED $LOG); total=$(grep -c ' | ' $LOG)
 rm -rf $S

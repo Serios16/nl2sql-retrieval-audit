@@ -46,11 +46,14 @@ RENAMES. freeze/tools/renames.tsv lists every path that has moved since the comm
 run produces is translated back, new path to old, before it is compared: captured stdout and
 stderr, the command strings of the table, the `rewrites` column, and the bytes of a rewritten
 file before it is hashed; and the harness finds a file it opens itself by translating the old
-path forward. Before anything runs the map must be one-to-one, agree with what git tracks at
-the base and now, leave every moved non-.py file with its blob unchanged, and introduce no new
-path that already occurs in expected.json or a pinned file. An old path of the map in a
-captured output is a mismatch. Under those conditions translation is one-to-one on every
-accepted output, so two different outputs cannot be made equal by it.
+path forward. Before anything runs the map must be one-to-one with no path nested in or
+overlapping another, agree with what git tracks at the base and now, leave every moved non-.py
+file with its blob unchanged, and introduce no new path that already occurs in expected.json or
+a pinned file. An old path of the map in a captured output, in a file a row wrote or in the
+build sidecar is a mismatch, unless STALE_ALLOWED declares that exact line of that command
+with its reason. Under those conditions translation is one-to-one on every accepted output,
+so two different outputs cannot be made equal by it. PINNED FILES, below, states how a pinned
+file is hashed.
 
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
 MASKED, UNPROVEN or MISMATCH. A leaf that no comparison reached and no declaration covers is
@@ -307,10 +310,21 @@ SET_ORDER = [
     (r"s4_02_c3_dryrun", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
      "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
      "remove when D119 is fixed"),
+    (r"s4_03_c3_redesign", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
+     "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
+     "remove when D119 is fixed"),
     (r"s2_41_test_stage5", "set_literal",
      r"^\s+(T02 == exactly its two real tables|T01 has 2 tables \(alias not counted\))\s",
      "the test prints str() of a set of table names; remove when D119 is fixed"),
 ]
+
+
+# STALE_ALLOWED: (command id, exact line, reason). A line of a command's output that names the
+# old path of a moved file because the command prints it from frozen data (a pinned Markdown,
+# JSON or log file, which the renames leave untouched). The line is the whole line as printed,
+# root removed and trailing whitespace stripped; no patterns. An entry that matches no line of
+# its command is a mismatch.
+STALE_ALLOWED = []
 
 
 # ------------------------------------------------------------------ renames ------------- #
@@ -320,14 +334,17 @@ class RenameMap:
 
     kind  file       a tracked file that moved
           generated  an untracked path that commands print or write (the database, a missing
-                     file named in an error)
-          prefix     a folder prefix ending in "/", for untracked output folders
+                     file named in an error). Both sides must look like paths, and the old
+                     one must occur verbatim in a file tracked at RENAME_BASE (the fixture
+                     is one of them)
 
-    A path is replaced only where it stands as a whole token: not preceded by a word character,
-    ".", "/" or "-", and (for file and generated rows) not followed by one that would continue
-    the name. Longer paths are tried first.
+    There is no row for a folder: a folder moves through the rows of its files. No path of
+    the map may be nested in another or overlap it. A path is replaced only where it stands
+    as a whole token: not preceded by a word character, ".", "/" or "-", and not followed by
+    one that would continue the name. Longer paths are tried first.
     """
-    KINDS = ("file", "generated", "prefix")
+    KINDS = ("file", "generated")
+    PATH_SHAPE = re.compile(r"[\w.-]+(/[\w.-]+)+")
 
     def __init__(self, rows):
         self.rows = rows
@@ -339,8 +356,7 @@ class RenameMap:
     def _pattern(table):
         if not table:
             return None
-        alts = [re.escape(k) + ("" if k.endswith("/") else r"(?![\w/-]|\.\w)")
-                for k in sorted(table, key=len, reverse=True)]
+        alts = [re.escape(k) + r"(?![\w/-]|\.\w)" for k in sorted(table, key=len, reverse=True)]
         return re.compile(r"(?<![\w./-])(" + "|".join(alts) + ")")
 
     @classmethod
@@ -368,18 +384,23 @@ class RenameMap:
         for o, n, kind in self.rows:
             if kind not in self.KINDS:
                 out.append(f"unknown kind {kind!r}: {o}")
-            if not o or not n or o.startswith("/") or n.startswith("/"):
-                out.append(f"paths must be relative and non-empty: {o!r} -> {n!r}")
-            if (kind == "prefix") != (o.endswith("/") and n.endswith("/")) or \
-                    (kind != "prefix" and (o.endswith("/") or n.endswith("/"))):
-                out.append(f"only a prefix row ends in '/', and both of its paths do: {o} -> {n}")
+            for x in (o, n):
+                if not self.PATH_SHAPE.fullmatch(x) or ".." in x.split("/"):
+                    out.append(f"does not look like a path (relative, with a folder, made of "
+                               f"letters, digits, '_', '.', '-' and '/'): {x!r} in {o!r} -> {n!r}")
+        paths = sorted(set(olds) | set(news))
+        for a in paths:                       # nested in, or overlapping, another path of the map
+            for b in paths:
+                if a != b and (b.startswith(a + "/") or b.endswith("/" + a) or b.startswith(a + ".")):
+                    out.append(f"path nested in or overlapping another: {a!r} and {b!r}")
         return out
 
-    def repo_problems(self):
+    def repo_problems(self, rewritten=()):
         """Start checks 1 and 4 against git: every old file path was tracked at RENAME_BASE and
         is not tracked now; every new one is tracked now; nothing tracked at the base has gone
-        without a row; a generated path is tracked on neither side; and a moved file that is
-        not a .py file has the blob it had at the base."""
+        without a row; a generated path is tracked on neither side and its old path occurs
+        verbatim in a file tracked at the base; and a moved file that is not a .py file has
+        the blob it had at the base, unless a row rewrites it (see PINNED FILES)."""
         def tree(rev):
             r = git("ls-tree", "-r", rev)
             if r.returncode != 0:
@@ -396,10 +417,13 @@ class RenameMap:
                     out.append(f"old path is still tracked: {o}")
                 if n not in now:
                     out.append(f"new path is not tracked: {n}")
-                elif o in base and not n.endswith(".py") and base[o] != now[n]:
+                elif o in base and not n.endswith(".py") and o not in rewritten \
+                        and base[o] != now[n]:
                     out.append(f"moved file changed content (not a pure move): {o} -> {n}")
             elif kind == "generated":
                 out += [f"{kind} path is tracked: {x}" for x in (o, n) if x in base or x in now]
+                if git("grep", "-q", "-F", "-e", o, RENAME_BASE, "--").returncode != 0:
+                    out.append(f"generated path does not occur in any file tracked at the base: {o}")
         return out
 
     def fresh_problems(self, named_texts):
@@ -430,16 +454,28 @@ class RenameMap:
 
 RMAP = RenameMap([])                # replaced in main() by the tracked map, once it has passed
 
+# PINNED FILES. freeze/tools/frozen.sha256 pins every file by its old path and by the bytes it
+# had in the frozen export. A pinned file is compared with its pin on RAW BYTES, with one
+# exception: a file that a table row rewrites (its `rewrites` column; REWRITTEN holds their
+# old paths) is hashed IN THE OLD VOCABULARY, that is after every new path in it has been
+# translated back, because its writer puts the paths it read into it and those paths move.
+# This one function is used for the check before the run, the check after it, and the check
+# of what each row wrote. For the same reason a rewritten file is exempt from the two start
+# checks that assume old bytes: its blob may differ from the base, and it may contain new paths.
+REWRITTEN = set()                   # filled in main() from the table
 
-def sha256_old_vocabulary(path):
-    """(sha256 of a file after its new paths are translated back, number of replacements)."""
+
+def pinned_digest(old_rel, path):
+    """(sha256 to compare with the pin of old_rel, number of paths translated back)."""
     with open(path, "rb") as fh:
         data = fh.read()
-    try:
-        text, k = RMAP.to_old(data.decode("utf-8"))
-    except UnicodeDecodeError:
-        return hashlib.sha256(data).hexdigest(), 0
-    return hashlib.sha256(text.encode("utf-8")).hexdigest(), k
+    if old_rel in REWRITTEN:
+        try:
+            text, k = RMAP.to_old(data.decode("utf-8"))
+            return hashlib.sha256(text.encode("utf-8")).hexdigest(), k
+        except UnicodeDecodeError:
+            pass
+    return hashlib.sha256(data).hexdigest(), 0
 
 
 # ------------------------------------------------------------------ small helpers ------- #
@@ -550,7 +586,7 @@ def verify_frozen(frozen, skip=()):
             continue
         if not os.path.exists(path):
             problems.append(f"{rel}: missing")
-        elif sha256(path) != digest:
+        elif pinned_digest(rel, path)[0] != digest:
             problems.append(f"{rel}: sha256 differs from freeze/tools/frozen.sha256")
     return problems
 
@@ -1086,7 +1122,7 @@ def head_sha():
 def captured_files(scratch):
     """Every captured output in the scratch folder: name -> sha256."""
     return {name: sha256(os.path.join(scratch, name)) for name in sorted(os.listdir(scratch))
-            if name.endswith((".stdout", ".stderr", ".side"))}
+            if name.endswith((".stdout", ".stderr", ".side", ".written"))}
 
 
 def run_one(argv, rid, scratch, env, cwd=ROOT):
@@ -1164,13 +1200,18 @@ def run_all(rows, scratch, frozen):
         if side and os.path.exists(os.path.join(ROOT, side)):
             os.remove(os.path.join(ROOT, side))
         record["rows"][rid] = run_one(row["argv"], rid, scratch, env)
-        if target:                           # hashed in the old vocabulary, as it is pinned
-            rw["after"], rw["translated"] = (sha256_old_vocabulary(path) if os.path.exists(path)
-                                             else (None, 0))
+        if target:
+            rw["after"], rw["translated"] = (pinned_digest(row["pin"], path)
+                                             if os.path.exists(path) else (None, 0))
+            if os.path.exists(path):         # kept so that the stale-path check can read it
+                shutil.copyfile(path, os.path.join(scratch, rid + ".written"))
         if side and os.path.exists(os.path.join(ROOT, side)):
             shutil.copyfile(os.path.join(ROOT, side), os.path.join(scratch, rid + ".side"))
         r = record["rows"][rid]
         print(f"[{n:3}/{len(rows)}] {rid}: exit {r['exit']}, {r['seconds']}s", flush=True)
+    sidecar = os.path.join(ROOT, RMAP.locate("db/build_meta.json"))
+    if os.path.exists(sidecar):
+        shutil.copyfile(sidecar, os.path.join(scratch, "build_sidecar.written"))
     record["gold"] = gold_planted_check(scratch, env, frozen)
     record["porcelain_after"] = porcelain()
     record["frozen_after"] = verify_frozen(frozen)
@@ -1495,15 +1536,33 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
         ledger.check("replay integrity", False, problem)
 
     # an old path of the rename map in what this run printed: a reference the renames missed
-    stale = []
+    # (in a command's output, in a file a row wrote, or in the build sidecar), unless
+    # STALE_ALLOWED declares that exact line of that command
+    stale, allowed_used = [], [0] * len(STALE_ALLOWED)
     for row in rows:
         for stream in ("stdout", "stderr"):
-            hits = RMAP.stale(cap.cleaned(row["id"], stream))
+            for line in cap.cleaned(row["id"], stream).splitlines():
+                hits = RMAP.stale(line)
+                if not hits:
+                    continue
+                known = [n for n, (rid, text, _) in enumerate(STALE_ALLOWED)
+                         if rid == row["id"] and text == line.rstrip()]
+                for n in known:
+                    allowed_used[n] += 1
+                if not known:
+                    stale.append(f"{row['id']}.{stream} names {sorted(set(hits))[:3]}")
+    for name in sorted(os.listdir(cap.scratch)):
+        if name.endswith(".written"):
+            with open(os.path.join(cap.scratch, name), "rb") as fh:
+                hits = RMAP.stale(cap.clean(fh.read().decode("utf-8", errors="replace")))
             if hits:
-                stale.append(f"{row['id']}.{stream} names {sorted(set(hits))[:3]}")
-    cap.stale = len(stale)
-    ledger.check("no captured output names the old path of a moved file", not stale,
-                 "; ".join(stale[:6]) or "none")
+                stale.append(f"{name} names {sorted(set(hits))[:3]}")
+    cap.stale, cap.stale_allowed = len(stale), allowed_used
+    ledger.check("no captured output, written file or sidecar names the old path of a moved file",
+                 not stale, "; ".join(stale[:6]) or "none")
+    for (rid, text, _), n in zip(STALE_ALLOWED, allowed_used):
+        if not n:
+            ledger.fail(f"STALE_ALLOWED entry {rid}  {text!r}", "declared but matches no line")
 
     # rows that prove no key of the fixture: their own output must say they passed
     for row in rows:
@@ -1691,7 +1750,8 @@ def summarise(ledger, rows, record, replay, cap):
     print(f"renames: {len(RMAP.rows)} rows in freeze/tools/renames.tsv; translated back to old "
           f"paths: {cap.lines_translated} numeric lines, {len(cap.commands_translated)} command "
           f"strings, {sum(1 for r in record['rewrites'].values() if r.get('translated'))} rewritten "
-          f"files; outputs naming a stale old path: {getattr(cap, 'stale', 'not checked')}")
+          f"files; outputs or written files naming a stale old path: "
+          f"{getattr(cap, 'stale', 'not checked')}")
     print()
     print("BY TOP-LEVEL GROUP of expected.json (keys), with the reason for each masked or "
           "unproven count:")
@@ -1727,6 +1787,9 @@ def summarise(ledger, rows, record, replay, cap):
     print("UNPROVEN_LINES, by entry (lines of expected.json counted as unproven):")
     for (idp, linep, why), n in zip(ledger.unproven_lines, ledger.unproven_lines_used):
         print(f"  {n:4}  {idp}  {linep}  —  {why}")
+    print("STALE_ALLOWED, by entry (lines of this run that name an old path from frozen data):")
+    for (rid, text, why), n in zip(STALE_ALLOWED, getattr(cap, "stale_allowed", [])):
+        print(f"  {n:4}  {rid}  {text!r}  —  {why}")
     print("EXCLUDED freeze commands (not in the table):")
     for rid, why in EXCLUDED.items():
         print(f"        {rid}  —  {why}")
@@ -1786,14 +1849,19 @@ def main(argv):
     frozen = load_frozen()
     try:
         rmap = RenameMap.load()
-        problems = rmap.structure_problems() or rmap.repo_problems()
+        problems = rmap.structure_problems()
+        if not problems:
+            RMAP = rmap                           # load_table() needs it for the pinned names
+            rows = load_table()
+            REWRITTEN.update(row["pin"] for row in rows if row["rewrites"])
+            problems = rmap.repo_problems(REWRITTEN)
     except (OSError, ValueError) as e:
         problems = [f"{type(e).__name__}: {e}"]
     if not problems and rmap.rows:              # nothing new may already be an old-vocabulary word
         texts = []
         for rel in frozen:
             path = os.path.join(ROOT, rmap.locate(rel))
-            if os.path.exists(path):
+            if rel not in REWRITTEN and os.path.exists(path):
                 with open(path, "rb") as fh:
                     texts.append((rel, fh.read().decode("utf-8", errors="replace")))
         problems = rmap.fresh_problems(texts)
@@ -1801,7 +1869,6 @@ def main(argv):
         print("acceptance: refusing to start, freeze/tools/renames.tsv does not hold:\n  "
               + "\n  ".join(problems[:20]), file=sys.stderr)
         return 2
-    RMAP = rmap
     problems = verify_frozen(frozen, skip=("freeze/expected.json",) if args.expected else ())
     if problems:
         print("acceptance: refusing to start, frozen files do not have their recorded hashes:\n  "
@@ -1814,7 +1881,6 @@ def main(argv):
               file=sys.stderr)
         return 2
     expected = json.loads(raw.decode("utf-8"))
-    rows = load_table()
     for row in rows:
         if row["rewrites"] and row["pin"] not in frozen:
             print(f"acceptance: refusing to start, {row['id']} rewrites {row['rewrites']}, which "
