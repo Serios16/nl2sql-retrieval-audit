@@ -36,8 +36,9 @@ The commands are the rows of freeze/tools/commands.tsv, in file order. A full ru
 
 Four declared lists say what is NOT compared exactly, each entry with its reason: MASKED
 (volatile fragments), SET_ORDER (lines whose member order varies between processes),
-UNPROVEN (keys nothing here checks) and UNPROVEN_LINES (lines a producer prints from a
-literal, so that a matching line is evidence of nothing). EXCLUDED names the freeze commands
+UNPROVEN (keys nothing here checks, or that a producer prints from a literal) and
+UNPROVEN_LINES (lines a producer prints from a literal, so that a matching line is evidence of
+nothing). EXCLUDED names the freeze commands
 that are not in the table.
 
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
@@ -145,10 +146,13 @@ _ABSENT_SCRIPTS = ["s2_22_self_consistency_v3", "s2_23_concentration", "s2_24_im
 _ABSENT_PRODUCERS = {"self_consistency_v3": "s2_22", "concentration": "s2_23",
                      "imitation_null": "s2_24", "cold_review_checks": "s2_30"}
 _S2_33 = "commands > s2_33_regrade_vs_prior_output > "
+_LITERAL = "printed from a literal in the producer's source, so an equal value is evidence of nothing: "
 _PRIOR = "describes the freeze machine's prior output file, which is not here"
 
 # UNPROVEN: (path pattern, reason). `*` matches one key; a pattern covers everything below it;
-# the first matching entry wins.
+# the first matching entry wins. A key that a parser reads from a literal in the producer's
+# source is listed here unless an extra assertion recounts it; where its line bears a digit the
+# line is still compared in layer d, so a change to the literal is still a mismatch.
 UNPROVEN = [
     ("format", "label of the fixture format; nothing computes it"),
     ("about", "prose description of the fixture"),
@@ -166,7 +170,13 @@ UNPROVEN = [
     ("not_measured > held_out_27 > producer",
      "the fixture records that no producer existed at the freeze; one was added after it"),
     ("not_measured > held_out_27 > why", "prose written by the extractor"),
-    ("not_measured > C0R_minus_C0", "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > C0R_minus_C0 > quoted > clustered_ci",
+     "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > C0R_minus_C0 > quoted > fixed_question_ci",
+     "quoted by the freeze because no producer exists; nothing recomputes it"),
+    ("not_measured > C0R_minus_C0 > source", "names the document the figures were quoted from"),
+    ("not_measured > C0R_minus_C0 > producer", "the fixture records that no producer exists"),
+    ("not_measured > C0R_minus_C0 > why", "prose written by the extractor"),
     ("not_measured > C4_vs_C0_paired_ci_on_38", "quoted by the freeze because no producer exists; nothing recomputes it"),
     ("not_measured > schema_tokens_31755", "quoted by the freeze because no producer exists; nothing recomputes it"),
     ("not_measured > reasoning_trace_split", "quoted by the freeze because no producer exists; nothing recomputes it"),
@@ -185,6 +195,39 @@ UNPROVEN = [
     ("commands > * > command_redacted", "describes a withheld command string"),
     ("commands > * > command_see", "describes a withheld command string"),
     ("commands > * > role", "label written by the extractor"),
+    ("dropped_lines_total",
+     "a sum over every freeze command; the part for the commands that cannot run here could "
+     "only be copied from the fixture itself. The per-command dropped_lines keys are recounted"),
+    ("ci_checks > test_harness > summary", _LITERAL + "the closing line of eval/test_harness.py"),
+    ("ci_checks > test_harness > checks > * > title",
+     _LITERAL + "a check heading in eval/test_harness.py"),
+    ("tests > s2_42_test_freeze_reproducible > checks > 4",
+     _LITERAL + "the SKIPPED line eval/stage5/test_freeze_reproducible.py prints without --rerank-family"),
+    ("tests > s2_42_test_freeze_reproducible > skipped_lines",
+     _LITERAL + "the SKIPPED line eval/stage5/test_freeze_reproducible.py prints without --rerank-family"),
+    ("tests > s2_40_test_stage4 > skipped_lines",
+     _LITERAL + "the SKIPPED line eval/stage4/test_stage4.py prints without --counterfactual"),
+    ("ci_checks > verify > assertions > * > op", _LITERAL + "the ASSERTIONS table of db/verify.py"),
+    ("ci_checks > verify > assertions > * > threshold",
+     _LITERAL + "the ASSERTIONS table of db/verify.py"),
+    ("ci_checks > verify > assertions > * > description",
+     _LITERAL + "the ASSERTIONS table of db/verify.py"),
+    ("ci_checks > trap_firing > traps > * > trap",
+     _LITERAL + "the PREDICTIONS table of db/trap_firing_check.py"),
+    ("ci_checks > trap_firing > traps > * > predicted",
+     _LITERAL + "the PREDICTIONS table of db/trap_firing_check.py"),
+    ("ci_checks > trap_firing > traps > * > expected_band",
+     _LITERAL + "the PREDICTIONS table of db/trap_firing_check.py"),
+    ("stage6_summary > * > falsifier > null",
+     _LITERAL + "the constant NULL_ANY_OF_ELEVEN of eval/stage6/summary.py"),
+    ("producers > prices > quoted", _LITERAL + "the constant QUOTED_ON of eval/prices.py"),
+    ("producers > c4_measure > ceiling", _LITERAL + "the constant CEILING of eval/stage5/c4_measure.py"),
+    ("producers > c4_measure > unreachable_pairs",
+     _LITERAL + "the text '3 pairs unreachable' in eval/stage5/c4_measure.py"),
+    ("counterfactual > second_anchor",
+     _LITERAL + "the constant COUNTERFACTUAL_ANCHOR of eval/stage4/orchestrator.py"),
+    ("counterfactual > excluded_non_portable",
+     _LITERAL + "the keys of KNOWN_NON_PORTABLE in eval/test_anchor_portability.py"),
 ] + [("commands > " + k, "absent command: " + EXCLUDED[k]) for k in _ABSENT_SCRIPTS] + [
     ("producers > " + k, "absent producer: its command " + v + " cannot run here")
     for k, v in _ABSENT_PRODUCERS.items()]
@@ -211,6 +254,15 @@ UNPROVEN_LINES = [
     (r"s2_0[45]_trap_firing.*", r"also within the predicted magnitude band \(\d+ carry none\)",
      "27 and 11 are literals in db/trap_firing_check.py; both are recounted from the rows by "
      "extra assertions"),
+    (r"s2_s5summary_.*", r"^    C0 baseline      \[22, 23, 24, 25, 25\]  mean 23\.80 = 48\.6%$",
+     "printed from a literal in eval/stage5/summary.py; its figures are checked against report.py "
+     "of the same run by an extra assertion"),
+    (r"s2_s6summary_.*", r"^  FALSIFIER — any of the ELEVEN at majority-pass \(null [\d.]+\)$",
+     "printed from a literal and the constant NULL_ANY_OF_ELEVEN in eval/stage6/summary.py"),
+    (r"s2_21_prices", r"^prices quoted \d{4}-\d\d-\d\d — ",
+     "printed from the constants QUOTED_ON and SOURCE in eval/prices.py"),
+    (r"s5_04_report_counterfactual_C0_raw_v3", r"^  COUNTERFACTUAL — second anchor \S+$",
+     "printed from the constant COUNTERFACTUAL_ANCHOR in eval/stage4/orchestrator.py"),
     (r"s2_03_test_harness|s2_4\d_test_.*", r"^\[\d+b?\] .*:$", _HEADING),
     (r"s2_20_c4_measure", r"^  THE 30 C1-MISSED PAIRS", _HEADING),
     (r"s2_20_c4_measure|s4_02_c3_dryrun|s4_03_c3_redesign|s4_04_c4_gonogo",
@@ -1049,7 +1101,6 @@ def compare_all(expected, rows, cap, ledger):
     # a + d: exit codes and numeric lines, per command
     ledger.check("database build exits 0", rec["build"]["exit"] == 0,
                  f"exit {rec['build']['exit']}")
-    dropped_here = 0
     for row in rows:
         rid = row["id"]
         exp = expected["commands"].get(rid)
@@ -1064,7 +1115,6 @@ def compare_all(expected, rows, cap, ledger):
         lines, dropped = cap.numeric_lines(rid)
         ledger.compare_lines(rid, exp["stdout_numeric_lines"], lines)
         ledger.compare(base + ("dropped_lines",), exp["dropped_lines"], dropped)
-        dropped_here += dropped
         if exp.get("command") is not None and row["source"] == "manifest":
             ledger.compare(base + ("command",), exp["command"], row["command"])
         if "stderr_tail" in exp or cap.exit(rid) != 0:
@@ -1075,13 +1125,6 @@ def compare_all(expected, rows, cap, ledger):
             if k not in ("exit_code", "stdout_numeric_lines", "dropped_lines", "stderr_tail") \
                     and base + (k,) not in ledger.state:
                 ledger.compare(base + (k,), exp[k], MISSING)
-
-    # dropped_lines_total: the lines dropped in this run, plus the fixture's own figure for
-    # each command that is not in the table (those cannot be recounted here).
-    ran = {r["id"] for r in rows}
-    elsewhere = sum(c["dropped_lines"] for k, c in expected["commands"].items() if k not in ran)
-    ledger.compare(("dropped_lines_total",), expected.get("dropped_lines_total", MISSING),
-                   dropped_here + elsewhere)
 
     # b + c: named blocks, driven by the table's `proves` column
     artifact_rows = {}
@@ -1158,7 +1201,7 @@ def compare_all(expected, rows, cap, ledger):
             if section == "headline":
                 block(section, key, {"C0_all_49": headline_c0, "C5b_minus_C4_on_38": headline_c5b}[key])
 
-    derived_blocks(expected, cap, ledger, block)
+    derived_blocks(expected, cap, ledger, block, actual)
     extra_assertions(expected, rows, by_id, cap, ledger, actual)
     return actual
 
@@ -1170,7 +1213,7 @@ def held_out_rows(t):
         t, re.M)}
 
 
-def derived_blocks(expected, cap, ledger, block):
+def derived_blocks(expected, cap, ledger, block, actual):
     """Keys of the fixture that no table row prints as such, rebuilt from what this run did
     produce."""
     # the freeze's cmp of report.py --json before and after the rebuilds (s5_07)
@@ -1224,6 +1267,20 @@ def derived_blocks(expected, cap, ledger, block):
     for i in (1, 2):
         ledger.compare(("commands", "s2_33_regrade_vs_prior_output", "stdout_numeric_lines", i),
                        s2_33[i] if i < len(s2_33) else MISSING, lines[i - 1])
+
+    # C0R - C0 in records, which the freeze could only quote: the difference between the passes
+    # report.py --json counted over C0R_raw and over C0_raw_v3 in this run (docs/estimator_target.md
+    # names those two logs for the row)
+    dr = ("not_measured", "C0R_minus_C0", "quoted", "delta_records")
+    try:
+        delta = (sum(actual[("report_py", "C0R_raw")]["summary"]["per_run_pass"])
+                 - sum(actual[("report_py", "C0_raw_v3")]["summary"]["per_run_pass"]))
+        built = f"{delta:+d}"
+    except (KeyError, TypeError) as e:
+        ledger.fail(show(dr), f"could not be rebuilt: {type(e).__name__}: {e}")
+        built = MISSING
+    ledger.compare(dr, expected.get("not_measured", {}).get("C0R_minus_C0", {}).get("quoted", {})
+                   .get("delta_records", MISSING), built)
 
     # the held-out figures the freeze could only quote, from post_freeze/grade_heldout.py
     def quoted():
