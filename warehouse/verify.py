@@ -101,6 +101,24 @@ def reference_fingerprint():
     return (a.group(1) if a else None), (f.group(1) if f else None), arch, dispatch
 
 
+def reference_seed():
+    """The seed the recorded fingerprints were built with, as warehouse/README.md states it
+    (`SEED = <n>`), or None if it states none."""
+    if not os.path.exists(README):
+        return None
+    m = re.search(r"SEED\s*=\s*(\d+)", open(README).read())
+    return int(m.group(1)) if m else None
+
+
+def built_seed():
+    """The seed this database was built with, from the build sidecar; None if the sidecar is
+    missing or records none."""
+    if not os.path.exists(BUILD_META):
+        return None
+    with open(BUILD_META) as f:
+        return json.load(f).get("seed")
+
+
 # (id, description, sql, op, threshold)
 ASSERTIONS = [
     # ---- Part B: the 40 traps -------------------------------------------- #
@@ -430,7 +448,14 @@ def run():
     ref_anchor, ref_fp, arch, dispatch = reference_fingerprint()
     fp_fail = False
     key = f"{arch}/{dispatch}"
-    if ref_fp is None:
+    seed, ref_seed = built_seed(), reference_seed()
+    if seed is not None and seed != ref_seed:
+        # every recorded fingerprint belongs to the reference seed; a database built with
+        # another seed has nothing to be compared with, which is not a failure
+        print(f"FINGERPRINT: computed {got} for seed {seed} on {key}; no reference "
+              f"fingerprint is recorded for that seed (the reference is for seed "
+              f"{ref_seed}) — comparison N/A at this seed")
+    elif ref_fp is None:
         fp_fail = True
         print(f"FINGERPRINT: FAIL — no value recorded for '{key}'")
         print(f"  this build produced {got}")

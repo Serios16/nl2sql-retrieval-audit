@@ -8,8 +8,8 @@ Re-running rebuilds the database from scratch. No manual steps.
 
 Determinism
 -----------
-One seed, set once, below (SEED). All randomness comes from a single numpy Generator
-derived from it. Two runs on the same calendar day produce byte-identical output.
+One seed: SEED below, unless --seed gives another. All randomness comes from a single numpy
+Generator derived from it. Two runs on the same calendar day produce byte-identical output.
 
 Dates are load-relative
 -----------------------
@@ -32,7 +32,8 @@ import pandas as pd
 import duckdb
 
 # --------------------------------------------------------------------------- #
-# One seed, set once, in one place.
+# One seed, set once, in one place. This is the default, and the seed every recorded
+# fingerprint was built with; --seed replaces it for one build.
 SEED = 20260723
 # --------------------------------------------------------------------------- #
 
@@ -207,12 +208,18 @@ def col_const(val, n):
 
 # ============================================================================ #
 def main():
-    global GEN_DATE, LOAD_TS
+    global GEN_DATE, LOAD_TS, SEED, rng
     import argparse
     ap = argparse.ArgumentParser(description="Build db/wine.duckdb from nothing.")
     ap.add_argument("--as-of", default=None, metavar="YYYY-MM-DD",
                     help="generation anchor date (default: today). Every date derives from this.")
+    ap.add_argument("--seed", type=int, default=SEED, metavar="N",
+                    help=f"seed of the one random generator (default: {SEED}, the seed the "
+                         "recorded fingerprints were built with)")
     args = ap.parse_args()
+    if args.seed != SEED:
+        SEED = args.seed
+        rng = np.random.default_rng(SEED)
     GEN_DATE = date.fromisoformat(args.as_of) if args.as_of else date.today()
     LOAD_TS = np.datetime64(datetime(GEN_DATE.year, GEN_DATE.month, GEN_DATE.day, 3, 0, 0))
 
