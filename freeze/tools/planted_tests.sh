@@ -305,10 +305,11 @@ open(p, "w").write("\n".join(new if l.rstrip() == old else l for l in L))
 PY
 }
 [ -n "$DCOLD" ] || say "DC | setup | - | - | UNEXPECTED | the capture has no COMMON SET n=34 line |"
+fresh; python3 $H --replay $S/pl > $S/pl.out 2>&1; DCB=$(sed -n 's/^  declared  *\([0-9][0-9]*\) .*/\1/p' $S/pl.out)
 dc "$DCOLD" "$DCNEW"; fresh; dcprinted "$DCNEW"
 tc DC0 pass "one declared change of text beside a number; the capture prints the new line"
-n=$(grep -c '^  declared     1    (changed by a declared fix)$' $S/pl.out); k=$(grep -c "^     1 / 1     $DCID  (planted)" $S/pl.out)
-v=UNEXPECTED; [ "$n" = 1 ] && [ "$k" = 1 ] && v=as-wanted; say "DC0c | counted declared | - | - | $v | the ledger counts 1 key as declared, and the entry 1 fixture line / 1 run line |"
+n=$(sed -n 's/^  declared  *\([0-9][0-9]*\) .*/\1/p' $S/pl.out); [ -n "$DCB" ] && [ "$n" = $((DCB + 1)) ] && n=1; k=$(grep -c "^     1 / 1     $DCID  (planted)" $S/pl.out)
+v=UNEXPECTED; [ "$n" = 1 ] && [ "$k" = 1 ] && v=as-wanted; say "DC0c | counted declared | - | - | $v | the ledger counts 1 more key as declared than the capture alone, and the entry 1 fixture line / 1 run line |"
 fresh; dcprinted "$DCNEW"; forge
 t DC1 FAIL "the same new line printed with no entry declaring it"
 dc "$DCOLD" "$DCNEW"; fresh
@@ -321,6 +322,16 @@ dc "$DCOLD" "$DCNEW" planted s2_99_no_such_row
 x DC5 2 "no table row has this id" "an entry for an id the table does not have" python3 $HC --replay $S/pl
 dc "$DCOLD" "$DCNEW"; printf 'x\ty\n' >> $CL/freeze/tools/declared_changes.tsv; gitc commit -qam "short row"
 x DC6 2 "not five columns" "a row of the list with two columns" python3 $HC --replay $S/pl
+# the one number a fix was commissioned to change (NUMBER_CHANGES): only under that fix, only that number
+N5ID=s2_s5summary_C1
+N5OLD=$(grep -m1 '(C0 total 8,811,550)' freeze/expected.json | sed 's/^ *"//; s/",\{0,1\}$//')
+N5NEW=$(printf '%s' "$N5OLD" | sed 's/8,811,550/8,814,756/')
+N5OTH=$(printf '%s' "$N5OLD" | sed 's/8,811,550/8,814,755/')
+[ -n "$N5OLD" ] || say "DC | setup | - | - | UNEXPECTED | expected.json has no (C0 total 8,811,550) line |"
+dc "$N5OLD" "$N5NEW" "fix 5" $N5ID
+x DC7 2 "changes a number, which a declared change may not do" "an entry of fix 5 that changes the C0 total to a number other than the one named" python3 $HC --replay $S/pl
+clone; sed -i '/^'$N5ID'\t/d' $CL/freeze/tools/declared_changes.tsv; printf '%s\t%s\t%s\t%s\t%s\n' $N5ID "$N5OLD" "$N5OTH" "fix 6" "planted test" >> $CL/freeze/tools/declared_changes.tsv; gitc commit -qam "planted: the fix 5 change under another fix"
+x DC8 2 "changes a number, which a declared change may not do" "the C0 total change itself, declared under another fix" python3 $HC --replay $S/pl
 rm -rf $CL
 
 echo "## the syntax-tree comparison"

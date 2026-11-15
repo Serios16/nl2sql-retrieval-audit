@@ -104,7 +104,7 @@ DECLARED = os.path.join(HERE, "declared_changes.tsv")
 # NUMBER_CHANGES: fix -> (old literal, new literal). The only numbers a declared change may
 # change: in an entry of that fix, the old literal may become the new one. Empty unless a fix
 # was commissioned to change a printed number.
-NUMBER_CHANGES = {}
+NUMBER_CHANGES = {"fix 5": ("8,811,550", "8,814,755")}
 RENAME_BASE = "14ff9dd452962bae9bc0d5fa1ec75fbdc2c061c2"     # the last commit before any rename
 EXPECTED = os.path.join(ROOT, "freeze", "expected.json")
 REFERENCE_ANCHOR = "2026-07-24"
@@ -279,9 +279,6 @@ UNPROVEN = [
 # either recounted by an extra assertion or listed under UNPROVEN.
 _HEADING = "a heading printed from a literal; any number in it is a label"
 UNPROVEN_LINES = [
-    (r"s2_s5summary_.*", r"\(C0 total 8,811,550\)",
-     "carries the literal (C0 total 8,811,550) from eval/stage5/summary.py, which no command "
-     "here recomputes; the median and total on the same line are compared as named values"),
     (r"s2_03_test_harness", r"38/38 wrong queries caught by result",
      "printed from a literal in eval/test_harness.py"),
     (r"s2_03_test_harness", r"8 spellings bound, 3 literal/comment cases untouched",

@@ -67,9 +67,11 @@ def main(log_path, config_id):
              f"   k={man['k']}  budget={man['budget']}")
     ctx = [r.get("context_gemini_est") for r in records if r.get("context_gemini_est")]
     pt = [r["prompt_tokens"] for r in records if r.get("prompt_tokens")]
+    # the same sum over the C0 v3 log, computed here and not quoted
+    c0_total = sum(r["prompt_tokens"] for r in v3 if r.get("prompt_tokens"))
     a.append(f"  context gemini-est: median {statistics.median(ctx):.0f}  max {max(ctx)}")
     a.append(f"  prompt_tokens actual: median {statistics.median(pt):.0f}  "
-             f"total {sum(pt):,}  (C0 total 8,811,550)")
+             f"total {sum(pt):,}  (C0 total {c0_total:,})")
     a.append("")
 
     per_run = [sum(graded[i].get(q) == "PASS" for q in ANSWERABLE) for i in runs]
