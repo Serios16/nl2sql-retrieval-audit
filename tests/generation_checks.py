@@ -1,5 +1,5 @@
 """
-eval/stage4/test_stage4.py — stage 4 validation, entirely against the stub.
+tests/generation_checks.py — stage 4 validation, entirely against the stub.
 
 Every check below states the input that would make it fail. A check with no such input is not
 a test, and four checks in this repo once passed by construction.
@@ -12,12 +12,11 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                            # noqa: E402
-from grading import grader as harness                                              # noqa: E402
+from core import gold_questions                                            # noqa: E402
+from grading import grader                                              # noqa: E402
 from grading.dates import anchored                                 # noqa: E402
 from generation import prompt as prompt_mod                     # noqa: E402
 from generation import rules as rules_mod                       # noqa: E402
@@ -48,7 +47,7 @@ def test_builder():
     frule_only = [ln.strip() for ln in frules.splitlines()
                   if len(ln.strip()) > 40 and ln.strip() not in schema_lines]
 
-    rendered = {q: prompt_mod.render(q, "C0") for q in gold_spec.SPEC}
+    rendered = {q: prompt_mod.render(q, "C0") for q in gold_questions.SPEC}
     check("all 55 prompts render", len(rendered) == 55, f"{len(rendered)} rendered")
 
     leaked = [(q, ln) for q, t in rendered.items() for ln in trap_only if ln in t]
@@ -59,8 +58,8 @@ def test_builder():
           f"{len(frule_only)} distinctive lines probed" if not leaked else str(leaked[:1]))
 
     # reference SQL text must not appear either
-    refs = {q: harness.load_reference_sql(q) for q in gold_spec.SPEC
-            if gold_spec.SPEC[q]["category"] != "DECLINE"}
+    refs = {q: grader.load_reference_sql(q) for q in gold_questions.SPEC
+            if gold_questions.SPEC[q]["category"] != "DECLINE"}
     hit = [q for q, sql in refs.items()
            if any(seg in rendered[q] for seg in [sql.strip()[:120]] if len(seg) > 60)]
     check("no prompt contains its own reference SQL", not hit, str(hit[:3]))
@@ -172,7 +171,7 @@ def test_orchestrator():
     # over the SET rather than the SEQUENCE — which would let a reordering pass unnoticed and
     # silently invalidate every per-question rate the stage-5 falsifier is stated over.
     check("order covers the gold set exactly once",
-          orch_mod._assert_question_order() == len(gold_spec.SPEC),
+          orch_mod._assert_question_order() == len(gold_questions.SPEC),
           f"{len(orch_mod.QUESTION_ORDER)} ids")
     _saved = orch_mod.QUESTION_ORDER[:]
     for label, bad in (("duplicate", _saved + [_saved[0]]), ("dropped", _saved[:-1])):
@@ -199,7 +198,7 @@ def test_orchestrator():
     o4 = orch_mod.Orchestrator(stub2, rundir=tmp, ceiling=5, sleep=lambda s: None)
     hit = False
     try:
-        o4.generate(question_ids=list(gold_spec.SPEC), runs=5,
+        o4.generate(question_ids=list(gold_questions.SPEC), runs=5,
                     out_path=os.path.join(tmp, "c.jsonl"), verbose=False)
     except orch_mod.CallCeilingExceeded:
         hit = True
@@ -228,7 +227,7 @@ def test_orchestrator():
     # What would make this fail: skipping unanswered questions, or retrying until parseable.
     recs = [{"question_id": q, "run_index": 1, "raw_response": "I cannot produce that.",
              "prompt_tokens": None, "completion_tokens": None, "latency_ms": 1.0}
-            for q in gold_spec.SPEC]
+            for q in gold_questions.SPEC]
     run = orch_mod.grade_run(recs, 1, "stub-nonsense", persist=False, partial=True)
     m = run["metrics"]
     check("denominator is 49 regardless of what was answered",
@@ -241,17 +240,17 @@ def test_orchestrator():
     check("orchestrator defines no extraction regex",
           not any(n.startswith("_FENCE") or n == "extract_sql" for n in dir(orch_mod)))
     hostile = "SELECT 1; DROP TABLE trade_party"
-    ok, why = harness.check_statement(hostile)
+    ok, why = grader.check_statement(hostile)
     check("harness gate rejects multi-statement", not ok, why or "")
-    ok2, _ = harness.check_statement("/*SELECT*/ DROP TABLE trade_party")
+    ok2, _ = grader.check_statement("/*SELECT*/ DROP TABLE trade_party")
     check("harness gate rejects comment-disguised DROP", not ok2)
 
     print("[11] end-to-end through the stub: reference SQL must PASS:")
     # What would make this fail: any break in the render -> client -> record -> grade path.
     qids = ["B01", "T05", "T27"]
-    scripted = {q: harness.load_reference_sql(q) for q in qids}
+    scripted = {q: grader.load_reference_sql(q) for q in qids}
     s = StubClient([(lambda p, _s=scripted: Completion(
-        text=_s[next(q for q in _s if _s and p.rstrip().endswith(gold_spec.PROSE[q]["q"]))],
+        text=_s[next(q for q in _s if _s and p.rstrip().endswith(gold_questions.PROSE[q]["q"]))],
         prompt_tokens=100, completion_tokens=20))])
     oo = orch_mod.Orchestrator(s, rundir=tmp)
     outp = os.path.join(tmp, "e2e.jsonl")
@@ -288,10 +287,10 @@ def test_counterfactual(run_rebuilds=False):
     # every required identifier name-dropped where it cannot affect the result. A weaker
     # decoy scores PASS_WRONG_SHAPE and would test the shape assertion instead of the
     # counterfactual, which is a different check passing by accident.
-    con = harness.duckdb.connect(os.path.join(ROOT, "warehouse", "wine.duckdb"), read_only=True)
-    val = con.execute(anchored(harness.load_reference_sql("T27"))).fetchone()[0]
+    con = grader.duckdb.connect(os.path.join(ROOT, "warehouse", "wine.duckdb"), read_only=True)
+    val = con.execute(anchored(grader.load_reference_sql("T27"))).fetchone()[0]
     con.close()
-    spec = gold_spec.SPEC["T27"]
+    spec = gold_questions.SPEC["T27"]
     lit = repr(str(val)) if isinstance(val, str) else str(val)
     need = list(dict.fromkeys(spec["rc"] + spec["dreq"]))
     src = ("(SELECT " + ", ".join(f"NULL AS {c}" for c in need) + ") x") if need else "(SELECT 1 AS k) x"
@@ -301,13 +300,13 @@ def test_counterfactual(run_rebuilds=False):
     constant = (f"SELECT {dist}{lit} AS answer FROM {src} "
                 f"WHERE {' AND '.join(conds) if conds else 'TRUE'}")
 
-    prim = harness.probe({"T27": constant})["T27"]["outcome"]
-    ref_prim = harness.probe({"T27": harness.load_reference_sql("T27")})["T27"]["outcome"]
+    prim = grader.probe({"T27": constant})["T27"]["outcome"]
+    ref_prim = grader.probe({"T27": grader.load_reference_sql("T27")})["T27"]["outcome"]
 
     orch_mod.rebuild(orch_mod.COUNTERFACTUAL_ANCHOR)
     try:
-        cf = harness.probe({"T27": constant})["T27"]["outcome"]
-        ref_cf = harness.probe({"T27": harness.load_reference_sql("T27")})["T27"]["outcome"]
+        cf = grader.probe({"T27": constant})["T27"]["outcome"]
+        ref_cf = grader.probe({"T27": grader.load_reference_sql("T27")})["T27"]["outcome"]
     finally:
         orch_mod.rebuild(orch_mod.PRIMARY_ANCHOR)
 
@@ -329,8 +328,8 @@ def test_false_refusal_metric():
     print("[14] false-refusal metric:")
     from reports import pass_rates as report_mod
 
-    answerable = next(q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE")
-    decline = next(q for q, s in gold_spec.SPEC.items() if s["category"] == "DECLINE")
+    answerable = next(q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE")
+    decline = next(q for q, s in gold_questions.SPEC.items() if s["category"] == "DECLINE")
 
     def rec(qid, text):
         # `raw_response` is the field to_candidate reads; a record keyed on anything else

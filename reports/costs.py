@@ -1,5 +1,5 @@
 """
-eval/prices.py — model prices, so every dollar figure in this repository is recomputable.
+reports/costs.py — model prices, so every dollar figure in this repository is recomputable.
 
 PROVIDER-QUOTED, not measured. These are list prices read from each provider's public pricing
 page on the date below; nothing here is derived from an invoice, and the cache discount Z.ai

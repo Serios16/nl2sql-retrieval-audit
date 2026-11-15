@@ -1,5 +1,5 @@
 """
-eval/stage4/client.py — provider-agnostic model client.
+generation/client.py — provider-agnostic model client.
 
 One protocol, one method. The orchestrator receives a client, never constructs one; it passes
 a rendered string and reads fields whose names are provider-neutral. Every provider-specific

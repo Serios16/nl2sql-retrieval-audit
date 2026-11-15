@@ -1,11 +1,11 @@
 """
-eval/audit/equivalence.py — rule E1, entity identifier substitution.
+grading/equivalence.py — rule E1, entity identifier substitution.
 
 E1 adjudicates one grading grain: a candidate that returns the SAME entities as the
 reference, named by a different attribute of those entities. The reference for T21 returns
 `FR000000000009`; fourteen candidates return `Rep 9`, over the reference's own table and the
 reference's own date window. Under strict grading those are FAIL_WRONG_RESULT, because
-`harness.normalize` compares cell values and the two strings differ.
+`grader.normalize` compares cell values and the two strings differ.
 
 WHAT E1 IS NOT. It does not touch the shape gate, which runs unchanged and before it. It does
 not forgive a different route to the right answer — the ten T21 records that reach the

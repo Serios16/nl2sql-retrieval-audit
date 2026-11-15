@@ -1,5 +1,5 @@
 """
-eval/stage5/c4_gonogo.py — the C4 go/no-go measurement. No API call, $0.
+configs/rerank_dryrun1_precheck.py — the C4 go/no-go measurement. No API call, $0.
 
 A cross-encoder reorders fusion's returns; it does not search. So whether C4 can help is a
 property of fusion's OUTPUT, measurable before any C4 code exists: for every reference table
@@ -15,10 +15,10 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from retrieval import freeze_manifest as freeze_mod                    # noqa: E402
 from retrieval import metrics as metrics_mod                  # noqa: E402
 from retrieval import retriever as retr_mod                   # noqa: E402
@@ -40,7 +40,7 @@ def main():
         missed = e["missed_reference_tables"] or []
         if not missed:
             continue
-        q = gold_spec.PROSE[qid]["q"]
+        q = gold_questions.PROSE[qid]["q"]
         b = [x for x in r.bm25_ranking(q) if not x.startswith("_")]
         d = [x for x in r.dense_ranking(q) if not x.startswith("_")]
         f = [x for x in r.rrf(r.bm25_ranking(q), r.dense_ranking(q))

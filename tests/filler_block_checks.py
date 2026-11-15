@@ -1,5 +1,5 @@
 """
-eval/stage6/test_neutral.py — checks for C5n's neutral block.
+tests/filler_block_checks.py — checks for C5n's neutral block.
 
 Every check names the input that would make it fail. Two traps specific to THIS test were
 named in the plan before it was written, because six self-comparing checks have been found in
@@ -15,9 +15,9 @@ this repository and three of them were written inside the sessions fixing the pr
 
   THE MANIFEST TRAP. If C5n's manifest were produced by copying C4's, "chunks are identical"
   would be trivially true. It is frozen from source and compared to a C4 snapshot taken before
-  any freeze ran, with freeze.FREEZE_CALLS asserted to be 0 at snapshot time.
+  any freeze ran, with freeze_manifest.FREEZE_CALLS asserted to be 0 at snapshot time.
 
-Run: python3 eval/stage6/test_neutral.py
+Run: python3 tests/filler_block_checks.py
 """
 import os
 import re
@@ -26,11 +26,10 @@ import sys
 import duckdb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                  # noqa: E402
+from core import gold_questions                                  # noqa: E402
 from generation import prompt as prompt_mod           # noqa: E402
 from retrieval import freeze_manifest as fz                   # noqa: E402
 from configs import examples_block as ex_mod            # noqa: E402
@@ -118,16 +117,16 @@ def main():
     eb = ex_mod.content_tokens(ex_mod.render_block(ex_mod.load()))
     def worst(tokens):
         return max((len(tokens & ex_mod.content_tokens(v["q"])), q)
-                   for q, v in gold_spec.PROSE.items())
+                   for q, v in gold_questions.PROSE.items())
     wn, qn = worst(tt)
     we, qe = worst(eb)
     check(4, f"neutral block is no more question-like than the exemplar block "
              f"(neutral {wn} on {qn}, exemplar {we} on {qe})", wn <= we)
 
     # [4b] The live control: the same measure must FLAG a planted gold question. Without
-    #      this, [4] could pass by measuring nothing. Unlike test_stage6.py's "paraphrased"
+    #      this, [4] could pass by measuring nothing. Unlike examples_independence.py's "paraphrased"
     #      check, this one is labelled for what it actually plants -- a verbatim question.
-    planted = ex_mod.content_tokens(blk + "\n" + gold_spec.PROSE["T02"]["q"])
+    planted = ex_mod.content_tokens(blk + "\n" + gold_questions.PROSE["T02"]["q"])
     wp, _ = worst(planted)
     check("4b", f"the same measure flags a planted verbatim gold question ({wp} > {we})",
           wp > we)

@@ -1,5 +1,5 @@
 """
-eval/stage5/test_stage5.py — probes for the retrieval build. Every check names the input
+tests/retrieval_checks.py — probes for the retrieval build. Every check names the input
 that would make it fail; a check with no failing input is not a test.
 
 Stub-only for the prompt probes; the dense probes build the real index (CPU, local model).
@@ -9,10 +9,10 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from retrieval import bm25 as bm25_mod                        # noqa: E402
 from retrieval import chunks as chunks_mod                    # noqa: E402
 from retrieval import metrics as metrics_mod                  # noqa: E402
@@ -79,8 +79,8 @@ def main():
     ours = bm25_mod.BM25(toks)
     ref = BM25Okapi(toks)
     worst = 0.0
-    for qid in gold_spec.PROSE:
-        q = bm25_mod.tokenize(gold_spec.PROSE[qid]["q"])
+    for qid in gold_questions.PROSE:
+        q = bm25_mod.tokenize(gold_questions.PROSE[qid]["q"])
         a = ours.scores(q)
         b = ref.get_scores(q)
         worst = max(worst, max(abs(x - y) for x, y in zip(a, b)))
@@ -119,10 +119,10 @@ def main():
     from generation import prompt as prompt_mod
     import json
     baseline_hashes = {}
-    for qid in gold_spec.SPEC:
+    for qid in gold_questions.SPEC:
         baseline_hashes[qid] = prompt_mod.prompt_hash(prompt_mod.render(qid, "C0"))
     # compare against the frozen v3 records
-    v3 = [json.loads(l) for l in open(os.path.join(EVAL, "runs", "generation", "C0_raw_v3.jsonl"))
+    v3 = [json.loads(l) for l in open(os.path.join(ROOT, "runs", "generation", "C0_raw_v3.jsonl"))
           if l.strip()]
     mismatch = sum(1 for rec in v3 if baseline_hashes[rec["question_id"]] != rec["prompt_hash"])
     check("0 of 275 v3 prompt hashes moved", mismatch == 0, f"{mismatch} mismatches")
@@ -141,7 +141,7 @@ def main():
     c1 = freeze_mod.load("C1")
     unions, bad_size, not_superset = {}, [], []
     for qid in metrics_mod.ANSWERABLE:
-        u = set(RR.union_candidates(gold_spec.PROSE[qid]["q"]))
+        u = set(RR.union_candidates(gold_questions.PROSE[qid]["q"]))
         unions[qid] = u
         if not 15 <= len(u) <= 30:
             bad_size.append((qid, len(u)))
@@ -217,7 +217,7 @@ def main():
     # a frozen manifest would not be reproducible.
     qid = "T31"
     subset = sorted(unions[qid])[:3]
-    q_text = gold_spec.PROSE[qid]["q"]
+    q_text = gold_questions.PROSE[qid]["q"]
     def identical(a, b, keys):
         """The comparison predicate, so the real pair and the perturbed pair go through the
         SAME code — exact equality, not approximate."""

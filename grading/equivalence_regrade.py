@@ -1,12 +1,12 @@
 """
-eval/audit/regrade.py — re-grade every committed record under rule E1.
+grading/equivalence_regrade.py — re-grade every committed record under rule E1.
 
 Produces TWO columns per record and never edits the first:
 
   strict        the published verdict, reproduced from the run file by the same harness
   adjudicated   the verdict after rule E1 admits an entity-identifier substitution
 
-Rule E1 lives in eval/audit/equivalence.py and was committed BEFORE this script ran, with the
+Rule E1 lives in grading/equivalence.py and was committed BEFORE this script ran, with the
 per-config distribution of the affected records deliberately uncomputed. See
 docs/equivalence_rules.md for the derivation, the reach prediction and both branches.
 
@@ -19,7 +19,7 @@ TWO ASSERTIONS, both of which void the run rather than produce a result:
               pre-registered; a question moving outside it means the trigger is wider than
               its derivation and the run is void.
 
-Run: python3 eval/audit/regrade.py
+Run: python3 grading/equivalence_regrade.py
 """
 import collections
 import glob
@@ -34,8 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                        # noqa: E402
-from grading import grader as harness                          # noqa: E402
+from core import gold_questions                        # noqa: E402
+from grading import grader                          # noqa: E402
 from generation import orchestrator as orch  # noqa: E402
 from grading import equivalence as eq      # noqa: E402
 
@@ -63,9 +63,9 @@ DATE_EXPR = re.compile(
 def reference_instants(con, qid):
     """The set of CURRENT_DATE-derived instants the REFERENCE query asks about."""
     out = set()
-    for m in DATE_EXPR.finditer(harness.load_reference_sql(qid)):
+    for m in DATE_EXPR.finditer(grader.load_reference_sql(qid)):
         try:
-            out.add(str(harness.run_sql(con, f"SELECT {m.group(0)}")[0][0][0]))
+            out.add(str(grader.run_sql(con, f"SELECT {m.group(0)}")[0][0][0]))
         except Exception:
             pass
     return out
@@ -75,7 +75,7 @@ def candidate_instants(con, sql):
     out = set()
     for m in DATE_EXPR.finditer(sql):
         try:
-            out.add(str(harness.run_sql(con, f"SELECT {m.group(0)}")[0][0][0]))
+            out.add(str(grader.run_sql(con, f"SELECT {m.group(0)}")[0][0][0]))
         except Exception:
             pass
     return out
@@ -98,31 +98,31 @@ def adjudicate(con, qid, record, strict, ref_cache):
     """
     if strict != "FAIL_WRONG_RESULT":
         return strict
-    if not eq.triggers(gold_spec.PROSE[qid]["q"]):
+    if not eq.triggers(gold_questions.PROSE[qid]["q"]):
         return strict
     cand = orch.to_candidate(record)
-    # to_candidate hands the RAW response text over in "sql" on purpose — harness.extract_sql
+    # to_candidate hands the RAW response text over in "sql" on purpose — grader.extract_sql
     # owns extraction, so duplicating it there would create a second rule that could drift.
     # Executing that field directly is therefore wrong: a response whose SQL is still inside a
     # ```sql fence fails to run and is silently not adjudicated. The fenced path skipped
     # SEVEN movers, not one: fixing it took the count from 24 to 31 and C5-b from 4/5 to 5/5.
     # It was also first misreported as a defect in to_candidate, which is correct as written.
-    sql = harness.extract_sql(cand["sql"] or "")
+    sql = grader.extract_sql(cand["sql"] or "")
     if not sql:
         return strict
-    rows, err, _ = harness.run_sql(con, sql)
+    rows, err, _ = grader.run_sql(con, sql)
     if err is not None:
         return strict
-    if not eq.equivalent(con, gold_spec.PROSE[qid]["q"],
-                         ref_cache[qid], harness.normalize(rows)):
+    if not eq.equivalent(con, gold_questions.PROSE[qid]["q"],
+                         ref_cache[qid], grader.normalize(rows)):
         return strict
-    shape_ok, _ = harness.check_shape(sql, gold_spec.SPEC[qid])
+    shape_ok, _ = grader.check_shape(sql, gold_questions.SPEC[qid])
     return "PASS" if shape_ok else "PASS_WRONG_SHAPE"
 
 
 def main():
     con = duckdb.connect(DB, read_only=True)
-    ref_cache = harness.build_reference_cache(con, 2)
+    ref_cache = grader.build_reference_cache(con, 2)
     logs = load()
     total = sum(len(v) for v in logs.values())
     print(f"re-grading {total} records across {len(logs)} committed run files\n")
@@ -142,7 +142,7 @@ def main():
                 adj = adjudicate(con, qid, rec, strict, ref_cache)
                 per_config[name][(strict in PASSING, adj in PASSING)] += 1
                 if adj != strict:
-                    cand_sql = harness.extract_sql(orch.to_candidate(rec)["sql"] or "") or ""
+                    cand_sql = grader.extract_sql(orch.to_candidate(rec)["sql"] or "") or ""
                     ci = candidate_instants(con, cand_sql)
                     ri_ = reference_instants(con, qid)
                     route_ok = bool(ci) and ci == ri_

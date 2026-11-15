@@ -1,5 +1,5 @@
 """
-eval/stage5/rerank.py — C4's cross-encoder rerank over a union candidate set.
+configs/rerank_cross_encoder.py — C4's cross-encoder rerank over a union candidate set.
 
 Candidate set: BM25 top-15 UNION dense top-15, table chunks only. No fusion weight is changed
 (D21 stays parked and independent); fusion's rank is retained only as a tie-break. `_preamble`
@@ -23,8 +23,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
 CROSS_ENCODER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 TOP_K_EACH = 15         # per ranker, before the union

@@ -1,5 +1,5 @@
 """
-eval/stage5/c4_measure.py — C4's $0 report. No API call.
+configs/rerank_dryrun2_measure.py — C4's $0 report. No API call.
 
 Reports against the criterion pre-registered in docs/build_map.md BEFORE this ran:
     run generation iff completeness >= 38/49.
@@ -14,10 +14,10 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from retrieval import freeze_manifest as freeze_mod                    # noqa: E402
 from retrieval import metrics as metrics_mod                  # noqa: E402
 from retrieval import retriever as retr_mod                   # noqa: E402

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-eval/gen_gold_questions.py — render docs/gold_questions.md from eval/gold_spec.py.
+core/render_gold_questions.py — render core/gold_questions.md from core/gold_questions.py.
 
-gold_spec.py is the single source of truth: SPEC holds the enforced contract (tables,
+gold_questions.py is the single source of truth: SPEC holds the enforced contract (tables,
 columns, DISTINCT, date requirements, decline reasons) and PROSE holds the human text
 (question, difficulty, shape/refusal narrative). This script renders the markdown so the
-two can never drift — eval/test_harness.py fails if the committed file differs from what
+two can never drift — tests/grader_checks.py fails if the committed file differs from what
 this produces.
 
-    python eval/gen_gold_questions.py            # write docs/gold_questions.md
-    python eval/gen_gold_questions.py --check     # exit 1 if the file is stale
+    python core/render_gold_questions.py            # write core/gold_questions.md
+    python core/render_gold_questions.py --check     # exit 1 if the file is stale
 """
 import os
 import sys
@@ -18,7 +18,7 @@ import argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
-from core import gold_questions as gold_spec  # noqa: E402
+from core import gold_questions  # noqa: E402
 
 DOC = os.path.join(ROOT, "core", "gold_questions.md")
 BLIND = os.path.join(HERE, "gold_questions_blind.md")
@@ -37,7 +37,7 @@ def render_reason(groups):
 
 
 def render():
-    S, P = gold_spec.SPEC, gold_spec.PROSE
+    S, P = gold_questions.SPEC, gold_questions.PROSE
     by_cat = {c: [q for q in S if S[q]["category"] == c] for c in CATS}
     counts = {c: len(by_cat[c]) for c in CATS}
     total = sum(counts.values())
@@ -152,7 +152,7 @@ def render():
     w("## Notes for STEP 2")
     w()
     w("- Some questions name a specific entity to make the reference query concrete "
-      f"({', '.join(gold_spec.ENTITIES.get(k, '') for k in ['alloc_release','forecast_sku','t21_territory'])}, "
+      f"({', '.join(gold_questions.ENTITIES.get(k, '') for k in ['alloc_release','forecast_sku','t21_territory'])}, "
       "label `Chateau Reserve 3`, `Producer 12`). These are pinned to real ids/values in the built")
     w("  database and each reference query is confirmed non-empty/non-null.")
     w("- Reference SQL and the harness are STEP 2. Reference queries are ground truth and must never")
@@ -165,7 +165,7 @@ def render_blind():
     """The blind-session input: question id and question text ONLY, for the answerable
     questions. No category, no trap reference, no required/forbidden tables or columns,
     no difficulty — nothing that would leak the shape assertion to whoever answers."""
-    S, P = gold_spec.SPEC, gold_spec.PROSE
+    S, P = gold_questions.SPEC, gold_questions.PROSE
     ids = [q for q in S if S[q]["category"] != "DECLINE"]
     o = ["# Blind input",
          "",
@@ -199,5 +199,5 @@ if __name__ == "__main__":
         blind = render_blind()
         with open(BLIND, "w") as f:
             f.write(blind)
-        print(f"wrote {os.path.relpath(DOC, ROOT)} ({len(gold_spec.SPEC)} questions) and "
+        print(f"wrote {os.path.relpath(DOC, ROOT)} ({len(gold_questions.SPEC)} questions) and "
               f"{os.path.relpath(BLIND, ROOT)} ({blind.count(chr(10) + 'T') + blind.count(chr(10) + 'R') + blind.count(chr(10) + 'B')} answerable)")

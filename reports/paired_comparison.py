@@ -1,7 +1,7 @@
 """
-eval/stage6/summary.py — stage 6's reporter. Separate from stage 5's by design.
+reports/paired_comparison.py — stage 6's reporter. Separate from stage 5's by design.
 
-eval/stage5/summary.py carries THE_13 / BORDERLINE_5 / THE_18 and is the script every stage-5
+reports/by_reference_completeness.py carries THE_13 / BORDERLINE_5 / THE_18 and is the script every stage-5
 number was produced by. Editing its population would silently restate C1, C2, C4 and C4R
 against a set they were never scored on, so stage 6 gets its own with THE_ELEVEN and an
 explicit SHAPE_ARTIFACTS line.
@@ -16,12 +16,12 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from generation import orchestrator as orch                    # noqa: E402
-from retrieval import freeze_manifest as freeze, metrics as mm                   # noqa: E402
+from retrieval import freeze_manifest, metrics as mm                   # noqa: E402
 
 THE_ELEVEN = "R03 T02 T08 T12 T20 T21 T26 T31 T33 T38 T40".split()
 SHAPE_ARTIFACTS = ["T18", "T37"]
@@ -30,7 +30,7 @@ NULL_ANY_OF_ELEVEN = 0.176
 
 
 def counts(cfg):
-    recs = orch.load_records(os.path.join(EVAL, "runs", "generation", f"{cfg}_raw.jsonl"))
+    recs = orch.load_records(os.path.join(ROOT, "runs", "generation", f"{cfg}_raw.jsonl"))
     out, graded = {}, {}
     for i in sorted({r["run_index"] for r in recs}):
         for x in orch.grade_run(recs, i, "A", persist=False, partial=False)["results"]:
@@ -158,14 +158,14 @@ def fixed_question_ci(cfg, base, expect_n):
     quote it:
 
       * A BUILT DATABASE. counts() calls orchestrator.grade_run, which regrades every record
-        against `db/wine.duckdb`. That file is GITIGNORED (.gitignore:2). Cloning the repository
+        against `warehouse/wine.duckdb`. That file is GITIGNORED (.gitignore:2). Cloning the repository
         and running this does not reproduce the interval; it fails to open the database.
-      * `db/build_meta.json`, ALSO GITIGNORED (.gitignore:12), which supplies the build anchor.
-        `eval/anchor.py`'s build_anchor() falls back to `datetime.date.today()` when that sidecar
+      * `warehouse/build_meta.json`, ALSO GITIGNORED (.gitignore:12), which supplies the build anchor.
+        `grading/dates.py`'s build_anchor() falls back to `datetime.date.today()` when that sidecar
         is missing -- the WALL CLOCK -- against CLAUDE.md's "Nothing reads the wall clock. Every
         date derives from the build anchor."
       * MEASURED 2026-09-02, and this is why the fallback matters here: with the correct database
-        present but `db/build_meta.json` absent, this function returns a DIFFERENT interval and
+        present but `warehouse/build_meta.json` absent, this function returns a DIFFERENT interval and
         raises nothing -- [-28.5015, -9.4985], total -19, var_sum 23.5000, against the at-anchor
         [-27.3998, -8.6002], total -18, var_sum 23.0000. One question moves (T03, 4/5 -> 2/5
         under C5b). Nothing in this path detects it, and the wrong number is wall-clock dependent,
@@ -186,7 +186,7 @@ def fixed_question_ci(cfg, base, expect_n):
     """
     c, cgraded, _ = counts(cfg)
     b, bgraded, _ = counts(base)
-    man, bman = freeze.load(cfg), freeze.load(base)
+    man, bman = freeze_manifest.load(cfg), freeze_manifest.load(base)
     comp = [q for q in mm.ANSWERABLE if man["entries"][q]["reference_complete"]]
     bcomp = [q for q in mm.ANSWERABLE if bman["entries"][q]["reference_complete"]]
     if len(comp) != expect_n:
@@ -208,7 +208,7 @@ def fixed_question_ci(cfg, base, expect_n):
 def main(cfg, base="C4"):
     c, graded, recs = counts(cfg)
     b, bgraded, _ = counts(base)
-    man, bman = freeze.load(cfg), freeze.load(base)
+    man, bman = freeze_manifest.load(cfg), freeze_manifest.load(base)
     a = []
     p = a.append
     p("=" * 78)

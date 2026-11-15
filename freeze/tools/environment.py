@@ -3,7 +3,7 @@ freeze/tools/environment.py — print the environment the freeze was measured in
 
 Python version; the installed version of every package the two requirements files pin plus
 the unpinned ones the retrieval stack loads (torch, transformers, scipy); architecture and
-numpy dispatch via db/verify.py's own functions; and the Hugging Face revision each retrieval
+numpy dispatch via warehouse/verify.py's own functions; and the Hugging Face revision each retrieval
 model resolved to from the local cache. Prints identifiers and versions only, never a path.
 """
 import importlib.metadata as md

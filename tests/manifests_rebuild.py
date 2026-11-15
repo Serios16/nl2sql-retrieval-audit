@@ -1,8 +1,8 @@
 """
-eval/stage5/test_freeze_reproducible.py — every config has a builder, and one of them is
+tests/manifests_rebuild.py — every config has a builder, and one of them is
 rebuilt from source and compared to the committed manifest.
 
-Why this exists. Until 2026-08-23 `freeze.CONFIG_K` held three entries and
+Why this exists. Until 2026-08-23 `freeze_manifest.CONFIG_K` held three entries and
 `freeze("C4R"|"C5a"|"C5b"|"C6")` raised `KeyError`: four of the seven committed manifests had
 no builder in the repository at all, and `orchestrator.main()` passed neither
 `corpus_provider` nor `exemplar_block`, so the CLI could reproduce only C0. Measured before
@@ -14,7 +14,7 @@ Check [3] does the real work: it rebuilds C1 from source and compares every entr
 family costs ~46 minutes a pass on this one-core box, which is A7's open question and is not
 made a precondition of running the suite. `--rerank-family` opts into it.
 
-Run: python3 eval/stage5/test_freeze_reproducible.py [--rerank-family]
+Run: python3 tests/manifests_rebuild.py [--rerank-family]
 """
 import argparse
 import json
@@ -22,8 +22,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
 from generation import orchestrator as orch      # noqa: E402
 from retrieval import freeze_manifest as fz              # noqa: E402
@@ -152,14 +152,14 @@ def main():
     if args.rerank_family:
         from configs import rerank_cross_encoder as rerank_mod
         from retrieval import retriever as retr_mod
-        from core import gold_questions as gold_spec
+        from core import gold_questions
         r = retr_mod.Retriever()
         RR = rerank_mod.Reranker(r)
         revision = RR.revision()
         print("      one shared rerank pass over 55 questions...", flush=True)
         order = {}
         for qid in orch.QUESTION_ORDER:
-            q = gold_spec.PROSE[qid]["q"]
+            q = gold_questions.PROSE[qid]["q"]
             o, _, _ = RR.rerank(q, r.rrf(r.bm25_ranking(q), r.dense_ranking(q)))
             order[qid] = o
         for cfg in ("C4", "C4R", "C5a", "C5b", "C6", "C5n"):

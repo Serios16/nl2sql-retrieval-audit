@@ -1,15 +1,15 @@
 """
 freeze/tools/precondition.py — the freeze's precondition, checked from the database itself.
 
-Every graded number depends on db/wine.duckdb and db/build_meta.json, both gitignored, and
-eval/anchor.build_anchor() falls back to the wall clock when the sidecar is missing. This
+Every graded number depends on warehouse/wine.duckdb and warehouse/build_meta.json, both gitignored, and
+dates.build_anchor() falls back to the wall clock when the sidecar is missing. This
 prints, and exits non-zero unless all of them agree:
 
-  * db/build_meta.json present, its anchor_date and content_fingerprint
-  * the fingerprint RECOMPUTED from the database by db/verify.py's own compute_fingerprint
-  * the row db/README.md records for this (architecture, numpy dispatch), via
-    db/verify.py's own reference_fingerprint
-  * eval/anchor.build_anchor()
+  * warehouse/build_meta.json present, its anchor_date and content_fingerprint
+  * the fingerprint RECOMPUTED from the database by warehouse/verify.py's own compute_fingerprint
+  * the row warehouse/README.md records for this (architecture, numpy dispatch), via
+    warehouse/verify.py's own reference_fingerprint
+  * dates.build_anchor()
   * the two values the freeze was commissioned against: 2026-07-24 and f8f97ef8...
 
 Opens the database read-only. Reads the wall clock once, only to print it beside the anchor
@@ -26,7 +26,7 @@ sys.path.insert(0, ROOT)
 
 import duckdb                      # noqa: E402
 import verify                      # noqa: E402
-from grading import dates as anchor                      # noqa: E402
+from grading import dates                      # noqa: E402
 
 EXPECTED_ANCHOR = "2026-07-24"
 EXPECTED_FINGERPRINT = "f8f97ef80d95314acbe461458bece08c"
@@ -55,7 +55,7 @@ def main():
     ref_anchor, ref_fp, arch, dispatch = verify.reference_fingerprint()
     print(f"warehouse/README.md row    ({arch}, {dispatch}) -> {ref_fp}, reference anchor {ref_anchor}")
 
-    built_anchor = anchor.build_anchor()
+    built_anchor = dates.build_anchor()
     print(f"anchor.build_anchor()      {built_anchor}")
     print(f"wall clock (display only)  {datetime.date.today().isoformat()}")
 

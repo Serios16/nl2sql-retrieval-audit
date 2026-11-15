@@ -1,5 +1,5 @@
 """
-eval/stage5/retrieval_report.py — retrieval quality, no LLM, $0.
+retrieval/quality_report.py — retrieval quality, no LLM, $0.
 
 The first result of stage 5. Measures reference-table recall and precision for BM25 alone,
 dense alone, and RRF fusion, on all 49 answerable questions, against the reference table
@@ -20,11 +20,10 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from retrieval import chunks as chunks_mod                    # noqa: E402
 from retrieval import metrics as metrics_mod                  # noqa: E402
 from retrieval import retriever as retr_mod                   # noqa: E402
@@ -69,7 +68,7 @@ def evaluate(r, refs):
     """Per question: rankings from each component, metrics at each k and at budget-fill."""
     out = {}
     for qid in metrics_mod.ANSWERABLE:
-        q = gold_spec.PROSE[qid]["q"]
+        q = gold_questions.PROSE[qid]["q"]
         b = r.bm25_ranking(q)
         d = r.dense_ranking(q)
         f = r.rrf(b, d)

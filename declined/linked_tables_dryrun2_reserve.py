@@ -1,5 +1,5 @@
 """
-eval/stage5/c3_redesign.py — measure the three pre-registered C3 changes. No API call, $0.
+declined/linked_tables_dryrun2_reserve.py — measure the three pre-registered C3 changes. No API call, $0.
 
   1. leaf-reach expansion ranking (adjacency, cost asc, bridge tiebreak)
   2. gate reduced to a budget-headroom check (NO_MATCH abandoned)
@@ -21,10 +21,10 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from generation import orchestrator as orch                    # noqa: E402
 from declined import linked_tables_join_graph as fk                           # noqa: E402
 from retrieval import freeze_manifest as freeze_mod                    # noqa: E402
@@ -32,7 +32,7 @@ from declined import linked_tables_decision_gate as gate_mod                    
 from retrieval import metrics as metrics_mod                  # noqa: E402
 from retrieval import retriever as retr_mod                   # noqa: E402
 
-ANSWERABLE = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
+ANSWERABLE = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
 RESERVE = 1200          # pre-registered, ~2 median table blocks (median 598)
 K = 5                   # C1's fused cap, unchanged
 
@@ -42,7 +42,7 @@ def build(r, adj, by_id, refs, reserve=RESERVE, k=K, leaf_reach=True):
     out = {}
     cost_of = (lambda cid: by_id[cid]["gemini_est"]) if leaf_reach else None
     for qid in ANSWERABLE:
-        q = gold_spec.PROSE[qid]["q"]
+        q = gold_questions.PROSE[qid]["q"]
         fused = r.rrf(r.bm25_ranking(q), r.dense_ranking(q))
         base_cap = retr_mod.BUDGET - reserve
         base, total = [], retr_mod.PROMPT_OVERHEAD

@@ -1,15 +1,15 @@
 """
-eval/stage4/rules.py — the prompt rule registry.
+generation/rules.py — the prompt rule registry.
 
 A rule is data, not code: a stable id, the literal text that goes into the prompt, an
 ordering position and an on/off state per configuration. Adding, removing, reordering or
-disabling a rule is an edit to this table. Nothing in eval/stage4/prompt.py branches on a
+disabling a rule is an edit to this table. Nothing in generation/prompt.py branches on a
 rule id, and no rule text lives anywhere but here.
 
 Positions are spaced by 100 so a rule can be inserted between two others without renumbering
 the rest — a renumber would change every prompt hash and invalidate every stored record.
 
-Rules carry facts and instructions for the model. They are NOT indexed content: docs/schema.md
+Rules carry facts and instructions for the model. They are NOT indexed content: warehouse/schema.md
 states facts about the data and never states rules, which is the project's standing separation.
 """
 

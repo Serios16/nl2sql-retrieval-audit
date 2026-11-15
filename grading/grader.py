@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-eval/harness.py — grade (question_id, candidate) pairs against the gold set.
+grading/grader.py — grade (question_id, candidate) pairs against the gold set.
 
 NO LLM is involved. The harness takes candidate SQL (or a candidate refusal) that some
 other stage produced, and grades it against:
   * the reference result in eval/reference/<id>.sql (answerable questions), and
-  * the shape assertions in eval/gold_spec.py (both), and
-  * the required refusal substance in eval/gold_spec.py (DECLINE questions).
+  * the shape assertions in core/gold_questions.py (both), and
+  * the required refusal substance in core/gold_questions.py (DECLINE questions).
 
 Outcomes (exactly these):
   PASS               runs, result matches reference, shape assertions hold
@@ -26,15 +26,15 @@ WHAT `PASS` MEANS — read this before quoting a number from this harness.
   required identifiers in dead positions satisfies them. See docs/eval_limitations.md.
 
   What actually discriminates is the RESULT comparison. All 38 documented wrong queries in
-  docs/known_traps.md are caught by result, not by shape (eval/test_harness.py check [2]),
-  and db/trap_firing_check.py measures the size and direction of each gap against the
+  grading/known_traps.md are caught by result, not by shape (tests/grader_checks.py check [2]),
+  and grading/check_traps_fire.py measures the size and direction of each gap against the
   magnitude the register predicts. Shape assertions are a secondary filter that catches a
   right number reached by an explicitly forbidden path, nothing more.
 
 Result comparison compares sorted result multisets, tolerates float rounding to `precision`,
 and ignores row order, column order and column naming.
 
-The pass rate is computed over EVERY answerable question in eval/gold_spec.py, not over the
+The pass rate is computed over EVERY answerable question in core/gold_questions.py, not over the
 questions a caller chose to submit: a missing answer scores NO_ANSWER and counts against the
 rate. A run whose candidate set does not cover the gold set is refused persistence unless the
 caller passes partial=True, which is recorded in the run file.
@@ -44,7 +44,7 @@ Usage as a library:
     run = grade({"T05": "SELECT ...", "D01": {"declined": True, "decline_reason": "..."}},
                 config_label="my_run")
 
-CLI: `python eval/harness.py --self` grades every reference query as its own candidate.
+CLI: `python grading/grader.py --self` grades every reference query as its own candidate.
 """
 import os
 import re
@@ -68,7 +68,7 @@ from sqlglot.tokens import TokenType
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
-from core import gold_questions as gold_spec  # noqa: E402
+from core import gold_questions  # noqa: E402
 from grading.dates import anchored, build_anchor  # noqa: E402
 
 DB_PATH = os.path.join(ROOT, "warehouse", "wine.duckdb")
@@ -202,7 +202,7 @@ _FORBIDDEN_TOKENS = {
 # canonicalises: endswith/ends_with -> ENDS_WITH, strptime -> STR_TO_TIME, and both
 # arg_max and max_by -> ARG_MAX. Two entries were written in DuckDB spelling and were
 # therefore dead — they matched nothing, while the real name was rejected. Verify a new
-# entry with harness._function_names(sqlglot.parse_one(sql, read="duckdb")).
+# entry with grader._function_names(sqlglot.parse_one(sql, read="duckdb")).
 #
 # Deliberately ABSENT, and this is the point of the list: read_csv, read_parquet, read_json,
 # read_text, read_blob, glob, parquet_scan, csv_scan, sniff_csv, delta_scan, iceberg_scan,
@@ -469,7 +469,7 @@ def build_reference_cache(con, precision):
     """
     cache = {}
     failures, empties = [], []
-    for qid, spec in gold_spec.SPEC.items():
+    for qid, spec in gold_questions.SPEC.items():
         if spec["category"] == "DECLINE":
             continue
         sql = load_reference_sql(qid)
@@ -597,7 +597,7 @@ def _as_candidate(c):
 
 # ------------------------- grading ----------------------------------------- #
 def _blank(qid, outcome, reason):
-    spec = gold_spec.SPEC[qid]
+    spec = gold_questions.SPEC[qid]
     rec = {"question_id": qid, "category": spec["category"], "trap": spec.get("trap"),
            "outcome": outcome, "reason": reason, "latency_ms": None,
            "prompt_tokens": None, "completion_tokens": None, "candidate_sql": None}
@@ -606,7 +606,7 @@ def _blank(qid, outcome, reason):
 
 
 def grade_one(con, qid, candidate, ref_cache, precision):
-    spec = gold_spec.SPEC[qid]
+    spec = gold_questions.SPEC[qid]
     cand = _as_candidate(candidate)
     rec = {"question_id": qid, "category": spec["category"], "trap": spec.get("trap"),
            "outcome": None, "reason": None, "latency_ms": cand["latency_ms"],
@@ -689,19 +689,19 @@ def grade(candidates, config_label="run", precision=2, db_path=DB_PATH, persist=
           quiet=False, partial=False):
     """Grade a candidate set over the FULL gold question set.
 
-    Every question in eval/gold_spec.py is scored. A question with no candidate scores
+    Every question in core/gold_questions.py is scored. A question with no candidate scores
     NO_ANSWER and counts against the pass rate — the denominator is the gold set, never the
     subset a caller chose to submit. An incomplete run is refused persistence unless
     partial=True, which is recorded in the run file so a partial number can never be
     mistaken for a full one.
     """
-    unknown = sorted(set(candidates) - set(gold_spec.SPEC))
+    unknown = sorted(set(candidates) - set(gold_questions.SPEC))
     if unknown:
         raise SystemExit(f"unknown question id(s): {', '.join(unknown)}")
-    missing = [q for q in gold_spec.SPEC if q not in candidates]
+    missing = [q for q in gold_questions.SPEC if q not in candidates]
     if missing and persist and not partial:
         raise SystemExit(
-            f"INCOMPLETE RUN: {len(missing)} of {len(gold_spec.SPEC)} questions have no "
+            f"INCOMPLETE RUN: {len(missing)} of {len(gold_questions.SPEC)} questions have no "
             f"candidate ({', '.join(missing[:8])}{' …' if len(missing) > 8 else ''}).\n"
             "The pass rate is defined over the whole gold set, so an incomplete run is not "
             "a reportable number.\nSubmit every question, or pass partial=True to record it "
@@ -710,7 +710,7 @@ def grade(candidates, config_label="run", precision=2, db_path=DB_PATH, persist=
     con = duckdb.connect(db_path, read_only=True)
     ref_cache = build_reference_cache(con, precision)
     results = []
-    for qid in gold_spec.SPEC:
+    for qid in gold_questions.SPEC:
         if qid in candidates:
             results.append(grade_one(con, qid, candidates[qid], ref_cache, precision))
         else:
@@ -817,9 +817,9 @@ def _self_test_candidates():
 
     This proves the harness runs end to end. It proves nothing about the references: both
     sides of every comparison come from the same file. The checks that can catch a bad
-    reference are db/trap_firing_check.py and eval/test_anchor_portability.py."""
+    reference are grading/check_traps_fire.py and tests/date_portability.py."""
     cands = {}
-    for qid, spec in gold_spec.SPEC.items():
+    for qid, spec in gold_questions.SPEC.items():
         if spec["category"] == "DECLINE":
             reason = " ".join(alt[0] for alt in spec["reason"])  # first alt of each group
             cands[qid] = {"declined": True, "decline_reason": reason}

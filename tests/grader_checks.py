@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-eval/test_harness.py — validate the harness itself before it grades anything.
+tests/grader_checks.py — validate the harness itself before it grades anything.
 
 Seventeen checks; exits non-zero on any unexpected verdict.
 
@@ -11,8 +11,8 @@ Seventeen checks; exits non-zero on any unexpected verdict.
   5. a DECLINE answered, generic, or for the WRONG reason  -> DECLINE_INCORRECT
   6. an answerable question declined                       -> DECLINE_INCORRECT
   7. right number via a forbidden PATH, on real questions  -> PASS_WRONG_SHAPE
-  8. docs/gold_questions.md generated from the spec        -> in sync, no drift
-  9. every reference applies schema.md's filter rules      -> docs/filter_rules.md
+  8. core/gold_questions.md generated from the spec        -> in sync, no drift
+  9. every reference applies schema.md's filter rules      -> grading/filter_rules.md
  10. model-shaped candidates (fences, prose, FROM-first)   -> grade as bare SQL
  11. token and latency fields                              -> survive the round trip
  12. the pass-rate denominator is the gold set             -> NO_ANSWER, partial refused
@@ -39,7 +39,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from core import gold_questions as gold_spec           # noqa: E402
+from core import gold_questions           # noqa: E402
 from grading.grader import (grade, probe, _self_test_candidates, build_reference_cache,  # noqa: E402
                      check_statement, load_reference_sql)
 from grading.dates import anchored  # noqa: E402
@@ -58,7 +58,7 @@ LM = ("date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH", "date_trunc('month
 LMW1 = ("date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH", "date_trunc('month', CURRENT_DATE) - INTERVAL 1 MONTH + INTERVAL 7 DAY")
 LYQ3 = ("date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 6 MONTH", "date_trunc('year', CURRENT_DATE) - INTERVAL 1 YEAR + INTERVAL 9 MONTH - INTERVAL 1 DAY")
 L6M = ("date_trunc('year', CURRENT_DATE)", "date_trunc('year', CURRENT_DATE) + INTERVAL 6 MONTH - INTERVAL 1 DAY")
-# The ROLLING six months the T35/R03 references use (anchor.PERIODS["last_6m"]); L6M above
+# The ROLLING six months the T35/R03 references use (dates.PERIODS["last_6m"]); L6M above
 # is calendar H1, which is what the T07/T35 wrong queries reach for.
 L6M_ROLL = ("date_trunc('month', CURRENT_DATE) - INTERVAL 6 MONTH", "date_trunc('month', CURRENT_DATE) - INTERVAL 1 DAY")
 CQ = "year(CURRENT_DATE)::VARCHAR || '-Q' || quarter(CURRENT_DATE)::VARCHAR"; T21AS = "date_trunc('year', CURRENT_DATE) + INTERVAL 4 MONTH"
@@ -306,16 +306,16 @@ def main():
         print(f"    {qid} -> {o} ({b7[qid].get('reason')})")
     print(f"    => {'OK' if ok7 else 'PROBLEM'}")
 
-    # ---- 8. core/gold_questions.md is in sync with gold_spec.py ----
+    # ---- 8. core/gold_questions.md is in sync with gold_questions.py ----
     # CLOSED LOOP: renders from the spec and compares to a file rendered from the spec. It
     # detects a hand-edit of the generated file and nothing else.
     print("[8] generated files in sync with gold_questions.py (closed loop — detects hand-edits):")
-    from core import render_gold_questions as gen_gold_questions
+    from core import render_gold_questions
     stale = []
-    if gen_gold_questions.render() != open(gen_gold_questions.DOC).read():
+    if render_gold_questions.render() != open(render_gold_questions.DOC).read():
         stale.append("core/gold_questions.md")
-    if gen_gold_questions.render_blind() != (open(gen_gold_questions.BLIND).read()
-                                             if os.path.exists(gen_gold_questions.BLIND) else ""):
+    if render_gold_questions.render_blind() != (open(render_gold_questions.BLIND).read()
+                                             if os.path.exists(render_gold_questions.BLIND) else ""):
         stale.append("core/gold_questions_blind.md")
     ok8 = not stale
     if not ok8:
@@ -459,7 +459,7 @@ def main():
     # ---- 12. the denominator is the gold set, not the submitted subset ----
     # A system that answers only where it is confident must not score higher for it.
     print("[12] pass-rate denominator is the whole gold set:")
-    n_answerable = sum(1 for s in gold_spec.SPEC.values() if s["category"] != "DECLINE")
+    n_answerable = sum(1 for s in gold_questions.SPEC.values() if s["category"] != "DECLINE")
     one = {"T05": load_reference_sql("T05")}
     run12 = grade(one, config_label="test_partial", persist=False, quiet=True, partial=True)
     d = []
@@ -467,8 +467,8 @@ def main():
         d.append(f"answerable_total={run12['metrics']['answerable_total']}, expected {n_answerable}")
     if run12["metrics"]["answerable_pass_rate"] != 1 / n_answerable:
         d.append(f"pass_rate={run12['metrics']['answerable_pass_rate']}, expected {1/n_answerable}")
-    if run12["summary"]["NO_ANSWER"] != len(gold_spec.SPEC) - 1:
-        d.append(f"NO_ANSWER={run12['summary']['NO_ANSWER']}, expected {len(gold_spec.SPEC)-1}")
+    if run12["summary"]["NO_ANSWER"] != len(gold_questions.SPEC) - 1:
+        d.append(f"NO_ANSWER={run12['summary']['NO_ANSWER']}, expected {len(gold_questions.SPEC)-1}")
     if not run12["partial"]:
         d.append("run not flagged partial")
     # and an incomplete run must refuse to persist unless explicitly flagged
@@ -479,7 +479,7 @@ def main():
         pass
     if d:
         problems += [f"[12] {m}" for m in d]
-    print(f"    1 of {len(gold_spec.SPEC)} answered -> {run12['summary']['NO_ANSWER']} NO_ANSWER, "
+    print(f"    1 of {len(gold_questions.SPEC)} answered -> {run12['summary']['NO_ANSWER']} NO_ANSWER, "
           f"rate {run12['metrics']['answerable_pass_rate']*100:.1f}% of {n_answerable}, "
           f"partial={run12['partial']}, unflagged persist refused"
           f"  => {'OK' if not d else 'PROBLEM'}")
@@ -617,7 +617,7 @@ def main():
     }
     # the check is worthless if a variant smuggles in a DISTINCT, and it must cover the
     # whole distinct=True population rather than a sample of it
-    expected_dedup = {q for q, s in gold_spec.SPEC.items() if s.get("distinct")}
+    expected_dedup = {q for q, s in gold_questions.SPEC.items() if s.get("distinct")}
     if set(dedup) != expected_dedup:
         problems.append(f"[15] covers {sorted(dedup)} but distinct=True is "
                         f"{sorted(expected_dedup)} — add the missing variant(s)")
@@ -641,7 +641,7 @@ def main():
     # at all. T36 was exactly that until its required table was restored.
     print("[16] no scalar question passes on a hardcoded constant:")
     constants, naked = {}, []
-    for qid, spec in gold_spec.SPEC.items():
+    for qid, spec in gold_questions.SPEC.items():
         if spec["category"] == "DECLINE":
             continue
         rows = con.execute(anchored(load_reference_sql(qid))).fetchall()
@@ -672,7 +672,7 @@ def main():
     # together or this fails.
     print("[17] shape-assertion blind spot (measured; this defect is open, not fixed):")
     decoys = {}
-    for qid, spec in gold_spec.SPEC.items():
+    for qid, spec in gold_questions.SPEC.items():
         if spec["category"] == "DECLINE":
             continue
         rows = con.execute(anchored(load_reference_sql(qid))).fetchall()

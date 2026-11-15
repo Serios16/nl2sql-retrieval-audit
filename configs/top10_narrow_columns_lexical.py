@@ -1,12 +1,12 @@
 """
-eval/stage5/narrow.py — C2's column narrowing, within C1's selected tables.
+configs/top10_narrow_columns_lexical.py — C2's column narrowing, within C1's selected tables.
 
 C1 retrieves whole table blocks. The budget cut costs five strict-recall passes at k=5, and
 the blocks vary 11-fold in size, so the question C2 tests is whether dropping columns buys
 enough room to fit more ranks.
 
 A column line survives if ANY of:
-  1. it is a key (docs/column_inventory.csv is_key) or appears in the block's Joins lines
+  1. it is a key (warehouse/column_inventory.csv is_key) or appears in the block's Joins lines
   2. it is a date column (is_date) — every question filters anchor-relative dates
   3. it shares a token with the question, under the BM25 tokeniser
   4. top-up: highest-scoring remaining lines until max(8, 50% of the block's columns) are kept
@@ -25,9 +25,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
 from retrieval import bm25 as bm25_mod                        # noqa: E402
 

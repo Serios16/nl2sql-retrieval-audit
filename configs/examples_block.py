@@ -1,12 +1,12 @@
 """
-eval/stage6/exemplars.py — the exemplar corpus loader and its independence contract.
+configs/examples_block.py — the exemplar corpus loader and its independence contract.
 
 An exemplar is a (question, SQL, teaches) triple written by a CLEARED session that has never
 read eval/reference/. The corpus lives in exemplars.json beside this file.
 
 Independence is STRUCTURAL, not claimed:
-  - the authoring session never sees eval/reference/ or eval/gold_spec.py
-  - test_stage6.py asserts the result of every exemplar, EXECUTED against the database,
+  - the authoring session never sees eval/reference/ or core/gold_questions.py
+  - examples_independence.py asserts the result of every exemplar, EXECUTED against the database,
     differs from every reference's result — text comparison would miss a paraphrase
   - it asserts no exemplar question overlaps a gold question beyond common vocabulary
   - it asserts no exemplar SQL matches a reference's AST fingerprint
@@ -21,9 +21,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
 CORPUS = os.path.join(HERE, "examples_block.json")
 

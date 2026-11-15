@@ -1,5 +1,5 @@
 """
-eval/anchor.py — the build anchor, and current-date substitution.
+grading/dates.py — the build anchor, and current-date substitution.
 
 Reference SQL, assertion SQL and candidate SQL all express periods relative to the
 current date ("last quarter" = `date_trunc('quarter', CURRENT_DATE) - INTERVAL 3 MONTH`
@@ -30,7 +30,7 @@ BUILD_META = os.path.join(ROOT, "warehouse", "build_meta.json")
 
 
 def build_anchor():
-    """The date the database was generated at (db/build_meta.json), falling back to today
+    """The date the database was generated at (warehouse/build_meta.json), falling back to today
     only when the sidecar is missing."""
     if os.path.exists(BUILD_META):
         with open(BUILD_META) as f:

@@ -1,5 +1,5 @@
 """
-eval/stage6/test_stage6.py — the independence contract, asserted.
+tests/examples_independence.py — the independence contract, asserted.
 
 Every check drives the SAME predicate with a real corpus and with a planted violation, so
 each has an input that genuinely fires. A check whose failing input passes by construction is
@@ -13,16 +13,16 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
 import duckdb                                              # noqa: E402
-from core import gold_questions as gold_spec                                           # noqa: E402
-from grading import grader as harness                                             # noqa: E402
+from core import gold_questions                                           # noqa: E402
+from grading import grader                                             # noqa: E402
 import sqlglot                                             # noqa: E402
 from configs import examples_block as ex                         # noqa: E402
 
-DB = os.path.join(EVAL, "warehouse", "wine.duckdb")
+DB = os.path.join(ROOT, "warehouse", "wine.duckdb")
 problems = []
 
 
@@ -40,7 +40,7 @@ def result_collisions(exemplars, con, ref_results):
     out = []
     for e in exemplars:
         try:
-            rows = harness.normalize(harness.run_sql(con, e["sql"])[0], 2)
+            rows = grader.normalize(grader.run_sql(con, e["sql"])[0], 2)
         except Exception:
             continue                      # a broken exemplar is caught by its own check
         for qid, ref in ref_results.items():
@@ -54,7 +54,7 @@ def question_overlaps(exemplars):
     out = []
     for e in exemplars:
         et = ex.content_tokens(e["question"])
-        for qid, spec in gold_spec.PROSE.items():
+        for qid, spec in gold_questions.PROSE.items():
             shared = et & ex.content_tokens(spec["q"])
             if len(shared) > ex.MAX_QUESTION_OVERLAP:
                 out.append((e.get("id", "?"), qid, sorted(shared)))
@@ -103,12 +103,12 @@ def main():
 
     corpus = ex.load()
     con = duckdb.connect(DB, read_only=True)
-    answerable = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
-    ref_sql = {q: harness.load_reference_sql(q) for q in answerable}
+    answerable = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
+    ref_sql = {q: grader.load_reference_sql(q) for q in answerable}
     ref_results = {}
     for q, s in ref_sql.items():
         try:
-            ref_results[q] = harness.normalize(harness.run_sql(con, s)[0], 2)
+            ref_results[q] = grader.normalize(grader.run_sql(con, s)[0], 2)
         except Exception:
             pass
 
@@ -133,11 +133,11 @@ def main():
     check("the real corpus is clean", not question_overlaps(corpus),
           str(question_overlaps(corpus)[:1]))
     # CORRECTED 2026-08-24. This check was labelled "a paraphrased gold question is caught"
-    # and planted gold_spec.PROSE["T02"]["q"] VERBATIM, so it could only fail if T02 had <= 4
+    # and planted gold_questions.PROSE["T02"]["q"] VERBATIM, so it could only fail if T02 had <= 4
     # content tokens. Same defect [4] was corrected for; sixth self-comparison in the
     # repository (docs/eval_limitations.md 18). Corrected by asserting BOTH directions, so
     # what the gate can and cannot do is on the record instead of implied.
-    gq = gold_spec.PROSE["T02"]["q"]
+    gq = gold_questions.PROSE["T02"]["q"]
 
     # (a) A LEXICAL near-copy IS caught: reworded, reordered, same nouns. Failing input:
     #     swap the nouns out, which is exactly case (b).
@@ -186,12 +186,12 @@ def main():
     print("[5] every exemplar executes and is read-only:")
     bad = []
     for e in corpus:
-        ok, why = harness.check_statement(e["sql"])
+        ok, why = grader.check_statement(e["sql"])
         if not ok:
             bad.append((e.get("id"), why))
     check("all exemplars pass the read-only gate", not bad, str(bad[:2]))
     check("a non-SELECT exemplar would be caught",
-          not harness.check_statement("DROP TABLE producer")[0])
+          not grader.check_statement("DROP TABLE producer")[0])
 
     print("[6] class coverage:")
     covered = {e.get("teaches_class") for e in corpus}

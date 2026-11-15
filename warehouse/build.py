@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-db/generate.py — build db/wine.duckdb from nothing.
+warehouse/build.py — build warehouse/wine.duckdb from nothing.
 
-    python db/generate.py
+    python warehouse/build.py
 
 Re-running rebuilds the database from scratch. No manual steps.
 
@@ -17,8 +17,8 @@ Every date is anchored to GEN_DATE = date.today() at run time, never to a hardco
 literal. The calendar extends ~11 months past GEN_DATE so current-period questions have
 data; "this quarter" / "last month" stay correct whenever this is run.
 
-The data conditions this generator must satisfy are the contract in docs/data_design.md
-(Parts B, C, D and the materiality companions). db/verify.py checks them.
+The data conditions this generator must satisfy are the contract in warehouse/data_design.md
+(Parts B, C, D and the materiality companions). warehouse/verify.py checks them.
 """
 
 import csv

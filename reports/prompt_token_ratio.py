@@ -1,8 +1,8 @@
 """
-post_freeze/token_ratio.py — C0 v3's prompt tokens against C4's, summed from the logs.
+reports/prompt_token_ratio.py — C0 v3's prompt tokens against C4's, summed from the logs.
 
 Every record carries `prompt_tokens`, the input token count the provider reported for that call.
-This sums it over eval/runs/stage4/C0_raw_v3.jsonl and eval/runs/stage4/C4_raw.jsonl in two
+This sums it over runs/generation/C0_raw_v3.jsonl and runs/generation/C4_raw.jsonl in two
 scopes — every record, and the answerable questions only — and divides. It also prints C0 v3's
 per-record minimum, median and maximum, which are the provider's own count of what one
 full-schema prompt costs.
@@ -15,7 +15,7 @@ is empty.
 
 No published figure is written into this file, so nothing it prints can be a literal.
 
-    python3 post_freeze/token_ratio.py
+    python3 reports/prompt_token_ratio.py
 """
 import json
 import os
@@ -26,12 +26,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                            # noqa: E402
+from core import gold_questions                                            # noqa: E402
 
 OUT = os.path.join(HERE, "prompt_token_ratio.json")
 LOGS = {"C0 v3": "runs/generation/C0_raw_v3.jsonl", "C4": "runs/generation/C4_raw.jsonl"}
 FIELD = "prompt_tokens"
-ANSWERABLE = {q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"}
+ANSWERABLE = {q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"}
 
 
 def load(rel):

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-eval/stage4/report.py — the producer of every published stage-4 number.
+reports/pass_rates.py — the producer of every published stage-4 number.
 
-Reads a raw generation log (`eval/runs/stage4/C0_raw.jsonl`), replays each recorded response
-through `eval/harness.py`, and emits the figures quoted in STATUS.md and
-`eval/predictions/stage4_c0_result.md`:
+Reads a raw generation log (`runs/generation/C0_raw.jsonl`), replays each recorded response
+through `grading/grader.py`, and emits the figures quoted in STATUS.md and
+`docs/predictions/full_schema_result.md`:
 
   * per-run pass counts over the 49 answerable questions, the mean and the range
   * the per-question flip count, and the intersection / union pass rates
@@ -17,18 +17,18 @@ and it is what this file closes: every number below is derived here, from the lo
 
 No API calls. The model was called once, during generation; grading replays what it returned.
 
-  python eval/stage4/report.py                    the headline, from the log alone
-  python eval/stage4/report.py --counterfactual   adds the dual-anchor pass (rebuilds twice)
-  python eval/stage4/report.py --json             machine-readable, for a regression check
-  python eval/stage4/report.py --allow-mismatch   grade a log from a different build anyway
+  python reports/pass_rates.py                    the headline, from the log alone
+  python reports/pass_rates.py --counterfactual   adds the dual-anchor pass (rebuilds twice)
+  python reports/pass_rates.py --json             machine-readable, for a regression check
+  python reports/pass_rates.py --allow-mismatch   grade a log from a different build anyway
 
 Grading replays recorded SQL against the database that is currently built, so the log and the
 database must be the same build. check_fingerprint() refuses when they are not. The default
 log fails that check today — see its docstring — which is what makes the guard a test.
 
---counterfactual rebuilds db/wine.duckdb at 2027-01-24 and restores the primary anchor in a
+--counterfactual rebuilds warehouse/wine.duckdb at 2027-01-24 and restores the primary anchor in a
 finally. If it is interrupted the database is left at the second anchor; `make build` restores
-it, and `db/verify.py` will fail the fingerprint until it is.
+it, and `warehouse/verify.py` will fail the fingerprint until it is.
 """
 import argparse
 import collections
@@ -37,21 +37,20 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
 import duckdb                                                # noqa: E402
-from core import gold_questions as gold_spec                                             # noqa: E402
-from grading import grader as harness                                               # noqa: E402
+from core import gold_questions                                             # noqa: E402
+from grading import grader                                               # noqa: E402
 from generation import orchestrator as orch                      # noqa: E402
 
-DEFAULT_LOG = os.path.join(EVAL, "runs", "generation", "C0_raw.jsonl")
+DEFAULT_LOG = os.path.join(ROOT, "runs", "generation", "C0_raw.jsonl")
 DB = os.path.join(ROOT, "warehouse", "wine.duckdb")
 
-ANSWERABLE = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
-DECLINES = [q for q, s in gold_spec.SPEC.items() if s["category"] == "DECLINE"]
-TRAPS = [q for q, s in gold_spec.SPEC.items() if s["category"] == "TRAP"]
+ANSWERABLE = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
+DECLINES = [q for q, s in gold_questions.SPEC.items() if s["category"] == "DECLINE"]
+TRAPS = [q for q, s in gold_questions.SPEC.items() if s["category"] == "TRAP"]
 
 
 def load(path):
@@ -70,7 +69,7 @@ def check_fingerprint(records, allow_mismatch=False):
     silent hybrid: the model's answers from one build, the reference results from another.
 
     This is not hypothetical. Closing D11 #4 (delisted_date tied to is_active) moved
-    eval/runs/stage4/C0_raw.jsonl from its published [15,15,15,14,18] / 31.4% to
+    runs/generation/C0_raw.jsonl from its published [15,15,15,14,18] / 31.4% to
     [15,15,15,15,18] / 31.8% — B03 run 4, the exact record the closure changed — and nothing
     reported that the log and the database had come apart. That log is this script's default,
     so the failing input ships with the check.
@@ -97,9 +96,9 @@ def grade_all(records, db_path=DB):
     49 references, and doing that per record would dominate the runtime."""
     con = duckdb.connect(db_path, read_only=True)
     try:
-        ref = harness.build_reference_cache(con, 2)
+        ref = grader.build_reference_cache(con, 2)
         return {(r["question_id"], r["run_index"]):
-                harness.grade_one(con, r["question_id"], orch.to_candidate(r), ref, 2)
+                grader.grade_one(con, r["question_id"], orch.to_candidate(r), ref, 2)
                 for r in records}
     finally:
         con.close()
@@ -119,7 +118,7 @@ def summarise(records, graded, built_fingerprint=None, fingerprint_matches=True)
 
     # False refusals — an ANSWERABLE question the model declined.
     #
-    # harness.grade_one gives this the same outcome as its opposite: a DECLINE question the
+    # grader.grade_one gives this the same outcome as its opposite: a DECLINE question the
     # model answered. Both are DECLINE_INCORRECT, separated only by the `reason` string. Pooled
     # into one bucket they cancel, and a configuration can trade one for the other while the
     # bucket total barely moves. The v4 run is the measured proof that this is not theoretical:
@@ -188,14 +187,14 @@ def counterfactual(records, graded):
     excluded = set(KNOWN_NON_PORTABLE)
 
     con = duckdb.connect(DB, read_only=True)
-    primary_ref = {q: harness.normalize(harness.run_sql(con, harness.load_reference_sql(q))[0], 2)
+    primary_ref = {q: grader.normalize(grader.run_sql(con, grader.load_reference_sql(q))[0], 2)
                    for q in ANSWERABLE}
     con.close()
 
     orch.rebuild(orch.COUNTERFACTUAL_ANCHOR)
     try:
         con = duckdb.connect(DB, read_only=True)
-        cf_ref = {q: harness.normalize(harness.run_sql(con, harness.load_reference_sql(q))[0], 2)
+        cf_ref = {q: grader.normalize(grader.run_sql(con, grader.load_reference_sql(q))[0], 2)
                   for q in ANSWERABLE}
         con.close()
         cf_graded = grade_all(records)

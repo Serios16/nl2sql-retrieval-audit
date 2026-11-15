@@ -1,7 +1,7 @@
 """
-eval/stage5/summary.py — the C1/C2 generation report.
+reports/by_reference_completeness.py — the C1/C2 generation report.
 
-report.py owns the C0-comparable figures (pass rate, false refusals, fingerprint guard).
+pass_rates.py owns the C0-comparable figures (pass rate, false refusals, fingerprint guard).
 This adds what stage 5 is actually judged on:
 
   - pass rate CONDITIONED on reference_complete. A fail with incomplete references is a
@@ -17,14 +17,14 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from generation import orchestrator as orch                    # noqa: E402
-from retrieval import freeze_manifest as freeze                                  # noqa: E402
+from retrieval import freeze_manifest                                  # noqa: E402
 
-ANSWERABLE = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
+ANSWERABLE = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
 THE_13 = "R03 T02 T08 T12 T18 T20 T21 T26 T31 T33 T37 T38 T40".split()
 BORDERLINE_5 = "T01 T06 T11 T22 T39".split()
 CONTESTED_16 = ("B06 B08 T03 T05 T09 T10 T14 T15 T17 T19 T23 T25 T29 T34 T35 T36").split()
@@ -49,10 +49,10 @@ def main(log_path, config_id):
     runs = sorted({r["run_index"] for r in records})
     counts, graded = per_question_counts(records, runs)
 
-    v3 = orch.load_records(os.path.join(EVAL, "runs", "generation", "C0_raw_v3.jsonl"))
+    v3 = orch.load_records(os.path.join(ROOT, "runs", "generation", "C0_raw_v3.jsonl"))
     v3_counts, _ = per_question_counts(v3, sorted({r["run_index"] for r in v3}))
 
-    man = freeze.load(config_id)
+    man = freeze_manifest.load(config_id)
     complete = {q: man["entries"][q]["reference_complete"] for q in ANSWERABLE}
     reg = {q: man["entries"][q]["register_retrieved"] for q in ANSWERABLE}
 

@@ -1,10 +1,10 @@
 """
-eval/audit/test_equivalence.py — checks for rule E1.
+tests/equivalence_rule.py — checks for rule E1.
 
 Every check below names the input that would make it fail. A check with no such input is not
 a check, and four in this repository once passed by construction.
 
-Run: python3 eval/audit/test_equivalence.py
+Run: python3 tests/equivalence_rule.py
 """
 import os
 import sys
@@ -15,8 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                      # noqa: E402
-from grading import grader as harness                        # noqa: E402
+from core import gold_questions                      # noqa: E402
+from grading import grader                        # noqa: E402
 from grading import equivalence as eq   # noqa: E402
 
 DB = os.path.join(ROOT, "warehouse", "wine.duckdb")
@@ -31,7 +31,7 @@ def check(n, desc, ok):
 
 def rows(pairs):
     """Normalized single-column result from a list of values."""
-    return harness.normalize([(v,) for v in pairs])
+    return grader.normalize([(v,) for v in pairs])
 
 
 def main():
@@ -40,16 +40,16 @@ def main():
 
     # [1] Fails if the trigger stops selecting the one question it was derived to reach.
     check(1, "trigger fires on T21 (asks 'who', names no output attribute)",
-          eq.triggers(gold_spec.PROSE["T21"]["q"]))
+          eq.triggers(gold_questions.PROSE["T21"]["q"]))
 
     # [2] Fails if FORM_NAMED is dropped or weakened: every one of these names its attribute,
     #     so the reference's rendering is the question's rendering and E1 must not adjudicate.
     named = ["T03", "T08", "T22", "T38", "B02", "B04", "R03"]
     check(2, f"trigger excludes the {len(named)} questions that name their output attribute",
-          not any(eq.triggers(gold_spec.PROSE[q]["q"]) for q in named))
+          not any(eq.triggers(gold_questions.PROSE[q]["q"]) for q in named))
 
     # [3] Fails if the trigger widens to questions that ask for values rather than entities.
-    selected = [q for q, v in gold_spec.PROSE.items() if eq.triggers(v["q"])]
+    selected = [q for q, v in gold_questions.PROSE.items() if eq.triggers(v["q"])]
     check(3, f"applied blind to all 49 the trigger selects exactly ['T21'] (got {selected})",
           selected == ["T21"])
 
@@ -109,7 +109,7 @@ def main():
     # [10] Fails if E1 is applied without its trigger — the whole point is that the question
     #      text gates it. T22 asks for the same entity and names 'the rep id'.
     check(10, "equivalent() refuses the same renaming on T22, which names its attribute",
-          not eq.equivalent(con, gold_spec.PROSE["T22"]["q"],
+          not eq.equivalent(con, gold_questions.PROSE["T22"]["q"],
                             rows(["FR000000000009"]), rows(["Rep 9"])))
 
     print(f"\n{'ALL CHECKS PASS' if not FAILS else f'FAILED: {FAILS}'}")

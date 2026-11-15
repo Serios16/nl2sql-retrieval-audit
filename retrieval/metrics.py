@@ -1,5 +1,5 @@
 """
-eval/stage5/metrics.py — reference table sets, and recall/precision against them.
+retrieval/metrics.py — reference table sets, and recall/precision against them.
 
 reference_tables() is the D18-hardened extractor: sqlglot exp.Table nodes, minus CTE names.
 D18's failing input is asserted here at import time — T02 must yield exactly two tables,
@@ -10,15 +10,15 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
 import sqlglot                                             # noqa: E402
 from sqlglot import exp                                    # noqa: E402
-from core import gold_questions as gold_spec                                           # noqa: E402
-from grading import grader as harness                                             # noqa: E402
+from core import gold_questions                                           # noqa: E402
+from grading import grader                                             # noqa: E402
 
-ANSWERABLE = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
+ANSWERABLE = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
 
 # The seven deliberately under-documented tables (warehouse/schema.md:25) — A2's subject.
 UNDERDOCUMENTED = {"producer", "portfolio", "party_group", "party_contact_permission",
@@ -31,7 +31,7 @@ def reference_tables(qid, _valid_tables=None, _cache={}):
     key = qid
     if key in _cache:
         return _cache[key]
-    tree = sqlglot.parse_one(harness.load_reference_sql(qid), read="duckdb")
+    tree = sqlglot.parse_one(grader.load_reference_sql(qid), read="duckdb")
     ctes = {c.alias_or_name for c in tree.find_all(exp.CTE)}
     names = {t.name for t in tree.find_all(exp.Table) if t.name not in ctes}
     if _valid_tables is not None:

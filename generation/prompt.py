@@ -1,13 +1,13 @@
 """
-eval/stage4/prompt.py — the prompt builder.
+generation/prompt.py — the prompt builder.
 
 `render()` is the ONLY function that produces prompt text. The model client is handed the
 string it returns and cannot append, prepend or template anything, so what is printed is what
 is sent. `prompt_hash()` over the rendered text is what the run record stores, and the CLI
 prints the same hash beside the prompt: if the two ever diverge, the hashes disagree.
 
-Forbidden inputs. The builder may read docs/schema.md and nothing else under docs/, and
-nothing at all under eval/. docs/known_traps.md is the answer key, docs/filter_rules.md is the
+Forbidden inputs. The builder may read warehouse/schema.md and nothing else under docs/, and
+nothing at all under eval/. grading/known_traps.md is the answer key, grading/filter_rules.md is the
 derived correctness register, and eval/ holds the references and the gold spec. Any of them in
 a prompt inflates the baseline and destroys the measurement. Every read goes through
 _read_corpus(), which resolves the path and refuses anything that is not the corpus.
@@ -44,13 +44,13 @@ def render(question_id, config_id="C0", question_text=None, corpus_override=None
            exemplar_override=None):
     """The rendered prompt for one question under one configuration.
 
-    question_text is injectable for tests; in a run it comes from eval/gold_spec.py.
+    question_text is injectable for tests; in a run it comes from core/gold_questions.py.
 
     corpus_override carries retrieved fragments for C1-C4. It is a STRING, passed in by the
-    caller, never a path: _read_corpus still refuses every file but docs/schema.md, so the
+    caller, never a path: _read_corpus still refuses every file but warehouse/schema.md, so the
     retrieval configs cannot become a way to read something the baseline could not. When it
     is None the C0 path is byte-identical to before — asserted against the frozen v3 prompt
-    hashes in eval/stage5/test_stage5.py [6].
+    hashes in tests/retrieval_checks.py [6].
     """
     if question_text is None:
         from core.gold_questions import PROSE

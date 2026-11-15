@@ -1,5 +1,5 @@
 """
-eval/stage6/test_fixed_question.py — checks for the FIXED-QUESTION estimator producer.
+tests/fixed_question_interval.py — checks for the FIXED-QUESTION estimator producer.
 
 Every check below names, in its own docstring, THE INPUT THAT MAKES IT FAIL. A check with no
 such input is the class `docs/eval_limitations.md` 18 tracks (8 instances, 9 checks, four of
@@ -10,16 +10,16 @@ T1, T2, T3, T4 and T5 are negative controls by construction: each plants a viola
 check passes only if the producer rejects it. T1 additionally discriminates the (n-1)
 denominator from n, which is the single most likely implementation error.
 
-Run: python3 eval/stage6/test_fixed_question.py
+Run: python3 tests/fixed_question_interval.py
 """
 import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
-sys.path.insert(0, os.path.join(EVAL, "reports"))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "reports"))
 
 import paired_comparison as S                                        # noqa: E402
 
@@ -188,8 +188,8 @@ def t8_main_does_not_print_over_differing_sets():
     fqline = [ln for ln in out.split("\n") if "TARGET=FIXED-QUESTION" in ln]
     ok_line = len(fqline) == 1 and "COMMON 33" in fqline[0]
     ok_warn = "are not comparable" in out and "sets DIFFER" in out
-    comp = [q for q in S.mm.ANSWERABLE if S.freeze.load("C5b")["entries"][q]["reference_complete"]]
-    bcomp = [q for q in S.mm.ANSWERABLE if S.freeze.load("C1")["entries"][q]["reference_complete"]]
+    comp = [q for q in S.mm.ANSWERABLE if S.freeze_manifest.load("C5b")["entries"][q]["reference_complete"]]
+    bcomp = [q for q in S.mm.ANSWERABLE if S.freeze_manifest.load("C1")["entries"][q]["reference_complete"]]
     pop, _, ident = S.fixed_question_population(comp, bcomp)
     c, _, _ = S.counts("C5b")
     b, _, _ = S.counts("C1")

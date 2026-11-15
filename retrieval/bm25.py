@@ -1,7 +1,7 @@
 """
-eval/stage5/bm25.py — BM25Okapi, hand-implemented.
+retrieval/bm25.py — BM25Okapi, hand-implemented.
 
-rank_bm25 is the reference to check against, not the implementation: test_stage5.py feeds
+rank_bm25 is the reference to check against, not the implementation: retrieval_checks.py feeds
 the same tokenised corpus to both and asserts score equality to 1e-9 on all 55 question
 texts. After that check, nothing imports rank_bm25.
 

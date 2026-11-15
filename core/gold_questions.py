@@ -1,7 +1,7 @@
 """
-eval/gold_spec.py — machine-readable spec for docs/gold_questions.md.
+core/gold_questions.py — machine-readable spec for core/gold_questions.md.
 
-The prose in docs/gold_questions.md is the source of truth for humans; this is the
+The prose in core/gold_questions.md is the source of truth for humans; this is the
 structured form the harness and the harness tests consume. One entry per question.
 
 WHAT THE SHAPE FIELDS DO AND DO NOT ESTABLISH. They are a NAME-PRESENCE contract: the
@@ -27,7 +27,7 @@ Per DECLINE question:
                             "I can't answer that" fails — it must name the substance).
     disqualify            : phrases that make a refusal WRONG however many groups it hits.
 
-Periods are never written as date literals anywhere in this file. eval/anchor.py PERIODS is
+Periods are never written as date literals anywhere in this file. grading/dates.py PERIODS is
 the single definition of every window; the references express them as anchor-relative SQL.
 """
 
@@ -348,7 +348,7 @@ ANSWERABLE_IDS = [q for q, s in SPEC.items() if s["category"] != "DECLINE"]
 
 # ------------------------------------------------------------------------- #
 # Human prose for each question (natural-language text, difficulty, and the shape/
-# refusal narrative). Kept here so gold_spec.py is the single source of truth for BOTH
+# refusal narrative). Kept here so gold_questions.py is the single source of truth for BOTH
 # the enforced contract (SPEC, above) and the readable question set. core/gold_questions.md
 # is generated from SPEC + PROSE by core/render_gold_questions.py; do not edit that file by hand.
 # ------------------------------------------------------------------------- #

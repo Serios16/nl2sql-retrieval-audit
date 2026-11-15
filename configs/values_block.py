@@ -1,5 +1,5 @@
 """
-eval/stage6/values.py — C6's value sampling.
+configs/values_block.py — C6's value sampling.
 
 Appends the distinct values of low-cardinality columns to each retrieved table's block.
 
@@ -7,7 +7,7 @@ THE RULE (pre-registered in docs/build_map.md before this file existed):
     VARCHAR, not a primary or foreign key, not date-flagged, 1 <= distinct <= 12.
 
 Question-independent and corpus-general. Computed from duckdb_columns() and
-docs/column_inventory.csv only — never from gold_spec, eval/reference/ or known_traps.md, so
+warehouse/column_inventory.csv only — never from gold_questions, eval/reference/ or known_traps.md, so
 the rule cannot be fitted to the answer key.
 
 Why 12 is not a tuned parameter: the distinct-count histogram over the 205 non-key VARCHAR
@@ -23,9 +23,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
 import duckdb                                              # noqa: E402
 

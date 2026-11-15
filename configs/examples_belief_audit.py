@@ -1,5 +1,5 @@
 """
-eval/stage6/belief_audit.py — extract the evidence the belief audit is written from.
+configs/examples_belief_audit.py — extract the evidence the belief audit is written from.
 
 For each question, the recorded candidate SQL from every config that has one, so a belief
 statement can be checked against what the model actually wrote rather than against a
@@ -17,11 +17,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
-from grading import grader as harness                                             # noqa: E402
+from core import gold_questions                                           # noqa: E402
+from grading import grader                                             # noqa: E402
 from generation import orchestrator as orch                    # noqa: E402
 
 CONFIGS = [("C0", "C0_raw_v3.jsonl"), ("C1", "C1_raw.jsonl"), ("C2", "C2_raw.jsonl"),
@@ -36,7 +36,7 @@ SPECIMENS = ["T17", "T27"]        # not falsifier members; the cleanest C4->C4R 
 def load_all():
     out = {}
     for cfg, fn in CONFIGS:
-        path = os.path.join(EVAL, "runs", "generation", fn)
+        path = os.path.join(ROOT, "runs", "generation", fn)
         recs = orch.load_records(path)
         graded = {}
         for i in sorted({r["run_index"] for r in recs}):
@@ -56,7 +56,7 @@ def evidence(qid, data):
         sqls = []
         for r in sorted(recs, key=lambda x: x["run_index"]):
             txt = (r.get("raw_response") or "").strip()
-            sql = harness.extract_sql(txt) if hasattr(harness, "extract_sql") else txt
+            sql = grader.extract_sql(txt) if hasattr(grader, "extract_sql") else txt
             sql = re.sub(r"\s+", " ", (sql or txt)).strip()
             if sql and sql not in sqls:
                 sqls.append(sql)

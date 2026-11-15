@@ -1,20 +1,20 @@
 """
-post_freeze/grade_heldout.py — the held-out split, graded from the list alone.
+reports/held_out_split.py — the held-out split, graded from the list alone.
 
-Reads post_freeze/heldout.json, written once by post_freeze/derive_heldout.py, and nothing from
+Reads reports/held_out_list.json, written once by post_freeze/derive_heldout.py, and nothing from
 git: the list is the only thing the held-out rule contributes, so this runs unchanged in a
 repository that has none of the history the rule was evaluated over. Writes
-post_freeze/heldout_results.json and prints the same figures.
+reports/held_out_split.json and prints the same figures.
 
 Grading goes through the committed path, orchestrator.grade_run, exactly as
-eval/stage6/summary.py counts() calls it: every run of every log, persist=False, partial=False.
-eval/stage4/report.py grades by a different call — harness.grade_one over one shared reference
-cache — so every record's outcome is also taken from report.grade_all and the two are compared;
+reports/paired_comparison.py counts() calls it: every run of every log, persist=False, partial=False.
+reports/pass_rates.py grades by a different call — grader.grade_one over one shared reference
+cache — so every record's outcome is also taken from pass_rates.grade_all and the two are compared;
 a disagreement is printed and stops nothing, because it is a finding about the grader rather
 than about the split.
 
-Each log must match the built database's fingerprint, checked by report.check_fingerprint, the
-guard report.py itself uses. One log is let through on a mismatch: C0 v1, which the audit's
+Each log must match the built database's fingerprint, checked by pass_rates.check_fingerprint, the
+guard pass_rates.py itself uses. One log is let through on a mismatch: C0 v1, which the audit's
 history table needs and which carries the superseded build 28da1563…. Its figures are a HYBRID —
 the model's responses from one build, the reference results from another — and are labelled so
 everywhere they appear.
@@ -23,7 +23,7 @@ Counts are raw: passes, the records present, and the denominator (questions x ru
 that is absent scores as a failure, as the harness's own denominator rule requires, so records
 and denominator are printed separately and a gap between them is visible.
 
-    python3 post_freeze/grade_heldout.py
+    python3 reports/held_out_split.py
 """
 import json
 import os
@@ -31,12 +31,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-EVAL = ROOT
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                            # noqa: E402
+from core import gold_questions                                            # noqa: E402
 from generation import orchestrator as orch                     # noqa: E402
-from reports import pass_rates as report                                   # noqa: E402
+from reports import pass_rates                                   # noqa: E402
 
 LIST = os.path.join(HERE, "held_out_list.json")
 OUT = os.path.join(HERE, "held_out_split.json")
@@ -66,7 +65,7 @@ RETRIEVAL_AND_EXEMPLAR = ["C1", "C2", "C4", "C4R", "C5a", "C5b", "C5n", "C6"]
 def load_list():
     d = json.load(open(LIST, encoding="utf-8"))
     held, edited = d["held_out_ids"], d["edited_ids"]
-    answerable = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
+    answerable = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
     if set(held) & set(edited):
         raise SystemExit(f"held-out and edited overlap: {sorted(set(held) & set(edited))}")
     if set(held) | set(edited) != set(answerable):
@@ -82,13 +81,13 @@ def grade(path, allow_mismatch):
     if len(keys) != len(set(keys)):
         raise SystemExit(f"{os.path.relpath(path, ROOT)} repeats a (question, run) pair; "
                          "grade_run would keep only the last")
-    logged, built, matches = report.check_fingerprint(records, allow_mismatch)
+    logged, built, matches = pass_rates.check_fingerprint(records, allow_mismatch)
     runs = sorted({r["run_index"] for r in records})
     outcome = {}
     for i in runs:
         for x in orch.grade_run(records, i, "A", persist=False, partial=False)["results"]:
             outcome[(x["question_id"], i)] = x["outcome"]
-    other = report.grade_all(records)
+    other = pass_rates.grade_all(records)
     disagree = sorted(f"{q} run {i}: grade_run {outcome.get((q, i))} / grade_one {g['outcome']}"
                       for (q, i), g in other.items() if outcome.get((q, i)) != g["outcome"])
     return records, runs, outcome, {"logged": logged, "built": built, "matches": matches}, disagree

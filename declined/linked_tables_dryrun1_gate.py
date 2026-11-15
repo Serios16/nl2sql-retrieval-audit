@@ -1,5 +1,5 @@
 """
-eval/stage5/c3_dryrun.py — C3 steps 2 and 3, no API call, $0.
+declined/linked_tables_dryrun1_gate.py — C3 steps 2 and 3, no API call, $0.
 
 2. Gate-only over all 55 from C1's frozen retrieval: label distribution, confusion matrix
    on the 6 held-out DECLINE questions, false-NO_MATCH on the 49 with reasons quoted.
@@ -20,10 +20,10 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from generation import orchestrator as orch                    # noqa: E402
 from declined import linked_tables_join_graph as fk                           # noqa: E402
 from retrieval import freeze_manifest as freeze_mod                    # noqa: E402
@@ -31,8 +31,8 @@ from declined import linked_tables_decision_gate as gate_mod                    
 from retrieval import metrics as metrics_mod                  # noqa: E402
 from retrieval import retriever as retr_mod                   # noqa: E402
 
-ANSWERABLE = [q for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE"]
-DECLINES = [q for q, s in gold_spec.SPEC.items() if s["category"] == "DECLINE"]
+ANSWERABLE = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
+DECLINES = [q for q, s in gold_questions.SPEC.items() if s["category"] == "DECLINE"]
 
 
 def run():
@@ -46,7 +46,7 @@ def run():
     # ---- signals over C1's frozen sets ----
     sig, fused = {}, {}
     for qid in orch.QUESTION_ORDER:
-        q = gold_spec.PROSE[qid]["q"]
+        q = gold_questions.PROSE[qid]["q"]
         e = c1["entries"][qid]
         fused[qid] = r.rrf(r.bm25_ranking(q), r.dense_ranking(q))
         sig[qid] = gate_mod.signals(q, r, adj, e["chunks"], fused[qid],
@@ -107,7 +107,7 @@ def run():
         missing = set(e["missed_reference_tables"])
         tot_missing += len(missing)
         # "bridge" pinned: this script documents the ORIGINAL dry run, which used
-        # bridge-first. The redesign's leaf-reach ordering is measured by c3_redesign.py.
+        # bridge-first. The redesign's leaf-reach ordering is measured by linked_tables_dryrun2_reserve.py.
         cands = gate_mod.expansion_candidates(base, adj, fused[qid], order="bridge")
         # re-fill under the same hard-stop policy: base first, then candidates in order
         picked, total = [], retr_mod.PROMPT_OVERHEAD

@@ -1,6 +1,6 @@
 id	proves	rewrites	source	command
 s1_01_precondition	commands[s1_01_precondition]; precondition[s1_01_precondition]	-	manifest	python3 freeze/tools/precondition.py
-s1_02_negctl_anchor_fallback	commands[s1_02_negctl_anchor_fallback]	-	manifest	python3 -c 'import sys; sys.path.insert(0,'"'"'freeze/tools'"'"'); import precondition as p; p.anchor.BUILD_META='"'"'/nonexistent/build_meta.json'"'"'; p.main()'
+s1_02_negctl_anchor_fallback	commands[s1_02_negctl_anchor_fallback]	-	manifest	python3 -c 'import sys; sys.path.insert(0,'"'"'freeze/tools'"'"'); import precondition as p; p.dates.BUILD_META='"'"'/nonexistent/build_meta.json'"'"'; p.main()'
 s1_03_negctl_wrong_fp	commands[s1_03_negctl_wrong_fp]	-	manifest	python3 -c 'import sys; sys.path.insert(0,'"'"'freeze/tools'"'"'); import precondition as p; p.EXPECTED_FINGERPRINT='"'"'0'"'"'*32; p.main()'
 s2_01_verify	commands[s2_01_verify]; ci_checks[verify]	-	manifest	python3 warehouse/verify.py
 s2_02_schema_matches_docs	commands[s2_02_schema_matches_docs]; ci_checks[schema_matches_docs]	-	manifest	python3 warehouse/check_schema_docs.py

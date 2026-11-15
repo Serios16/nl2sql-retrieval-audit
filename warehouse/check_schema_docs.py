@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-db/test_schema_matches_docs.py — regression guard between the built database and the
+warehouse/check_schema_docs.py — regression guard between the built database and the
 frozen documentation. Fails (exit non-zero) if the generator or a later edit drifts.
 
 Asserts:
-  * every table in docs/schema.md exists in the database
-  * every column in docs/schema.md exists on its table, with the declared type
-  * docs/schema.md and docs/column_inventory.csv agree on tables and columns
-  * the database contains no table or column absent from docs/schema.md
-  * every join declared in docs/schema.md resolves on both sides (both columns exist;
+  * every table in warehouse/schema.md exists in the database
+  * every column in warehouse/schema.md exists on its table, with the declared type
+  * warehouse/schema.md and warehouse/column_inventory.csv agree on tables and columns
+  * the database contains no table or column absent from warehouse/schema.md
+  * every join declared in warehouse/schema.md resolves on both sides (both columns exist;
     and, for the declared foreign keys, no orphan child values)
 
-Column/type ground truth is read from docs/schema.md prose; docs/column_inventory.csv
+Column/type ground truth is read from warehouse/schema.md prose; warehouse/column_inventory.csv
 is cross-checked against it so the two frozen docs cannot silently diverge.
 """
 import os

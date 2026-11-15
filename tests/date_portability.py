@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-eval/test_anchor_portability.py — the period vocabulary tracks the build anchor.
+tests/date_portability.py — the period vocabulary tracks the build anchor.
 
 It rebuilds the database at +3, +6, +9 and +12 months and, at each anchor, asserts:
 
-  1. every period expression in eval/anchor.py resolves to the calendar window computed
+  1. every period expression in grading/dates.py resolves to the calendar window computed
      independently in Python — the windows are recomputed from `datetime` arithmetic, not
      read back from the same SQL being tested, so this is a real check;
   2. every reference query still runs and returns a NON-EMPTY, not-all-NULL result at that
@@ -21,17 +21,17 @@ docstring claimed check 3 proved "the reference actually queries the intended wi
 does not, and that claim is retracted. Establishing that would mean parsing each reference's
 date predicates and comparing them to PERIOD_MAP; it is not done here.
 
-What CAN catch a wrong reference is db/trap_firing_check.py, which runs each reference
+What CAN catch a wrong reference is grading/check_traps_fire.py, which runs each reference
 against its documented wrong query and asserts the gap matches the direction and magnitude
-docs/known_traps.md predicts.
+grading/known_traps.md predicts.
 
 The database is always rebuilt back to the reference anchor on the way out, including on
-failure. This is a separate script rather than a check inside test_harness.py precisely
+failure. This is a separate script rather than a check inside grader_checks.py precisely
 because it rebuilds the database — doing that inside the standard suite would clobber the
 reference fingerprint mid-run.
 
-Usage:  python eval/test_anchor_portability.py            # +3/+6/+9/+12 months
-        python eval/test_anchor_portability.py --quick    # +6 months only
+Usage:  python tests/date_portability.py            # +3/+6/+9/+12 months
+        python tests/date_portability.py --quick    # +6 months only
 """
 import argparse
 import calendar
@@ -46,7 +46,7 @@ import duckdb
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
-from core import gold_questions as gold_spec                      # noqa: E402
+from core import gold_questions                      # noqa: E402
 from grading.dates import PERIODS, anchored  # noqa: E402
 from grading.grader import load_reference_sql  # noqa: E402
 
@@ -132,7 +132,7 @@ def check_anchor(anchor):
                 problems.append(f"{name} end = {got_hi}, expected {exp_hi}")
 
     # 2. every reference non-empty and not all-NULL
-    for qid, spec in gold_spec.SPEC.items():
+    for qid, spec in gold_questions.SPEC.items():
         if spec["category"] == "DECLINE":
             continue
         try:
@@ -152,7 +152,7 @@ def check_anchor(anchor):
     # NOTE: this does not inspect the reference SQL — see the module docstring. The min/max
     # assertion below is a guard on the window expressions, not on the reference; the
     # load-bearing part of this check is the non-zero row count.
-    for qid, (period, table, col) in gold_spec.PERIOD_MAP.items():
+    for qid, (period, table, col) in gold_questions.PERIOD_MAP.items():
         lo, hi = PERIODS[period]
         exp_lo, exp_hi = expected_window(period, a)
         row = con.execute(
@@ -189,9 +189,9 @@ def main():
             all_problems[anchor] = probs
             for m in known:
                 print(f"      KNOWN NON-PORTABLE (parked): {m}")
-            n_refs = sum(1 for q, s in gold_spec.SPEC.items() if s["category"] != "DECLINE")
+            n_refs = sum(1 for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE")
             print(f"    {len(PERIODS)} period expressions, {n_refs} references, "
-                  f"{len(gold_spec.PERIOD_MAP)} window probes "
+                  f"{len(gold_questions.PERIOD_MAP)} window probes "
                   f"=> {'OK' if not probs else f'{len(probs)} PROBLEM(S)'}")
             for m in probs[:12]:
                 print(f"      {m}")

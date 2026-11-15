@@ -9,16 +9,16 @@ that can catch a WRONG REFERENCE QUERY.
   * harness check 2 only proves the wrong query differs from the reference: a reference with
     a subtly wrong date column or a missing filter still "differs", so it still passes.
 
-docs/known_traps.md states the DIRECTION and rough MAGNITUDE of each wrong answer
+grading/known_traps.md states the DIRECTION and rough MAGNITUDE of each wrong answer
 ("inflates 2-3x", "overstates by the discount", "multiplied by months in range"). This
 script runs the wrong query and the reference query side by side and asserts the gap
 matches that prediction. A reference query that is wrong usually breaks the relationship.
 
 Right-hand side  = eval/reference/<id>.sql (the actual evaluation ground truth)
-Left-hand side   = the wrong query from docs/known_traps.md (shared with eval/test_harness.py)
+Left-hand side   = the wrong query from grading/known_traps.md (shared with tests/grader_checks.py)
 
-Usage:  python db/trap_firing_check.py            # table + verdicts
-        python db/trap_firing_check.py --verbose  # add per-trap register quotes
+Usage:  python grading/check_traps_fire.py            # table + verdicts
+        python grading/check_traps_fire.py --verbose  # add per-trap register quotes
 """
 
 import argparse

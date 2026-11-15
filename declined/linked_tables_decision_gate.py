@@ -1,5 +1,5 @@
 """
-eval/stage5/gate.py — the structural sufficiency gate.
+declined/linked_tables_decision_gate.py — the structural sufficiency gate.
 
 CAN_ANSWER / PARTIAL / NO_MATCH from retrieval structure ONLY. It never sees model output,
 never parses a refusal, and never reads the question's category or its reference tables.
@@ -21,8 +21,8 @@ import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
 from retrieval import bm25 as bm25_mod                        # noqa: E402
 from declined import linked_tables_join_graph as fk                           # noqa: E402
@@ -107,7 +107,7 @@ def expansion_candidates(retrieved_ids, adjacency, fused_ranking, cost_of=None,
     `order` selects the ranking, and BOTH are kept so each measurement reproduces the
     ordering it documents rather than whichever one is current:
       "bridge"     — bridge desc, adjacency desc, fused rank, id. The first design, measured
-                     and rejected; c3_dryrun.py pins this to reproduce its recorded table.
+                     and rejected; linked_tables_dryrun1_gate.py pins this to reproduce its recorded table.
       "leaf_reach" — adjacency desc, cost asc, bridge desc, fused rank, id. The redesign.
 
     Bridge-first was measured and rejected. It ranks hubs highest, and hubs are exactly the

@@ -1,7 +1,7 @@
 """
-eval/stage5/fkgraph.py — the FK graph, built from the corpus's declared joins.
+declined/linked_tables_join_graph.py — the FK graph, built from the corpus's declared joins.
 
-Built from docs/schema.md's `**Joins**:` lines and NEVER from the database's
+Built from warehouse/schema.md's `**Joins**:` lines and NEVER from the database's
 information_schema. The reason is measured, not stylistic: the DDL carries 99 FOREIGN KEY
 constraints against the schema's 103 declared edges, and the four missing ones include both
 edges touching `calendar_date` — the DB-side graph isolates exactly the kind of table
@@ -13,8 +13,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
 from retrieval import chunks as chunks_mod                    # noqa: E402
 

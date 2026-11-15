@@ -1,5 +1,5 @@
 """
-eval/stage4/orchestrator.py — resumable baseline runner.
+generation/orchestrator.py — resumable baseline runner.
 
 Generation and grading are separate passes, and that separation is what makes counterfactual
 grading free: the model is called once per (question, run), the raw response is written to
@@ -7,7 +7,7 @@ disk, and grading replays those recorded responses against whichever database is
 built. The counterfactual pass rebuilds at a second anchor and replays the same candidates —
 no extra API calls.
 
-This module does not grade. eval/harness.py owns result comparison, shape assertions, the
+This module does not grade. grading/grader.py owns result comparison, shape assertions, the
 read-only gate, SQL extraction, the outcome buckets and the pass-rate denominator. The
 orchestrator hands it raw model text and reads back records.
 
@@ -23,16 +23,15 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                            # noqa: E402
-from grading import grader as harness                                              # noqa: E402
+from core import gold_questions                                            # noqa: E402
+from grading import grader                                              # noqa: E402
 from generation import prompt as prompt_mod                     # noqa: E402
 from generation.client import RETRYABLE, Completion             # noqa: E402
 
-RUNDIR = os.path.join(EVAL, "runs", "generation")
+RUNDIR = os.path.join(ROOT, "runs", "generation")
 BUILD_META = os.path.join(ROOT, "warehouse", "build_meta.json")
 
 MODEL_A = "gemini-3.5-flash-lite"
@@ -60,12 +59,12 @@ class CallCeilingExceeded(RuntimeError):
 # All five v3 runs used one identical order, which is what makes the stage-5 falsifier's
 # per-question probabilities comparable across runs: a question that passes 2 of 5 was asked
 # in the same position every time, so its rate is a property of the question and not of where
-# it landed. That order was an accident of `gold_spec.SPEC` insertion order — a dict literal
+# it landed. That order was an accident of `gold_questions.SPEC` insertion order — a dict literal
 # reordered during an edit would have moved it silently, with nothing to compare against.
 #
 # Derived from SPEC rather than written out, so a question added to the gold set cannot be
 # omitted here; the assertion below is what makes that safe. C1-C4 must run this same order.
-QUESTION_ORDER = list(gold_spec.SPEC)
+QUESTION_ORDER = list(gold_questions.SPEC)
 
 
 def _assert_question_order():
@@ -78,9 +77,9 @@ def _assert_question_order():
     if len(QUESTION_ORDER) != len(set(QUESTION_ORDER)):
         dupes = sorted({q for q in QUESTION_ORDER if QUESTION_ORDER.count(q) > 1})
         raise AssertionError(f"QUESTION_ORDER repeats: {dupes}")
-    if set(QUESTION_ORDER) != set(gold_spec.SPEC):
-        missing = sorted(set(gold_spec.SPEC) - set(QUESTION_ORDER))
-        extra = sorted(set(QUESTION_ORDER) - set(gold_spec.SPEC))
+    if set(QUESTION_ORDER) != set(gold_questions.SPEC):
+        missing = sorted(set(gold_questions.SPEC) - set(QUESTION_ORDER))
+        extra = sorted(set(QUESTION_ORDER) - set(gold_questions.SPEC))
         raise AssertionError(
             f"QUESTION_ORDER does not cover the gold set: missing {missing}, extra {extra}")
     return len(QUESTION_ORDER)
@@ -264,7 +263,7 @@ class Orchestrator:
 def to_candidate(rec):
     """Turn a recorded response into the candidate dict the harness grades.
 
-    The raw text is handed over as-is: harness.extract_sql owns extraction, and duplicating
+    The raw text is handed over as-is: grader.extract_sql owns extraction, and duplicating
     it here would create a second rule that could drift from the one being measured.
     """
     text = rec.get("raw_response")
@@ -276,7 +275,7 @@ def to_candidate(rec):
         "prompt_tokens": rec.get("prompt_tokens"),
         "completion_tokens": rec.get("completion_tokens"),
         "latency_ms": rec.get("latency_ms"),
-        # Carried into the graded record by harness.CANDIDATE_IDENTITY. The generation log
+        # Carried into the graded record by grader.CANDIDATE_IDENTITY. The generation log
         # is gitignored per-run output; the graded record is what a number is quoted from,
         # and a pass rate that cannot name its model is not reportable.
         "model_requested": rec.get("model_requested"),
@@ -292,7 +291,7 @@ def grade_run(records, run_index, config_label, persist=False, partial=False):
     """Grade one run's records over the full gold set via the harness."""
     candidates = {r["question_id"]: to_candidate(r)
                   for r in records if r["run_index"] == run_index}
-    return harness.grade(candidates, config_label=config_label, persist=persist,
+    return grader.grade(candidates, config_label=config_label, persist=persist,
                          quiet=True, partial=partial)
 
 

@@ -1,11 +1,11 @@
 """
-eval/stage5/chunks.py — the corpus chunker, and the assertions that make it a build step.
+retrieval/chunks.py — the corpus chunker, and the assertions that make it a build step.
 
 One chunk per table block, plus the preamble, plus the ambiguity register: 42 chunks.
-Boundaries are the headings docs/schema.md already has — chunking never splits a table
+Boundaries are the headings warehouse/schema.md already has — chunking never splits a table
 block, which is assumption A3 promoted to an assertion (docs/build_map.md, stage-5 section).
 
-The indexer takes an explicit whitelist of files. docs/known_traps.md is the evaluation
+The indexer takes an explicit whitelist of files. grading/known_traps.md is the evaluation
 answer key and is NEVER indexed; the whitelist plus the reconstruction assertion make that
 checkable rather than promised — the corpus is exactly schema.md, byte for byte, so nothing
 else can be in it.
@@ -18,9 +18,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
 # The ONLY file the indexer may read. An indexer that globs docs/ indexes the answer key.
 CORPUS_WHITELIST = [os.path.join(ROOT, "warehouse", "schema.md")]
@@ -90,7 +89,7 @@ def build_chunks(whitelist=None):
 
 
 def assert_chunks(chunks, corpus_text):
-    """The six build assertions. Each has an input that fails it (test_stage5.py drives
+    """The six build assertions. Each has an input that fails it (retrieval_checks.py drives
     them); none is satisfied by construction alone because the table list comes from the
     DATABASE, not from the file being chunked."""
     # [1] count and shape
@@ -119,7 +118,7 @@ def assert_chunks(chunks, corpus_text):
     # known_traps.md — this module never indexes them, it proves their absence. Each probe
     # phrase is verified absent from the PRISTINE schema.md on disk (not from the chunks
     # being checked — filtering against the checked text would let an injected phrase
-    # disqualify itself as a probe, which test_stage5.py demonstrated), so the assertion
+    # disqualify itself as a probe, which retrieval_checks.py demonstrated), so the assertion
     # cannot pass vacuously on a phrase both files legitimately share.
     traps_path = os.path.join(ROOT, "grading", "known_traps.md")
     pristine = open(CORPUS_WHITELIST[0]).read()

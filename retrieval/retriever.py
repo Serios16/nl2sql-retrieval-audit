@@ -1,5 +1,5 @@
 """
-eval/stage5/retriever.py — dense ranking, RRF fusion, budget-fill.
+retrieval/retriever.py — dense ranking, RRF fusion, budget-fill.
 
 Dense: sentence-transformers/all-MiniLM-L6-v2 on CPU. The chunk embeddings are computed here,
 once per Retriever, and kept in memory; every chunk is ranked against the question by cosine
@@ -21,9 +21,8 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+sys.path.insert(0, ROOT)
 
 from retrieval import bm25 as bm25_mod                        # noqa: E402
 from retrieval import chunks as chunks_mod                    # noqa: E402

@@ -1,5 +1,5 @@
 """
-eval/stage6/neutral.py — C5n's neutral block: the control for assumption 6(e).
+configs/filler_block.py — C5n's neutral block: the control for assumption 6(e).
 
 6(e) asks whether C5-b's 18-record loss is a property of EXEMPLARS or of any ~1.1k-token
 insertion at that position. C4R does not answer it: measured, C4R's text lands at 81.3% into
@@ -24,7 +24,7 @@ OVER-estimates prose by 151 and UNDER-estimates SQL by 50. Sizing versus the pro
 missed by 200 tokens, which is why the expected value here comes from the provider.
 
 The prose names no table, no column, and no fact about the data; it contains no SQL shape and
-no instruction. eval/stage6/test_neutral.py asserts each of those.
+no instruction. tests/filler_block_checks.py asserts each of those.
 """
 
 BLOCKS = [('How the trade is arranged',
@@ -104,7 +104,7 @@ BLOCKS = [('How the trade is arranged',
 def render_block(blocks=None):
     """The neutral block as it appears in the prompt. Fixed order, so the block is
     byte-identical for every question and its token cost is a constant -- mirroring
-    eval/stage6/exemplars.py::render_block, which is the block it replaces."""
+    configs/examples_block.py::render_block, which is the block it replaces."""
     bs = BLOCKS if blocks is None else blocks
     return "Background notes on the trade:\n\n" + "\n\n".join(f"{t}\n{b}" for t, b in bs)
 

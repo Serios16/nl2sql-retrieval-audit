@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-db/verify.py — run every assertion in docs/data_design.md against db/wine.duckdb.
+warehouse/verify.py — run every assertion in warehouse/data_design.md against warehouse/wine.duckdb.
 
 Prints a table (id | expected | actual | PASS/FAIL) and exits non-zero if any
 assertion fails. Covers:
@@ -82,7 +82,7 @@ def reference_fingerprint():
 
     The build is deterministic per (pinned versions, numpy dispatch path) — not per
     architecture, and not per machine: one CPU model produced both x86 values depending on
-    which kernels numpy dispatched. db/README.md therefore records one row per
+    which kernels numpy dispatched. warehouse/README.md therefore records one row per
     (architecture, dispatch) pair and each machine asserts the row matching both.
 
     Keyed rather than permissive on purpose. Accepting either x86 value would be a widened

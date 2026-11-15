@@ -1,5 +1,5 @@
 """
-eval/stage5/freeze.py — freeze a config's retrieval to a committed manifest.
+retrieval/freeze_manifest.py — freeze a config's retrieval to a committed manifest.
 
 Generation reads the manifest, never the live index. That is the tune/freeze/run boundary:
 once frozen, the retrieved set for a question cannot move between runs, and the manifest is
@@ -16,10 +16,10 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVAL = os.path.dirname(HERE)
-sys.path.insert(0, EVAL)
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
 
-from core import gold_questions as gold_spec                                           # noqa: E402
+from core import gold_questions                                           # noqa: E402
 from generation import orchestrator as orch                    # noqa: E402
 from retrieval import chunks as chunks_mod                    # noqa: E402
 from retrieval import metrics as metrics_mod                  # noqa: E402
@@ -136,7 +136,7 @@ def freeze(config_id, k=None, rerank_order=None, rerank_revision=None, write=Tru
 
     entries = {}
     for qid in orch.QUESTION_ORDER:          # frozen in QUESTION_ORDER, not dict order
-        question = gold_spec.PROSE[qid]["q"]
+        question = gold_questions.PROSE[qid]["q"]
         full_fused = r.rrf(r.bm25_ranking(question), r.dense_ranking(question))
         if reranking:
             # C1's base placement of _preamble/_register is preserved exactly: they are not
@@ -268,7 +268,7 @@ def corpus_provider(config_id):
         e = man["entries"][qid]
         if narrowing:
             text, detail = narrow_mod.narrow_context(
-                e["chunks"], by_id, gold_spec.PROSE[qid]["q"], order)
+                e["chunks"], by_id, gold_questions.PROSE[qid]["q"], order)
             dropped = sum(len(d["dropped"]) for d in detail.values())
         else:
             parts = []
