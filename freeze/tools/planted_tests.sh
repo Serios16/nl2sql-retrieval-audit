@@ -241,9 +241,14 @@ echo "## the rename map, on a scratch clone with one fake rename"
 OLDP=eval/stage6/belief_evidence.json; CUR=$(loc $OLDP); NEWP=$(dirname $CUR)/belief_proof.json
 # the fake rename: the file moves once more, the map names the new path, and so does the table
 fake() { clone; gitc mv $CUR $NEWP
-         python3 - $CL/freeze/tools/renames.tsv $CL/freeze/tools/commands.tsv $OLDP $CUR $NEWP <<'PY'
+         python3 - $CL/freeze/tools/renames.tsv $CL/freeze/tools/commands.tsv $OLDP $CUR $NEWP $CL/freeze/tools/declared_changes.tsv <<'PY'
 import sys
-m, t, old, cur, new = sys.argv[1:]
+m, t, old, cur, new, d = sys.argv[1:]
+# a declared new line that names the file names its new path, as the command would print it
+rows = [l.rstrip("\n").split("\t") for l in open(d, encoding="utf-8")]
+for r in rows[1:]:
+    r[2] = r[2].replace(cur, new)
+open(d, "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in rows))
 rows = [l.rstrip("\n").split("\t") for l in open(m, encoding="utf-8")]
 rows = [r for r in rows if r[0] != old] + [[old, new, "file"]]
 open(m, "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in rows))
