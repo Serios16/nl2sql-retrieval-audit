@@ -210,7 +210,7 @@ def col_const(val, n):
 def main():
     global GEN_DATE, LOAD_TS, SEED, rng
     import argparse
-    ap = argparse.ArgumentParser(description="Build db/wine.duckdb from nothing.")
+    ap = argparse.ArgumentParser(description="Build warehouse/wine.duckdb from nothing.")
     ap.add_argument("--as-of", default=None, metavar="YYYY-MM-DD",
                     help="generation anchor date (default: today). Every date derives from this.")
     ap.add_argument("--seed", type=int, default=SEED, metavar="N",

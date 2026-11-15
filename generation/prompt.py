@@ -33,7 +33,7 @@ def _read_corpus(path):
     if got != wanted:
         raise PermissionError(
             f"the prompt builder may read only {wanted} (asked for {got}). "
-            "docs/known_traps.md is the answer key and docs/filter_rules.md is derived from "
+            "grading/known_traps.md is the answer key and grading/filter_rules.md is derived from "
             "it; neither may ever enter a prompt."
         )
     with open(got) as fh:

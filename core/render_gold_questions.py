@@ -180,19 +180,19 @@ def render_blind():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--check", action="store_true", help="exit 1 if docs/gold_questions.md is stale")
+    ap.add_argument("--check", action="store_true", help="exit 1 if core/gold_questions.md is stale")
     args = ap.parse_args()
     content = render()
     if args.check:
         stale = []
         if (open(DOC).read() if os.path.exists(DOC) else "") != content:
-            stale.append("docs/gold_questions.md")
+            stale.append("core/gold_questions.md")
         if (open(BLIND).read() if os.path.exists(BLIND) else "") != render_blind():
-            stale.append("eval/blind_input.md")
+            stale.append("core/gold_questions_blind.md")
         if stale:
-            print(f"STALE: {', '.join(stale)} — run: python eval/gen_gold_questions.py", file=sys.stderr)
+            print(f"STALE: {', '.join(stale)} — run: python core/render_gold_questions.py", file=sys.stderr)
             sys.exit(1)
-        print("docs/gold_questions.md and eval/blind_input.md are up to date with eval/gold_spec.py")
+        print("core/gold_questions.md and core/gold_questions_blind.md are up to date with core/gold_questions.py")
     else:
         with open(DOC, "w") as f:
             f.write(content)

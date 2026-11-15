@@ -309,18 +309,18 @@ def main():
     # ---- 8. core/gold_questions.md is in sync with gold_spec.py ----
     # CLOSED LOOP: renders from the spec and compares to a file rendered from the spec. It
     # detects a hand-edit of the generated file and nothing else.
-    print("[8] generated files in sync with gold_spec.py (closed loop — detects hand-edits):")
+    print("[8] generated files in sync with gold_questions.py (closed loop — detects hand-edits):")
     from core import render_gold_questions as gen_gold_questions
     stale = []
     if gen_gold_questions.render() != open(gen_gold_questions.DOC).read():
-        stale.append("docs/gold_questions.md")
+        stale.append("core/gold_questions.md")
     if gen_gold_questions.render_blind() != (open(gen_gold_questions.BLIND).read()
                                              if os.path.exists(gen_gold_questions.BLIND) else ""):
-        stale.append("eval/blind_input.md")
+        stale.append("core/gold_questions_blind.md")
     ok8 = not stale
     if not ok8:
-        problems.append(f"[8] stale: {', '.join(stale)} — run: python eval/gen_gold_questions.py")
-    print(f"    docs/gold_questions.md + eval/blind_input.md == render(gold_spec)"
+        problems.append(f"[8] stale: {', '.join(stale)} — run: python core/render_gold_questions.py")
+    print(f"    core/gold_questions.md + core/gold_questions_blind.md == render(gold_questions)"
           f"  => {'OK' if ok8 else 'PROBLEM (stale: ' + ', '.join(stale) + ')'}")
 
     # ---- 9. filter rules stated in schema.md are applied by every reference ----
@@ -386,8 +386,8 @@ def main():
     claimed = {m.group(1) for m in _re.finditer(r"\| (FR\d\d) \|[^\n]*\| ✔ \|", doc)}
     drift = sorted(claimed ^ set(FILTER_RULES))
     if drift:
-        problems.append(f"[9b] docs/filter_rules.md ✔ column disagrees with check [9]: {drift}")
-    print(f"    docs/filter_rules.md claims {len(claimed)} checked; check [9] implements "
+        problems.append(f"[9b] grading/filter_rules.md ✔ column disagrees with check [9]: {drift}")
+    print(f"    grading/filter_rules.md claims {len(claimed)} checked; check [9] implements "
           f"{len(FILTER_RULES)}  => {'OK' if not drift else 'PROBLEM ' + str(drift)}")
 
     # ---- 10. model-shaped candidate output ----

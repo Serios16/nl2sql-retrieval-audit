@@ -103,7 +103,7 @@ def main():
     #     property -- E1 admits only, never withdraws -- which is what the re-grade's
     #     [SUPERSET] assertion enforces for real, over all 3,135 records.
     check(9, "behaviour pin (not a guard test): identical results are not re-adjudicated; "
-             "the real enforcement is regrade.py's [SUPERSET] assertion",
+             "the real enforcement is equivalence_regrade.py's [SUPERSET] assertion",
           eq.witness(con, rows(["FR000000000009"]), rows(["FR000000000009"])) is None)
 
     # [10] Fails if E1 is applied without its trigger — the whole point is that the question

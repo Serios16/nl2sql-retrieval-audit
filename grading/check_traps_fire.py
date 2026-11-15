@@ -129,7 +129,7 @@ def main():
     args = ap.parse_args()
 
     if not os.path.exists(DB):
-        print(f"No database at {DB}. Run: python db/generate.py")
+        print(f"No database at {DB}. Run: python warehouse/build.py")
         sys.exit(2)
 
     con = duckdb.connect(DB, read_only=True)

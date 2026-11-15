@@ -143,7 +143,7 @@ def main():
         check(5, f"C5n retrieval identical to C4 ({len(diff)} differing, total deltas {deltas})",
               not diff and deltas == [REAL_TOKENS])
     except FileNotFoundError:
-        check(5, "C5n manifest not frozen yet — run eval/stage5/freeze.py C5n", False)
+        check(5, "C5n manifest not frozen yet — run retrieval/freeze_manifest.py C5n", False)
 
     # [6] Rules identity. Fails if a rule body is edited on either side.
     check(6, f"rules_hash(C5n) == rules_hash(C5b) ({prompt_mod.rules_hash('C5n')[:16]})",

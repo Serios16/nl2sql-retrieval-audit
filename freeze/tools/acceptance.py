@@ -348,30 +348,7 @@ SET_ORDER = [
 # JSON or log file, which the renames leave untouched). The line is the whole line as printed,
 # root removed and trailing whitespace stripped; no patterns. An entry that matches no line of
 # its command is a mismatch.
-_LITERAL = ("printed from a string literal in {}; strings in code bodies are not edited by the "
-            "renames (fixes step)")
-_FP = "f8f97ef80d95314acbe461458bece08c"
-_PRE = _LITERAL.format("freeze/tools/precondition.py")
 STALE_ALLOWED = [
-    (rid, line, _PRE)
-    for rid, anchor_verdict in (("s1_01_precondition", "PASS"), ("s1_02_negctl_anchor_fallback", "FAIL"),
-                                ("s1_03_negctl_wrong_fp", "PASS"), ("s5_02_precondition", "PASS"),
-                                ("s5_05_precondition", "PASS"))
-    for line in (
-        f"recomputed fingerprint     {_FP}   (db/verify.py compute_fingerprint)",
-        f"db/README.md row           (aarch64, ASIMD) -> {_FP}, reference anchor 2026-07-24",
-        "  [PASS] recomputed == db/README.md row",
-        f"  [{anchor_verdict}] build_anchor() == db/README.md reference anchor")
-] + [
-    ("s2_03_test_harness", "    docs/gold_questions.md + eval/blind_input.md == render(gold_spec)  => OK",
-     _LITERAL.format("tests/grader_checks.py")),
-    ("s2_03_test_harness", "    docs/filter_rules.md claims 19 checked; check [9] implements 19  => OK",
-     _LITERAL.format("tests/grader_checks.py")),
-    ("s4_05_belief_audit", "  written: eval/stage6/belief_evidence.json",
-     _LITERAL.format("configs/examples_belief_audit.py")),
-    ("s4_06_gen_gold_questions_check",
-     "docs/gold_questions.md and eval/blind_input.md are up to date with eval/gold_spec.py",
-     _LITERAL.format("core/render_gold_questions.py")),
     ("s6_01_check_portable_selftest", "  benign  eval/runs/stage4/C0_raw.jsonl      passes",
      "a sample string of check_portable's self-test, not a path it opens"),
     ("s6_11_check_portable_selftest", "  benign  eval/runs/stage4/C0_raw.jsonl      passes",

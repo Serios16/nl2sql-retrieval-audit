@@ -127,7 +127,7 @@ def main():
                   f"{t}.{c}: schema.md type {md_cols[t][c]} != inventory {inv_cols[t][c]}")
 
     if not os.path.exists(DB_PATH):
-        print("db/wine.duckdb not found — run python db/generate.py first", file=sys.stderr)
+        print("warehouse/wine.duckdb not found — run python warehouse/build.py first", file=sys.stderr)
         return 2
     con = duckdb.connect(DB_PATH, read_only=True)
 

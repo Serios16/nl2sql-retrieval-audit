@@ -108,7 +108,7 @@ def rebuild(anchor):
     r = subprocess.run([sys.executable, GENERATE, "--as-of", anchor],
                        capture_output=True, text=True)
     if r.returncode != 0:
-        raise SystemExit(f"generate.py --as-of {anchor} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}")
+        raise SystemExit(f"build.py --as-of {anchor} failed:\n{r.stdout[-1500:]}{r.stderr[-1500:]}")
 
 
 def as_date(v):

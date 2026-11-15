@@ -70,7 +70,7 @@ def load_list():
     if set(held) & set(edited):
         raise SystemExit(f"held-out and edited overlap: {sorted(set(held) & set(edited))}")
     if set(held) | set(edited) != set(answerable):
-        raise SystemExit("held-out + edited is not the answerable set of eval/gold_spec.py: "
+        raise SystemExit("held-out + edited is not the answerable set of core/gold_questions.py: "
                          f"missing {sorted(set(answerable) - set(held) - set(edited))}, "
                          f"extra {sorted((set(held) | set(edited)) - set(answerable))}")
     return {"held_out": sorted(held), "edited": sorted(edited), "all_answerable": answerable}

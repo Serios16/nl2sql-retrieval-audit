@@ -387,7 +387,7 @@ def guarded_columns(con):
 
 def run():
     if not os.path.exists(DB_PATH):
-        print("db/wine.duckdb not found — run python db/generate.py first", file=sys.stderr)
+        print("warehouse/wine.duckdb not found — run python warehouse/build.py first", file=sys.stderr)
         return 2
     con = duckdb.connect(DB_PATH, read_only=True)
     anchor = build_anchor()  # anchor-relative windows use this, not the wall clock
@@ -459,7 +459,7 @@ def run():
         fp_fail = True
         print(f"FINGERPRINT: FAIL — no value recorded for '{key}'")
         print(f"  this build produced {got}")
-        print(f"  record it in db/README.md as a row: | `{arch}` | `{dispatch}` | `{got}` |")
+        print(f"  record it in warehouse/README.md as a row: | `{arch}` | `{dispatch}` | `{got}` |")
     elif anchor != ref_anchor:
         print(f"FINGERPRINT: computed {got} for anchor {anchor} on {key}; "
               f"reference recorded for {ref_anchor} — comparison N/A at this anchor")

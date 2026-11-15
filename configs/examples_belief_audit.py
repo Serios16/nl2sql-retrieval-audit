@@ -88,7 +88,7 @@ def main():
         print(f"  {qid:5} {cells}   {nd:>11}  {grp}")
     with open(os.path.join(HERE, "examples_belief_evidence.json"), "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True)
-    print(f"\n  written: eval/stage6/belief_evidence.json")
+    print(f"\n  written: configs/examples_belief_evidence.json")
 
 
 if __name__ == "__main__":

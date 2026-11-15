@@ -50,10 +50,10 @@ def main():
         recomputed = verify.compute_fingerprint(con)
     finally:
         con.close()
-    print(f"recomputed fingerprint     {recomputed}   (db/verify.py compute_fingerprint)")
+    print(f"recomputed fingerprint     {recomputed}   (warehouse/verify.py compute_fingerprint)")
 
     ref_anchor, ref_fp, arch, dispatch = verify.reference_fingerprint()
-    print(f"db/README.md row           ({arch}, {dispatch}) -> {ref_fp}, reference anchor {ref_anchor}")
+    print(f"warehouse/README.md row    ({arch}, {dispatch}) -> {ref_fp}, reference anchor {ref_anchor}")
 
     built_anchor = anchor.build_anchor()
     print(f"anchor.build_anchor()      {built_anchor}")
@@ -62,11 +62,11 @@ def main():
     checks = [
         ("sidecar present", bool(meta)),
         ("recomputed == sidecar", recomputed == meta.get("content_fingerprint")),
-        ("recomputed == db/README.md row", recomputed == ref_fp),
+        ("recomputed == warehouse/README.md row", recomputed == ref_fp),
         (f"recomputed == {EXPECTED_FINGERPRINT}", recomputed == EXPECTED_FINGERPRINT),
         (f"build_anchor() == {EXPECTED_ANCHOR}", built_anchor == EXPECTED_ANCHOR),
         ("build_anchor() == sidecar anchor_date", built_anchor == meta.get("anchor_date")),
-        ("build_anchor() == db/README.md reference anchor", built_anchor == ref_anchor),
+        ("build_anchor() == warehouse/README.md reference anchor", built_anchor == ref_anchor),
     ]
     print()
     for label, good in checks:
