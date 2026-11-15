@@ -50,6 +50,12 @@ all: build verify test test-portability
 	@echo ""
 	@echo "all green — database is back at the reference anchor $(ANCHOR)"
 
+# Removes what the commands generate, and nothing git tracks: the database and its sidecar,
+# an index folder left by an earlier version,
+# and the result files written at the top of runs/. The logs under runs/generation/ are
+# never touched: the tracked ones are the only evidence for the published numbers, and an
+# untracked one is a paid run that has not been committed yet.
 clean:
 	rm -f warehouse/wine.duckdb warehouse/build_meta.json
-	rm -rf runs
+	rm -rf chroma
+	find runs -maxdepth 1 -type f -name '*.json' -delete
