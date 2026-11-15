@@ -34,7 +34,7 @@ The commands are the rows of freeze/tools/commands.tsv, in file order. A full ru
                               reject
   7. checks the frozen files again, and requires `git status --porcelain` to be empty.
 
-Four declared lists say what is NOT compared exactly, each entry with its reason: MASKED
+Four lists in this file say what is NOT compared exactly, each entry with its reason: MASKED
 (volatile fragments), SET_ORDER (lines whose member order varies between processes),
 UNPROVEN (keys nothing here checks, or that a producer prints from a literal) and
 UNPROVEN_LINES (lines a producer prints from a literal, so that a matching line is evidence of
@@ -55,8 +55,22 @@ with its reason. Under those conditions translation is one-to-one on every accep
 so two different outputs cannot be made equal by it. PINNED FILES, below, states how a pinned
 file is hashed.
 
+DECLARED CHANGES. freeze/tools/declared_changes.tsv lists every line a command prints
+differently since a fix (id, old, new, fix, reason): `old` is the whole line as the fixture has
+it, or as the command printed it before the fix; `new` is the whole line as the command prints
+it now, root removed and trailing whitespace stripped. Wherever a command of that id prints
+`new`, the line is translated back to `old` before anything is compared, exactly as a moved
+path is, so the comparison is against the fixture with the declared changes applied. A line
+of expected.json that is matched through an entry is counted as DECLARED ("changed by a
+declared fix"), not as proven. Before anything runs every entry must name a table row, and
+must leave every number of its line as it was: the digit runs of `old` and of `new` (with
+its paths translated back), each with the sign, point, dollar or percent sign that touches it,
+must be the same sequence. The one exception is a number named in NUMBER_CHANGES below, for
+the fix named there; the table cannot grant that to itself. An entry whose `new` line no
+command printed is a mismatch, and so is a command that still prints the `old` line beside it.
+
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
-MASKED, UNPROVEN or MISMATCH. A leaf that no comparison reached and no declaration covers is
+MASKED, UNPROVEN, DECLARED or MISMATCH. A leaf that no comparison reached and no declaration covers is
 UNACCOUNTED, which is a failure. Equality is strict on type: 1 equals neither True nor 1.0.
 
 Line-selection rule for layer d: split stdout into lines; strip trailing whitespace; replace
@@ -86,6 +100,11 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 TABLE = os.path.join(HERE, "commands.tsv")
 FROZEN = os.path.join(HERE, "frozen.sha256")
 RENAMES = os.path.join(HERE, "renames.tsv")
+DECLARED = os.path.join(HERE, "declared_changes.tsv")
+# NUMBER_CHANGES: fix -> (old literal, new literal). The only numbers a declared change may
+# change: in an entry of that fix, the old literal may become the new one. Empty unless a fix
+# was commissioned to change a printed number.
+NUMBER_CHANGES = {}
 RENAME_BASE = "14ff9dd452962bae9bc0d5fa1ec75fbdc2c061c2"     # the last commit before any rename
 EXPECTED = os.path.join(ROOT, "freeze", "expected.json")
 REFERENCE_ANCHOR = "2026-07-24"
@@ -490,6 +509,87 @@ class RenameMap:
 
 
 RMAP = RenameMap([])                # replaced in main() by the tracked map, once it has passed
+
+
+class DeclaredChanges:
+    """The rows of freeze/tools/declared_changes.tsv: (id, old, new, fix, reason)."""
+    HEADER = ["id", "old", "new", "fix", "reason"]
+    NUMBER = re.compile(r"[-+$.]?\d+%?")
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.by_id = {}
+        for n, (rid, old, new, _, _) in enumerate(rows):
+            self.by_id.setdefault(rid, {}).setdefault(new, (n, old))
+        self.run_lines = [0] * len(rows)          # lines of this run translated back
+        self.fixture_lines = [0] * len(rows)      # lines of expected.json matched through it
+        self.old_still_printed = [0] * len(rows)
+
+    @classmethod
+    def load(cls, path=None):
+        rows = []
+        with open(path or DECLARED, encoding="utf-8") as fh:
+            header = fh.readline().rstrip("\n").split("\t")
+            if header != cls.HEADER:
+                raise ValueError(f"unexpected header {header}")
+            for line in fh:
+                if line.strip():
+                    parts = line.rstrip("\n").split("\t")
+                    if len(parts) != 5:
+                        raise ValueError(f"not five columns: {line.rstrip()!r}")
+                    rows.append(tuple(parts))
+        return cls(rows)
+
+    @classmethod
+    def numbers(cls, text):
+        return cls.NUMBER.findall(text)
+
+    def problems(self, table_ids, rmap, allowed=None):
+        """Start check: every entry names a table row, changes its line, is listed once, and
+        changes no number (see NUMBER_CHANGES for the one exception)."""
+        allowed = NUMBER_CHANGES if allowed is None else allowed
+        out, seen = [], set()
+        for rid, old, new, fix, reason in self.rows:
+            where = f"{rid}  {old!r} -> {new!r}"
+            if rid not in table_ids:
+                out.append(f"no table row has this id: {where}")
+            if not fix.strip() or not reason.strip():
+                out.append(f"an entry needs its fix and its reason: {where}")
+            if old != old.rstrip() or new != new.rstrip() or not new.strip():
+                out.append(f"a line is given without trailing whitespace, and is not empty: {where}")
+            if old == new:
+                out.append(f"old and new are the same line: {where}")
+            if (rid, new) in seen:
+                out.append(f"new line listed twice for one id: {where}")
+            seen.add((rid, new))
+            was = old
+            if fix in allowed:
+                was = old.replace(*allowed[fix])
+            if self.numbers(was) != self.numbers(rmap.to_old(new)[0]):
+                out.append(f"changes a number, which a declared change may not do: {where}")
+        return out
+
+    def back(self, rid, text):
+        """A command's output with every declared new line replaced by its old line."""
+        table = self.by_id.get(rid)
+        if not table:
+            return text
+        lines = text.split("\n")
+        for i, line in enumerate(lines):
+            hit = table.get(line.rstrip())
+            if hit:
+                lines[i] = hit[1]
+        return "\n".join(lines)
+
+    def entry(self, rid, line):
+        """(index, old line) if `line`, as printed, is the new line of an entry of this id."""
+        return self.by_id.get(rid, {}).get(line)
+
+    def reason(self, n):
+        return f"changed by a declared fix ({self.rows[n][3]}): {self.rows[n][4]}"
+
+
+DMAP = DeclaredChanges([])          # replaced in main() by the tracked list, once it has passed
 
 # PINNED FILES. freeze/tools/frozen.sha256 pins every file by its old path and by the bytes it
 # had in the frozen export. A pinned file is compared with its pin on RAW BYTES, with one
@@ -1078,7 +1178,10 @@ class Ledger:
                 raise SystemExit(f"acceptance: unknown SET_ORDER kind {kind!r}")
         return lines
 
-    def compare_lines(self, rid, exp_lines, act_lines):
+    def compare_lines(self, rid, exp_lines, act_lines, declared=None):
+        """`declared`: old line -> entry index, for the lines of this run that a declared
+        change translated back."""
+        declared = declared or {}
         base = ("commands", rid, "stdout_numeric_lines")
         self.lines_expected += len(exp_lines)
         self.lines_actual += len(act_lines)
@@ -1093,7 +1196,11 @@ class Ledger:
         for tag, i1, i2, j1, j2 in sm.get_opcodes():
             if tag == "equal":
                 for i in range(i1, i2):
-                    if literal[i]:
+                    n = declared.get(act_lines[j1 + i - i1])
+                    if n is not None:
+                        DMAP.fixture_lines[n] += 1
+                        self.mark(base + (i,), "declared", DMAP.reason(n))
+                    elif literal[i]:
                         self.mark(base + (i,), "unproven", literal[i])
                     else:
                         self.mark(base + (i,), "masked" if em[i][1] else "proven", em[i][1])
@@ -1275,8 +1382,12 @@ class Capture:
             return self.clean(fh.read().decode("utf-8", errors="replace"))
 
     def text(self, rid, stream="stdout"):
-        """A captured stream as the comparisons read it: root removed, paths in the old vocabulary."""
-        return RMAP.to_old(self.cleaned(rid, stream))[0]
+        """A captured stream as the comparisons read it: root removed, declared changes
+        translated back, paths in the old vocabulary."""
+        t = self.cleaned(rid, stream)
+        if stream in ("stdout", "stderr"):
+            t = DMAP.back(rid, t)
+        return RMAP.to_old(t)[0]
 
     def command(self, row):
         """A table row's command string in the old vocabulary."""
@@ -1299,8 +1410,13 @@ class Capture:
         return any(p.search(s) for p in self.leaks)
 
     def numeric_lines(self, rid):
-        keep, dropped = [], 0
+        """(kept lines, dropped count, {kept line: entry index} for the lines a declared
+        change translated back)."""
+        keep, dropped, declared = [], 0, {}
         for line in self.cleaned(rid).splitlines():
+            hit = DMAP.entry(rid, line.rstrip())
+            if hit:
+                line = hit[1]
             line, k = RMAP.to_old(line.rstrip())      # before the digit test: a digit in a new
             if not re.search(r"\d", line):            # path must not change which lines count
                 continue
@@ -1309,7 +1425,9 @@ class Capture:
                 continue
             self.lines_translated += bool(k)
             keep.append(line)
-        return keep, dropped
+            if hit:
+                declared[line] = hit[0]
+        return keep, dropped, declared
 
 
 def log_lines(rel):
@@ -1356,8 +1474,8 @@ def compare_all(expected, rows, cap, ledger):
             continue
         base = ("commands", rid)
         ledger.compare(base + ("exit_code",), exp["exit_code"], cap.exit(rid))
-        lines, dropped = cap.numeric_lines(rid)
-        ledger.compare_lines(rid, exp["stdout_numeric_lines"], lines)
+        lines, dropped, declared = cap.numeric_lines(rid)
+        ledger.compare_lines(rid, exp["stdout_numeric_lines"], lines, declared)
         ledger.compare(base + ("dropped_lines",), exp["dropped_lines"], dropped)
         if exp.get("command") is not None and row["source"] == "manifest":
             ledger.compare(base + ("command",), exp["command"], cap.command(row))
@@ -1609,6 +1727,27 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
         if not n:
             ledger.fail(f"STALE_ALLOWED entry {rid}  {text!r}", "declared but matches no line")
 
+    # every declared change: its new line was printed by its command, and its old line no more
+    for row in rows:
+        table = DMAP.by_id.get(row["id"], {})
+        olds = {old: n for n, old in table.values()}
+        for stream in ("stdout", "stderr"):
+            if not table:
+                break
+            for line in cap.cleaned(row["id"], stream).splitlines():
+                hit = table.get(line.rstrip())
+                if hit:
+                    DMAP.run_lines[hit[0]] += 1
+                if line.rstrip() in olds:
+                    DMAP.old_still_printed[olds[line.rstrip()]] += 1
+    for n, (rid, old, new, fix, _) in enumerate(DMAP.rows):
+        if not DMAP.run_lines[n]:
+            ledger.fail(f"declared change {rid}  {new!r} ({fix})",
+                        "declared but matches nothing: the command did not print this line")
+        if DMAP.old_still_printed[n]:
+            ledger.fail(f"declared change {rid}  {old!r} ({fix})",
+                        "the command still prints the old line of this entry")
+
     # rows that prove no key of the fixture: their own output must say they passed
     for row in rows:
         want = {"s6_01_check_portable_selftest": "SELF-TEST PASS",
@@ -1785,8 +1924,9 @@ def summarise(ledger, rows, record, replay, cap):
     print(f"rows in the table: {len(rows)}    rows run: {len(record['rows'])}    "
           f"seconds in commands: {sum(r['seconds'] for r in record['rows'].values()):.0f}")
     print(f"expected.json keys (leaves): {len(ledger.leaves)}")
-    for state in ("proven", "masked", "unproven", "mismatch", "unaccounted"):
-        print(f"  {state:12} {counts.get(state, 0)}")
+    for state in ("proven", "masked", "unproven", "declared", "mismatch", "unaccounted"):
+        print(f"  {state:12} {counts.get(state, 0)}"
+              + ("    (changed by a declared fix)" if state == "declared" else ""))
     ok = sum(1 for _, good, _ in ledger.assertions if good)
     print(f"extra assertions: {ok} passed, {len(ledger.assertions) - ok} failed")
     print(f"numeric lines compared: {ledger.lines_expected} in expected.json against "
@@ -1804,15 +1944,16 @@ def summarise(ledger, rows, record, replay, cap):
     for path, (state, why) in ledger.state.items():
         g = groups.setdefault(path[0], {"n": {}, "why": {}})
         g["n"][state] = g["n"].get(state, 0) + 1
-        if state in ("masked", "unproven"):
+        if state in ("masked", "unproven", "declared"):
             g["why"][(state, why)] = g["why"].get((state, why), 0) + 1
     print(f"  {'group':20} {'keys':>6} {'proven':>7} {'masked':>7} {'unproven':>9} "
-          f"{'mismatch':>9} {'unaccounted':>12}")
+          f"{'declared':>9} {'mismatch':>9} {'unaccounted':>12}")
     for name in ledger.expected:
         g = groups.get(name, {"n": {}, "why": {}})
         n = g["n"]
         print(f"  {name:20} {sum(n.values()):6} {n.get('proven', 0):7} {n.get('masked', 0):7} "
-              f"{n.get('unproven', 0):9} {n.get('mismatch', 0):9} {n.get('unaccounted', 0):12}")
+              f"{n.get('unproven', 0):9} {n.get('declared', 0):9} {n.get('mismatch', 0):9} "
+              f"{n.get('unaccounted', 0):12}")
         for (state, why), k in sorted(g["why"].items(), key=lambda x: (x[0][0], -x[1])):
             print(f"      {state:8} {k:4}  {why}")
     print()
@@ -1835,6 +1976,10 @@ def summarise(ledger, rows, record, replay, cap):
     print("STALE_ALLOWED, by entry (lines of this run that name an old path from frozen data):")
     for (rid, text, why), n in zip(STALE_ALLOWED, getattr(cap, "stale_allowed", [])):
         print(f"  {n:4}  {rid}  {text!r}  —  {why}")
+    print("DECLARED CHANGES, by entry of freeze/tools/declared_changes.tsv (lines of "
+          "expected.json matched through it / lines of this run translated back):")
+    for (rid, old, new, fix, why), k, r in zip(DMAP.rows, DMAP.fixture_lines, DMAP.run_lines):
+        print(f"  {k:4} / {r:<4}  {rid}  ({fix})  {old!r} -> {new!r}  —  {why}")
     print("EXCLUDED freeze commands (not in the table):")
     for rid, why in EXCLUDED.items():
         print(f"        {rid}  —  {why}")
@@ -1890,7 +2035,7 @@ def main(argv):
     if args.replay and args.scratch:
         ap.error("--scratch has no meaning together with --replay")
 
-    global RMAP
+    global RMAP, DMAP
     frozen = load_frozen()
     try:
         rmap = RenameMap.load()
@@ -1914,6 +2059,16 @@ def main(argv):
         print("acceptance: refusing to start, freeze/tools/renames.tsv does not hold:\n  "
               + "\n  ".join(problems[:20]), file=sys.stderr)
         return 2
+    try:
+        dmap = DeclaredChanges.load()
+        problems = dmap.problems({row["id"] for row in rows}, rmap)
+    except (OSError, ValueError) as e:
+        problems = [f"{type(e).__name__}: {e}"]
+    if problems:
+        print("acceptance: refusing to start, freeze/tools/declared_changes.tsv does not hold:\n  "
+              + "\n  ".join(problems[:20]), file=sys.stderr)
+        return 2
+    DMAP = dmap
     problems = verify_frozen(frozen, skip=("freeze/expected.json",) if args.expected else ())
     if problems:
         print("acceptance: refusing to start, frozen files do not have their recorded hashes:\n  "

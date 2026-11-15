@@ -288,6 +288,39 @@ clone; row eval/stage5/manifests/C0R.json retrieval/manifests/C0R.json generated
 x G4 2 "path nested in or overlapping another" "two rows, one path the tail of the other" python3 $HC --replay $S/pl
 clone; row eval/runs/ runs/ prefix; gitc commit -qam "prefix"
 x G5 2 "unknown kind 'prefix'" "a folder-prefix row" python3 $HC --replay $S/pl
+echo "## declared changes, on a scratch clone with planted entries"
+# dc <old> <new> [fix] [id]: a clone whose declared_changes.tsv gains one entry
+DCID=s2_s6summary_C5b_vs_C5a
+DCOLD=$(grep -m1 'COMMON SET n=34' $BASE/$DCID.stdout | sed 's/[[:space:]]*$//')
+DCNEW=$(printf '%s' "$DCOLD" | sed 's/COMMON SET/SHARED SET/')
+DCNUM=$(printf '%s' "$DCOLD" | sed 's/COMMON SET n=34/SHARED SET n=35/')
+dc() { clone; printf '%s\t%s\t%s\t%s\t%s\n' "${4:-$DCID}" "$1" "$2" "${3:-planted}" "planted test" >> $CL/freeze/tools/declared_changes.tsv
+       gitc commit -qam "planted declared change"; }
+# what a run after that fix would have printed
+dcprinted() { python3 - "$S/pl/$DCID.stdout" "$DCOLD" "$1" <<'PY'
+import sys
+p, old, new = sys.argv[1:]; L = open(p).read().split("\n")
+n = sum(l.rstrip() == old for l in L); assert n == 1, n
+open(p, "w").write("\n".join(new if l.rstrip() == old else l for l in L))
+PY
+}
+[ -n "$DCOLD" ] || say "DC | setup | - | - | UNEXPECTED | the capture has no COMMON SET n=34 line |"
+dc "$DCOLD" "$DCNEW"; fresh; dcprinted "$DCNEW"
+tc DC0 pass "one declared change of text beside a number; the capture prints the new line"
+n=$(grep -c '^  declared     1    (changed by a declared fix)$' $S/pl.out); k=$(grep -c "^     1 / 1     $DCID  (planted)" $S/pl.out)
+v=UNEXPECTED; [ "$n" = 1 ] && [ "$k" = 1 ] && v=as-wanted; say "DC0c | counted declared | - | - | $v | the ledger counts 1 key as declared, and the entry 1 fixture line / 1 run line |"
+fresh; dcprinted "$DCNEW"; forge
+t DC1 FAIL "the same new line printed with no entry declaring it"
+dc "$DCOLD" "$DCNEW"; fresh
+tc DC2 FAIL "an unused entry: declared, and the capture still prints the old line"
+dc "$DCOLD" "$DCNEW"; fresh; dcprinted "$DCNEW"; printf '%s\n' "$DCOLD" >> $S/pl/$DCID.stdout
+tc DC3 FAIL "the new line is printed and the old line is printed too"
+dc "$DCOLD" "$DCNUM"; fresh; dcprinted "$DCNUM"; (cd $CL && python3 $S/forge.py $S/pl)
+x DC4 2 "changes a number, which a declared change may not do" "an entry that changes a number (n=34 -> n=35) is refused" python3 $HC --replay $S/pl
+dc "$DCOLD" "$DCNEW" planted s2_99_no_such_row
+x DC5 2 "no table row has this id" "an entry for an id the table does not have" python3 $HC --replay $S/pl
+dc "$DCOLD" "$DCNEW"; printf 'x\ty\n' >> $CL/freeze/tools/declared_changes.tsv; gitc commit -qam "short row"
+x DC6 2 "not five columns" "a row of the list with two columns" python3 $HC --replay $S/pl
 rm -rf $CL
 
 echo "## the syntax-tree comparison"
