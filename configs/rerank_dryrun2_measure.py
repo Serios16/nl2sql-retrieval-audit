@@ -82,7 +82,7 @@ def main():
     p(f"  context: median {statistics.median(toks):.0f} tok  max {max(toks)}   "
       f"chunks median {statistics.median(n_ch):.0f}   register {reg}/49")
     p("")
-    need = [(q, t) for q in ANS for t in refs[q] if t in metrics_modUNDER()]
+    need = [(q, t) for q in ANS for t in sorted(refs[q]) if t in metrics_modUNDER()]
     before = sum(1 for q, t in need if t in c1["entries"][q]["chunks"])
     after = sum(1 for q, t in need if t in c4["entries"][q]["chunks"])
     lo, hi = _wilson(after, len(need))

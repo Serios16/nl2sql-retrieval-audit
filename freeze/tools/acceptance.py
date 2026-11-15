@@ -35,7 +35,7 @@ The commands are the rows of freeze/tools/commands.tsv, in file order. A full ru
   7. checks the frozen files again, and requires `git status --porcelain` to be empty.
 
 Four lists in this file say what is NOT compared exactly, each entry with its reason: MASKED
-(volatile fragments), SET_ORDER (lines whose member order varies between processes),
+(volatile fragments), SET_ORDER (lines whose member order the fixture recorded arbitrarily),
 UNPROVEN (keys nothing here checks, or that a producer prints from a literal) and
 UNPROVEN_LINES (lines a producer prints from a literal, so that a matching line is evidence of
 nothing). EXCLUDED names the freeze commands
@@ -316,26 +316,33 @@ UNPROVEN_LINES = [
 ]
 
 
-# SET_ORDER: (id pattern, kind, line pattern, reason). Lines on which a producer prints the
-# members of a Python set in iteration order, which differs between processes (D119). Only
-# the named lines of the named ids are affected; every other line of those ids is exact.
+# SET_ORDER: (id pattern, kind, line pattern, reason). Lines on which the fixture recorded the
+# members of a Python set in the order the set iterated in when the freeze ran, an order that
+# differs between processes. The producers print these lines sorted now, so their output is the
+# same in every process; the fixture's order stays arbitrary, and the lines are compared
+# without regard to member order. Only the named lines of the named ids are affected; every
+# other line of those ids is exact.
 #   adjacent_lines  a run of two or more adjacent lines matching the pattern is compared as an
 #                   unordered group
 #   set_literal     on a line matching the pattern, each printed {...} literal is compared as a
 #                   set of its members
 SET_ORDER = [
     (r"s2_20_c4_measure", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
-     "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
-     "remove when D119 is fixed"),
+     "the two B07 rows under DEGRADED SEVEN: the producer now prints them sorted by table "
+     "name, but the fixture recorded the order a set happened to iterate in at the freeze, "
+     "so the two lines are still compared as an unordered pair"),
     (r"s4_02_c3_dryrun", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
-     "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
-     "remove when D119 is fixed"),
+     "the two B07 rows under DEGRADED SEVEN: the producer now prints them sorted by table "
+     "name, but the fixture recorded the order a set happened to iterate in at the freeze, "
+     "so the two lines are still compared as an unordered pair"),
     (r"s4_03_c3_redesign", "adjacent_lines", r"^\s+B07 -> \S+\s+\S+$",
-     "the two B07 rows under DEGRADED SEVEN come from iterating a set of table names; "
-     "remove when D119 is fixed"),
+     "the two B07 rows under DEGRADED SEVEN: the producer now prints them sorted by table "
+     "name, but the fixture recorded the order a set happened to iterate in at the freeze, "
+     "so the two lines are still compared as an unordered pair"),
     (r"s2_41_test_stage5", "set_literal",
      r"^\s+(T02 == exactly its two real tables|T01 has 2 tables \(alias not counted\))\s",
-     "the test prints str() of a set of table names; remove when D119 is fixed"),
+     "the test now prints the members sorted, but the fixture recorded str() of a set, in the "
+     "order it happened to iterate in at the freeze, so the members are still compared as a set"),
 ]
 
 

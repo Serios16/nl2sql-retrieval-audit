@@ -21,6 +21,12 @@ from retrieval import retriever as retr_mod                   # noqa: E402
 problems = []
 
 
+def show_set(members):
+    """A set printed as a set literal with its members sorted: str() of a set follows the
+    iteration order, which differs from one process to the next."""
+    return "{" + ", ".join(repr(m) for m in sorted(members)) + "}"
+
+
 def check(label, ok, detail=""):
     print(f"    {label:63} {'OK' if ok else 'PROBLEM'}  {detail}")
     if not ok:
@@ -105,8 +111,8 @@ def main():
     print("[5] reference tables (D18):")
     refs = metrics_mod.all_reference_sets({c["id"] for c in cs if not c["id"].startswith("_")})
     check("T02 == exactly its two real tables",
-          refs["T02"] == {"visit_activity", "territory_assignment_history"}, str(refs["T02"]))
-    check("T01 has 2 tables (alias not counted)", len(refs["T01"]) == 2, str(refs["T01"]))
+          refs["T02"] == {"visit_activity", "territory_assignment_history"}, show_set(refs["T02"]))
+    check("T01 has 2 tables (alias not counted)", len(refs["T01"]) == 2, show_set(refs["T01"]))
     check("49 reference sets, none empty", len(refs) == 49 and all(refs.values()))
 
     print("[6] C0 render unchanged by the corpus_override change:")

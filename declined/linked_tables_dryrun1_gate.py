@@ -166,7 +166,7 @@ def run():
     # ---- the degraded seven, with the interval ----
     a("  DEGRADED SEVEN — before/after expansion (measured caveat: exercised on 3 tables")
     a("  across 6 questions, so report the count and the interval, not a bare percentage):")
-    need = [(q, t) for q in ANSWERABLE for t in refs[q] if t in metrics_mod.UNDERDOCUMENTED]
+    need = [(q, t) for q in ANSWERABLE for t in sorted(refs[q]) if t in metrics_mod.UNDERDOCUMENTED]
     before = sum(1 for q, t in need if t in c1["entries"][q]["chunks"])
     after = 0
     for q, t in need:

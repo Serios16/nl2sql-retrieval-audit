@@ -119,7 +119,7 @@ def main():
         for q in lost:
             p(f"    {q}: missing {', '.join(new[q]['missing'])}   base {len(new[q]['base'])} chunks")
     p("")
-    need = [(q, t) for q in ANSWERABLE for t in refs[q] if t in metrics_mod.UNDERDOCUMENTED]
+    need = [(q, t) for q in ANSWERABLE for t in sorted(refs[q]) if t in metrics_mod.UNDERDOCUMENTED]
     after = sum(1 for q, t in need if t in new[q]["chunks"])
     before = sum(1 for q, t in need if t in c1["entries"][q]["chunks"])
     lo, hi = _wilson(after, len(need))
