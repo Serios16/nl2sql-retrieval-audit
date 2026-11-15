@@ -62,7 +62,7 @@ def main():
         check("injected trap phrase is caught", True)
     # whitelist: any other file list is refused
     try:
-        chunks_mod.build_chunks(whitelist=[os.path.join(chunks_mod.ROOT, "docs")])
+        chunks_mod.build_chunks(whitelist=[os.path.join(chunks_mod.ROOT, "grading")])
         check("non-whitelist input refused", False, "accepted a directory")
     except AssertionError:
         check("non-whitelist input refused", True)
