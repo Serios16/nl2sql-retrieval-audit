@@ -1,9 +1,11 @@
 """
-eval/stage5/retriever.py — dense index, RRF fusion, budget-fill.
+eval/stage5/retriever.py — dense ranking, RRF fusion, budget-fill.
 
-Dense: sentence-transformers/all-MiniLM-L6-v2 on CPU, embeddings computed here and handed to
-Chroma — Chroma's own default embedder never runs. The collection under chroma/ is a
-rebuildable artifact (gitignored); the frozen manifest is the evidence.
+Dense: sentence-transformers/all-MiniLM-L6-v2 on CPU. The chunk embeddings are computed here,
+once per Retriever, and kept in memory; every chunk is ranked against the question by cosine
+distance, exactly, ties broken by chunk id. There is no index: with 42 chunks an exhaustive
+ranking costs nothing, and an approximate index can answer with fewer chunks than it holds,
+which silently drops them from the fused ranking. The frozen manifest is the evidence.
 
 Fusion: reciprocal rank fusion, hand-implemented. score(d) = sum over rankers of
 1/(K + rank), K = 60, ranks 1-based, ties broken by chunk id.
@@ -27,7 +29,6 @@ from retrieval import bm25 as bm25_mod                        # noqa: E402
 from retrieval import chunks as chunks_mod                    # noqa: E402
 
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-CHROMA_DIR = os.path.join(ROOT, "chroma")
 RRF_K = 60
 BUDGET = 6500          # gemini-est tokens, mid-band of the 6-7k owned by build_map.md
 PROMPT_OVERHEAD = 297  # rules + question + framing, measured median (build_map.md)
@@ -39,27 +40,18 @@ class Retriever:
         self.ids = [c["id"] for c in self.chunks]
         self.by_id = {c["id"]: c for c in self.chunks}
         self.bm25 = bm25_mod.BM25([bm25_mod.tokenize(c["text"]) for c in self.chunks])
-        self._collection = None
+        self._embeddings = None
         self._model = None
 
     # ---------------- dense ---------------- #
     def _ensure_dense(self):
-        if self._collection is not None:
+        if self._embeddings is not None:
             return
-        import chromadb
+        import numpy as np
         from sentence_transformers import SentenceTransformer
         self._model = SentenceTransformer(EMBED_MODEL, device="cpu")
-        client = chromadb.PersistentClient(path=CHROMA_DIR)
-        # get_or_create + upsert, NOT delete + create: a delete invalidates the collection
-        # handle of any other live Retriever on the same path (found by the determinism
-        # probe running two instances interleaved). Upsert with deterministic ids is
-        # idempotent, so a stale collection is overwritten in place, never dropped.
-        col = client.get_or_create_collection("schema_chunks",
-                                              metadata={"hnsw:space": "cosine"})
         emb = self._model.encode([c["text"] for c in self.chunks], normalize_embeddings=True)
-        col.upsert(ids=self.ids, embeddings=emb.tolist(),
-                   documents=[c["id"] for c in self.chunks])  # payload = id; text in chunks
-        self._collection = col
+        self._embeddings = np.asarray(emb, dtype=np.float64)
 
     def model_revision(self):
         self._ensure_dense()
@@ -75,11 +67,17 @@ class Retriever:
 
     def dense_ranking(self, question):
         self._ensure_dense()
+        import numpy as np
         emb = self._model.encode([question], normalize_embeddings=True)
-        res = self._collection.query(query_embeddings=emb.tolist(), n_results=len(self.ids))
-        ids, dists = res["ids"][0], res["distances"][0]
+        # cosine distance of every chunk to the question, from the embeddings held in memory
+        # (both sides are unit vectors); float64, so no ordering depends on float32 rounding
+        dists = (1.0 - self._embeddings @ np.asarray(emb[0], dtype=np.float64)).tolist()
         # order by distance ascending, ties by id — deterministic
-        return [i for i, _ in sorted(zip(ids, dists), key=lambda t: (t[1], t[0]))]
+        ranking = [i for i, _ in sorted(zip(self.ids, dists), key=lambda t: (t[1], t[0]))]
+        if len(ranking) != len(self.ids):
+            raise RuntimeError(f"dense ranking holds {len(ranking)} chunks, the corpus has "
+                               f"{len(self.ids)}: refusing to rank an incomplete corpus")
+        return ranking
 
     def rrf(self, *rankings):
         score = {}
