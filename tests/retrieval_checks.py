@@ -60,12 +60,17 @@ def main():
         check("injected trap phrase is caught", False, "assertion did not fire")
     except AssertionError:
         check("injected trap phrase is caught", True)
-    # whitelist: any other file list is refused
+    # whitelist: any other file list is refused. The planted input is the answer key
+    # itself, and only the whitelist's own refusal counts: a later failure of any kind
+    # would mean the indexer had already opened the file.
     try:
-        chunks_mod.build_chunks(whitelist=[os.path.join(chunks_mod.ROOT, "grading")])
-        check("non-whitelist input refused", False, "accepted a directory")
-    except AssertionError:
-        check("non-whitelist input refused", True)
+        chunks_mod.build_chunks(
+            whitelist=[os.path.join(chunks_mod.ROOT, "grading", "known_traps.md")])
+        check("non-whitelist input refused", False, "accepted grading/known_traps.md")
+    except Exception as e:
+        refused = isinstance(e, AssertionError) and "indexer whitelist must be exactly" in str(e)
+        check("non-whitelist input refused", refused,
+              "" if refused else f"not refused by the whitelist: {type(e).__name__}: {str(e)[:80]}")
     # cl100k figures reconcile with the build_map table (owner) within 2%
     by_id = {c["id"]: c["cl100k"] for c in cs}
     for name, want in (("quarterly_target_plan", 1470), ("_register", 951),
