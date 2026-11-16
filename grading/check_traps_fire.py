@@ -15,7 +15,7 @@ script runs the wrong query and the reference query side by side and asserts the
 matches that prediction. A reference query that is wrong usually breaks the relationship.
 
 Right-hand side  = eval/reference/<id>.sql (the actual evaluation ground truth)
-Left-hand side   = the wrong query from grading/known_traps.md (shared with tests/grader_checks.py)
+Left-hand side   = the wrong query from grading/known_traps.md (grading/wrong_queries.py)
 
 Usage:  python grading/check_traps_fire.py            # table + verdicts
         python grading/check_traps_fire.py --verbose  # add per-trap register quotes
@@ -33,7 +33,7 @@ ROOT = os.path.dirname(HERE)
 DB = os.path.join(ROOT, "warehouse", "wine.duckdb")
 REFDIR = os.path.join(ROOT, "grading", "reference")
 sys.path.insert(0, ROOT)
-from tests.grader_checks import WRONG  # noqa: E402  (single source for the wrong queries)
+from grading.wrong_queries import WRONG  # noqa: E402  (single source for the wrong queries)
 from grading.dates import anchored    # noqa: E402  (bind CURRENT_DATE to the build anchor)
 
 # Direction / magnitude predicted by grading/known_traps.md.

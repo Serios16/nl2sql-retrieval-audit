@@ -47,30 +47,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 from core import gold_questions                      # noqa: E402
-from grading.dates import PERIODS, anchored  # noqa: E402
+from grading.dates import KNOWN_NON_PORTABLE, PERIODS, anchored  # noqa: E402
 from grading.grader import load_reference_sql  # noqa: E402
 
 GENERATE = os.path.join(ROOT, "warehouse", "build.py")
 DB = os.path.join(ROOT, "warehouse", "wine.duckdb")
 META = os.path.join(ROOT, "warehouse", "build_meta.json")
 REFERENCE_ANCHOR = "2026-07-24"
-
-# Questions known NOT to be portable, with the reason. These are PARKED generator defects,
-# not excused failures: they are printed on every run so the limitation stays visible, and
-# any question that becomes non-portable OUTSIDE this set fails the run.
-#
-# T14/T33 pin a SKU and ask about "next quarter". warehouse/build.py builds supply_forecast from
-#   periods = [date(GEN_DATE.year, m, 1) for m in range(1, 13)]
-# — only the anchor's calendar year — and gives each sampled SKU 4 RANDOM months out of it.
-# So at an October anchor the next quarter (Jan-Mar of the following year) does not exist for
-# any SKU, and at other anchors a given SKU usually misses it. Fixing it means always emitting
-# the three next-quarter months for every sampled SKU and drawing the sample deterministically
-# so a pinned SKU survives a rebuild — a generator change, hence parked.
-KNOWN_NON_PORTABLE = {
-    "T14": "pinned SKU has no next-quarter forecast at some anchors (generator: supply_forecast periods)",
-    "T33": "pinned SKU has no next-quarter forecast at some anchors (generator: supply_forecast periods)",
-}
-
 
 def add_months(d, n):
     y, m = d.year + (d.month - 1 + n) // 12, (d.month - 1 + n) % 12 + 1

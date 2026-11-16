@@ -183,7 +183,7 @@ def counterfactual(records, graded):
     actually differs between the two anchors — because on the rest a hardcoded constant passes
     both executions and a pass there is not evidence of anything.
     """
-    from tests.date_portability import KNOWN_NON_PORTABLE
+    from grading.dates import KNOWN_NON_PORTABLE
     excluded = set(KNOWN_NON_PORTABLE)
 
     con = duckdb.connect(DB, read_only=True)

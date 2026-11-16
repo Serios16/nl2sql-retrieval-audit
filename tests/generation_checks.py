@@ -276,7 +276,7 @@ def test_counterfactual(run_rebuilds=False):
     if not run_rebuilds:
         print("      SKIPPED (pass --counterfactual to rebuild at both anchors)")
         return
-    from tests.date_portability import KNOWN_NON_PORTABLE
+    from grading.dates import KNOWN_NON_PORTABLE
     excluded = set(KNOWN_NON_PORTABLE)
     check("exclusions derived from the portability test, not hardcoded",
           excluded == {"T14", "T33"}, str(sorted(excluded)))

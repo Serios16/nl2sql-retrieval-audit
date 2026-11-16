@@ -210,3 +210,20 @@ PERIODS = {
 QCODE_THIS = "year(CURRENT_DATE)::VARCHAR || '-Q' || quarter(CURRENT_DATE)::VARCHAR"
 QCODE_LAST = ("year(CURRENT_DATE - INTERVAL 3 MONTH)::VARCHAR || '-Q' || "
               "quarter(CURRENT_DATE - INTERVAL 3 MONTH)::VARCHAR")
+
+
+# Questions known NOT to be portable, with the reason. These are PARKED generator defects,
+# not excused failures: tests/date_portability.py prints them on every run so the limitation
+# stays visible, and any question that becomes non-portable OUTSIDE this set fails the run.
+#
+# T14/T33 pin a SKU and ask about "next quarter". warehouse/build.py builds supply_forecast from
+#   periods = [date(GEN_DATE.year, m, 1) for m in range(1, 13)]
+# — only the anchor's calendar year — and gives each sampled SKU 4 RANDOM months out of it.
+# So at an October anchor the next quarter (Jan-Mar of the following year) does not exist for
+# any SKU, and at other anchors a given SKU usually misses it. Fixing it means always emitting
+# the three next-quarter months for every sampled SKU and drawing the sample deterministically
+# so a pinned SKU survives a rebuild — a generator change, hence parked.
+KNOWN_NON_PORTABLE = {
+    "T14": "pinned SKU has no next-quarter forecast at some anchors (generator: supply_forecast periods)",
+    "T33": "pinned SKU has no next-quarter forecast at some anchors (generator: supply_forecast periods)",
+}
