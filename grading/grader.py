@@ -70,11 +70,10 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 from core import gold_questions  # noqa: E402
 from grading.dates import anchored, build_anchor  # noqa: E402
+from grading.dates import DB_PATH, BUILD_META  # noqa: E402  (WINE_DB, or warehouse/)
 
-DB_PATH = os.path.join(ROOT, "warehouse", "wine.duckdb")
 REFDIR = os.path.join(HERE, "reference")
 RUNDIR = os.path.join(ROOT, "runs")
-BUILD_META = os.path.join(ROOT, "warehouse", "build_meta.json")
 
 HARNESS_VERSION = "2.0"
 

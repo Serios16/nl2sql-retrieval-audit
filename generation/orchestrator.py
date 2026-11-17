@@ -32,7 +32,7 @@ from generation import prompt as prompt_mod                     # noqa: E402
 from generation.client import RETRYABLE, Completion             # noqa: E402
 
 RUNDIR = os.path.join(ROOT, "runs", "generation")
-BUILD_META = os.path.join(ROOT, "warehouse", "build_meta.json")
+BUILD_META = grader.BUILD_META                  # grading/dates.py: WINE_DB, or warehouse/
 
 MODEL_A = "gemini-3.5-flash-lite"
 PRIMARY_ANCHOR = "2026-07-24"

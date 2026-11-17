@@ -26,7 +26,20 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BUILD_META = os.path.join(ROOT, "warehouse", "build_meta.json")
+# The database the graders read, and its build sidecar. Unset WINE_DB: warehouse/wine.duckdb and
+# warehouse/build_meta.json, as always. WINE_DB=PATH: the database file at PATH, and the sidecar
+# beside it with ".duckdb" replaced by ".build_meta.json"; that sidecar must exist, so the anchor
+# never falls back to the wall clock for a database named this way.
+_WINE_DB = os.environ.get("WINE_DB")
+if _WINE_DB:
+    DB_PATH = os.path.abspath(_WINE_DB)
+    BUILD_META = os.path.splitext(DB_PATH)[0] + ".build_meta.json"
+    if not os.path.isfile(DB_PATH) or not os.path.isfile(BUILD_META):
+        raise SystemExit(f"WINE_DB={_WINE_DB}: need the database file and its sidecar "
+                         f"{BUILD_META}")
+else:
+    DB_PATH = os.path.join(ROOT, "warehouse", "wine.duckdb")
+    BUILD_META = os.path.join(ROOT, "warehouse", "build_meta.json")
 
 
 def build_anchor():

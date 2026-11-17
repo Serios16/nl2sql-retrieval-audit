@@ -24,6 +24,10 @@ that is absent scores as a failure, as the harness's own denominator rule requir
 and denominator are printed separately and a gap between them is visible.
 
     python3 reports/held_out_split.py
+    python3 reports/held_out_split.py --allow-mismatch     every log, at a database of another
+                                                           seed; each row is marked hybrid
+
+The database is warehouse/wine.duckdb, or the one WINE_DB names (grading/dates.py).
 """
 import json
 import os
@@ -102,12 +106,12 @@ def tally(qs, runs, outcome, present):
             "rate_pct": round(100 * sum(per_run) / den, 1)}
 
 
-def main():
+def main(allow_mismatch=False):
     lists = load_list()
     rows = []
     for label, log, allow in CONFIGS:
         path = os.path.join(ROOT, LOGS, log)
-        records, runs, outcome, fp, disagree = grade(path, allow)
+        records, runs, outcome, fp, disagree = grade(path, allow or allow_mismatch)
         present = {(r["question_id"], r["run_index"]) for r in records}
         rows.append({
             "config": label,
@@ -193,4 +197,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser(description="The held-out split, graded from the list alone.")
+    ap.add_argument("--allow-mismatch", action="store_true",
+                    help="grade every log even when its fingerprint differs from the built "
+                         "database's (a new seed); each such row is marked hybrid")
+    main(ap.parse_args().allow_mismatch)

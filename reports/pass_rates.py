@@ -46,7 +46,7 @@ from grading import grader                                               # noqa:
 from generation import orchestrator as orch                      # noqa: E402
 
 DEFAULT_LOG = os.path.join(ROOT, "runs", "generation", "C0_raw.jsonl")
-DB = os.path.join(ROOT, "warehouse", "wine.duckdb")
+DB = grader.DB_PATH                             # grading/dates.py: WINE_DB, or warehouse/
 
 ANSWERABLE = [q for q, s in gold_questions.SPEC.items() if s["category"] != "DECLINE"]
 DECLINES = [q for q, s in gold_questions.SPEC.items() if s["category"] == "DECLINE"]
