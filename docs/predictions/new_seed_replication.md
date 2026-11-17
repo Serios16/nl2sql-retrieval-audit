@@ -105,6 +105,31 @@ summaries have no such guard. At a new seed every log differs, by design. How th
 step lets the held-out split through is decided and committed before that step, as its own
 change, and reported; it may change nothing in how a record is graded.
 
+Recorded after seed selection and before any grading (commit 822fb18): the change made for
+this step.
+
+- The database. `grading/dates.py` resolves the database and its build sidecar once. With
+  the environment variable `WINE_DB` unset they are `warehouse/wine.duckdb` and
+  `warehouse/build_meta.json`, the same strings as before. With `WINE_DB=PATH` they are the
+  file at PATH and, beside it, PATH with `.duckdb` replaced by `.build_meta.json`; if either
+  is missing the import stops, so the anchor cannot fall back to the wall clock.
+  `grading/grader.py`, `generation/orchestrator.py` and `reports/pass_rates.py` take their
+  paths from it. The grading step sets `WINE_DB` to the accepted database (seed 45) for
+  every producer of the new run, and leaves it unset for the run on the original database.
+- The held-out split. `reports/held_out_split.py --allow-mismatch` lets every log past the
+  fingerprint guard; each such row carries `"hybrid": true`, as C0 v1 already did. Without
+  the flag nothing changes. At seed 45 it is run with the flag; on the original database
+  without it. `reports/pass_rates.py` is run with its existing `--allow-mismatch` at seed 45.
+- The evidence that grading is unchanged: a full acceptance run at 822fb18 on the default
+  database gave the ledger of the run before it (9,153 proven, 15 masked, 1,120 unproven,
+  24 declared, 0 mismatch, 0 unaccounted; 100 extra assertions passed), and the planted
+  tests of `freeze/tools/planted_tests.sh` gave 88 lines, 0 UNEXPECTED.
+- The seed search is reproducible from the repository: `freeze/tools/seed_search.py`
+  (commit e5cd330) builds seeds 1 to 50 in order in a scratch clone, applies rule b as
+  section b states it, and stops at the first pass. Run from scratch at e5cd330 it gave
+  seeds 1 to 44 FAIL and seed 45 PASS, content fingerprint
+  3d31ab8af24304fcf5ac14787ae2d923.
+
 The same producers, run the same way against the original database, give the original
 verdicts that verdict B compares with.
 
