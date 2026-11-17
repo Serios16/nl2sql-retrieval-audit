@@ -297,7 +297,7 @@ echo "## declared changes, on a scratch clone with planted entries"
 # dc <old> <new> [fix] [id]: a clone whose declared_changes.tsv gains one entry
 DCID=s2_s6summary_C5b_vs_C5a
 DCOLD=$(grep -m1 'COMMON SET n=34' $BASE/$DCID.stdout | sed 's/[[:space:]]*$//')
-DCNEW=$(printf '%s' "$DCOLD" | sed 's/COMMON SET/SHARED SET/')
+DCNEW=$(printf '%s' "$DCOLD" | sed 's/COMMON SET/COMMON   SET/')    # a realigned column: allowed
 DCNUM=$(printf '%s' "$DCOLD" | sed 's/COMMON SET n=34/SHARED SET n=35/')
 dc() { clone; printf '%s\t%s\t%s\t%s\t%s\n' "${4:-$DCID}" "$1" "$2" "${3:-planted}" "planted test" >> $CL/freeze/tools/declared_changes.tsv
        gitc commit -qam "planted declared change"; }
@@ -312,7 +312,7 @@ PY
 [ -n "$DCOLD" ] || say "DC | setup | - | - | UNEXPECTED | the capture has no COMMON SET n=34 line |"
 fresh; python3 $H --replay $S/pl > $S/pl.out 2>&1; DCB=$(sed -n 's/^  declared  *\([0-9][0-9]*\) .*/\1/p' $S/pl.out)
 dc "$DCOLD" "$DCNEW"; fresh; dcprinted "$DCNEW"
-tc DC0 pass "one declared change of text beside a number; the capture prints the new line"
+tc DC0 pass "one declared change of spacing beside a number; the capture prints the new line"
 n=$(sed -n 's/^  declared  *\([0-9][0-9]*\) .*/\1/p' $S/pl.out); [ -n "$DCB" ] && [ "$n" = $((DCB + 1)) ] && n=1; k=$(grep -c "^     1 / 1     $DCID  (planted)" $S/pl.out)
 v=UNEXPECTED; [ "$n" = 1 ] && [ "$k" = 1 ] && v=as-wanted; say "DC0c | counted declared | - | - | $v | the ledger counts 1 more key as declared than the capture alone, and the entry 1 fixture line / 1 run line |"
 fresh; dcprinted "$DCNEW"; forge
@@ -322,7 +322,7 @@ tc DC2 FAIL "an unused entry: declared, and the capture still prints the old lin
 dc "$DCOLD" "$DCNEW"; fresh; dcprinted "$DCNEW"; printf '%s\n' "$DCOLD" >> $S/pl/$DCID.stdout
 tc DC3 FAIL "the new line is printed and the old line is printed too"
 dc "$DCOLD" "$DCNUM"; fresh; dcprinted "$DCNUM"; (cd $CL && python3 $S/forge.py $S/pl)
-x DC4 2 "changes a number, which a declared change may not do" "an entry that changes a number (n=34 -> n=35) is refused" python3 $HC --replay $S/pl
+x DC4 2 "which a declared change may not do" "an entry that changes a number (n=34 -> n=35) is refused" python3 $HC --replay $S/pl
 dc "$DCOLD" "$DCNEW" planted s2_99_no_such_row
 x DC5 2 "no table row has this id" "an entry for an id the table does not have" python3 $HC --replay $S/pl
 dc "$DCOLD" "$DCNEW"; printf 'x\ty\n' >> $CL/freeze/tools/declared_changes.tsv; gitc commit -qam "short row"
@@ -334,9 +334,26 @@ N5NEW=$(printf '%s' "$N5OLD" | sed 's/8,811,550/8,814,756/')
 N5OTH=$(printf '%s' "$N5OLD" | sed 's/8,811,550/8,814,755/')
 [ -n "$N5OLD" ] || say "DC | setup | - | - | UNEXPECTED | expected.json has no (C0 total 8,811,550) line |"
 dc "$N5OLD" "$N5NEW" "fix 5" $N5ID
-x DC7 2 "changes a number, which a declared change may not do" "an entry of fix 5 that changes the C0 total to a number other than the one named" python3 $HC --replay $S/pl
+x DC7 2 "which a declared change may not do" "an entry of fix 5 that changes the C0 total to a number other than the one named" python3 $HC --replay $S/pl
 clone; sed -i '/^'$N5ID'\t/d' $CL/freeze/tools/declared_changes.tsv; printf '%s\t%s\t%s\t%s\t%s\n' $N5ID "$N5OLD" "$N5OTH" "fix 6" "planted test" >> $CL/freeze/tools/declared_changes.tsv; gitc commit -qam "planted: the fix 5 change under another fix"
-x DC8 2 "changes a number, which a declared change may not do" "the C0 total change itself, declared under another fix" python3 $HC --replay $S/pl
+x DC8 2 "which a declared change may not do" "the C0 total change itself, declared under another fix" python3 $HC --replay $S/pl
+# the same change on another command: NUMBER_CHANGES is keyed by command id and fix together
+N5ELSE=s2_03_test_harness
+dc "$N5OLD" "$N5OTH" "fix 5" $N5ELSE
+x DC9 2 "which a declared change may not do" "the C0 total change under fix 5, declared for a command that is not one of the ten" python3 $HC --replay $S/pl
+# no digit changes, and still refused: a verdict word and a letter of a hash
+# each starts from a tracked fix 6 entry (old line in the old vocabulary, new line as printed)
+dcol() { awk -F'\t' -v id=s1_01_precondition -v pre="$1" '$1 == id && index($3, pre) == 1 {print $'$2'; exit}' freeze/tools/declared_changes.tsv; }
+PFOLD=$(dcol '  [PASS] recomputed == ' 2)
+PFNEW=$(dcol '  [PASS] recomputed == ' 3 | sed 's/\[PASS\]/[FAIL]/')
+[ -n "$PFOLD" ] || say "DC | setup | - | - | UNEXPECTED | declared_changes.tsv has no [PASS] recomputed entry for s1_01_precondition |"
+dc "$PFOLD" "$PFNEW" "fix 6" s1_01_precondition
+x DC10 2 "which a declared change may not do" "an entry that turns [PASS] into [FAIL] on a line that also moves a path" python3 $HC --replay $S/pl
+HXOLD=$(dcol 'recomputed fingerprint ' 2)
+HXNEW=$(dcol 'recomputed fingerprint ' 3 | sed 's/f8f97ef80d95314acbe461458bece08c/f8f97ef80d95314adbe461458bece08c/')
+[ -n "$HXOLD" ] && [ "$HXNEW" != "$(dcol 'recomputed fingerprint ' 3)" ] || say "DC | setup | - | - | UNEXPECTED | declared_changes.tsv has no fingerprint entry for s1_01_precondition |"
+dc "$HXOLD" "$HXNEW" "fix 6" s1_01_precondition
+x DC11 2 "which a declared change may not do" "an entry that changes one letter of the fingerprint (c -> d), no digit" python3 $HC --replay $S/pl
 rm -rf $CL
 
 echo "## the syntax-tree comparison"

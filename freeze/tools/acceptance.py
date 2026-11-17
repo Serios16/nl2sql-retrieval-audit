@@ -63,10 +63,13 @@ it now, root removed and trailing whitespace stripped. Wherever a command of tha
 path is, so the comparison is against the fixture with the declared changes applied. A line
 of expected.json that is matched through an entry is counted as DECLARED ("changed by a
 declared fix"), not as proven. Before anything runs every entry must name a table row, and
-must leave every number of its line as it was: the digit runs of `old` and of `new` (with
-its paths translated back), each with the sign, point, dollar or percent sign that touches it,
-must be the same sequence. The one exception is a number named in NUMBER_CHANGES below, for
-the fix named there; the table cannot grant that to itself. An entry whose `new` line no
+`new`, with its paths translated back through the rename map and its module names translated
+back through NAME_CHANGES below, must equal `old` apart from runs of spaces (each run counts as
+one space). So an entry can move a path or a module name and realign a column; it cannot
+change a word, a letter of a hash, a PASS into a FAIL, or a number. The one exception is a
+number named in NUMBER_CHANGES below, for the command id and the fix named there together: in
+that entry the old literal may become the new one, and nothing else may change. The table
+cannot grant that to itself. An entry whose `new` line no
 command printed is a mismatch, and so is a command that still prints the `old` line beside it.
 
 Every leaf of expected.json ends in exactly one state: PROVEN (recomputed here and equal),
@@ -101,10 +104,23 @@ TABLE = os.path.join(HERE, "commands.tsv")
 FROZEN = os.path.join(HERE, "frozen.sha256")
 RENAMES = os.path.join(HERE, "renames.tsv")
 DECLARED = os.path.join(HERE, "declared_changes.tsv")
-# NUMBER_CHANGES: fix -> (old literal, new literal). The only numbers a declared change may
-# change: in an entry of that fix, the old literal may become the new one. Empty unless a fix
-# was commissioned to change a printed number.
-NUMBER_CHANGES = {"fix 5": ("8,811,550", "8,814,755")}
+# NUMBER_CHANGES: (command id, fix) -> (old literal, new literal). The only numbers a declared
+# change may change: in an entry of that id AND that fix, the old literal may become the new
+# one. Empty unless a fix was commissioned to change a printed number. Fix 5: the C0 total that
+# eval/stage5/summary.py printed as a literal, in the ten commands that print it.
+NUMBER_CHANGES = {(f"s2_s5summary_{c}", "fix 5"): ("8,811,550", "8,814,755")
+                  for c in ("C1", "C2", "C4", "C4R", "C4_slotC", "C5a", "C5b", "C5b_slotC",
+                            "C5n", "C6")}
+# NAME_CHANGES: old module name -> new module name. A declared line is compared with its old
+# line after these are translated back, where the name stands as a whole token (not inside a
+# path, not part of a longer name; a following ".py" or ".attribute" is allowed). The first six
+# are the import aliases fix 7 (78afe68) removed. The seventh is the bare file name of the
+# rename row eval/audit/regrade.py -> grading/equivalence_regrade.py, which the fix 6 entry of
+# s2_46_test_equivalence prints without its folder.
+NAME_CHANGES = {"gold_spec": "gold_questions", "harness": "grader", "anchor": "dates",
+                "freeze": "freeze_manifest", "report": "pass_rates",
+                "gen_gold_questions": "render_gold_questions",
+                "regrade": "equivalence_regrade"}
 RENAME_BASE = "14ff9dd452962bae9bc0d5fa1ec75fbdc2c061c2"     # the last commit before any rename
 EXPECTED = os.path.join(ROOT, "freeze", "expected.json")
 REFERENCE_ANCHOR = "2026-07-24"
@@ -495,7 +511,6 @@ RMAP = RenameMap([])                # replaced in main() by the tracked map, onc
 class DeclaredChanges:
     """The rows of freeze/tools/declared_changes.tsv: (id, old, new, fix, reason)."""
     HEADER = ["id", "old", "new", "fix", "reason"]
-    NUMBER = re.compile(r"[-+$.]?\d+%?")
 
     def __init__(self, rows):
         self.rows = rows
@@ -521,13 +536,21 @@ class DeclaredChanges:
                     rows.append(tuple(parts))
         return cls(rows)
 
+    SPACES = re.compile(r" +")
+    _NAMES_BACK = re.compile(r"(?<![\w./-])(" + "|".join(
+        re.escape(n) for n in sorted(NAME_CHANGES.values(), key=len, reverse=True)) + r")(?![\w/-])")
+    _OLD_NAME = {n: o for o, n in NAME_CHANGES.items()}
+
     @classmethod
-    def numbers(cls, text):
-        return cls.NUMBER.findall(text)
+    def as_old(cls, rmap, new):
+        """`new` with its paths and module names translated back, each run of spaces one space."""
+        text = cls._NAMES_BACK.sub(lambda m: cls._OLD_NAME[m[1]], rmap.to_old(new)[0])
+        return cls.SPACES.sub(" ", text)
 
     def problems(self, table_ids, rmap, allowed=None):
         """Start check: every entry names a table row, changes its line, is listed once, and
-        changes no number (see NUMBER_CHANGES for the one exception)."""
+        differs from its old line only by paths, module names and runs of spaces (see
+        NUMBER_CHANGES for the one exception)."""
         allowed = NUMBER_CHANGES if allowed is None else allowed
         out, seen = [], set()
         for rid, old, new, fix, reason in self.rows:
@@ -544,10 +567,11 @@ class DeclaredChanges:
                 out.append(f"new line listed twice for one id: {where}")
             seen.add((rid, new))
             was = old
-            if fix in allowed:
-                was = old.replace(*allowed[fix])
-            if self.numbers(was) != self.numbers(rmap.to_old(new)[0]):
-                out.append(f"changes a number, which a declared change may not do: {where}")
+            if (rid, fix) in allowed:
+                was = old.replace(*allowed[(rid, fix)])
+            if self.SPACES.sub(" ", was) != self.as_old(rmap, new):
+                out.append(f"changes more than a path, a module name or a run of spaces, which a "
+                           f"declared change may not do: {where}")
         return out
 
     def back(self, rid, text):
