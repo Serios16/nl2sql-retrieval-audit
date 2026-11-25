@@ -17,6 +17,7 @@ warehouse/build_meta.json
 # reports/pass_rates.py derives every stage-4 figure from it, so without it the headline is
 # not reproducible from this repository at all.
 runs/*
+!runs/NOTICE.md
 !runs/generation/
 runs/generation/*
 !runs/generation/C0_raw.jsonl
