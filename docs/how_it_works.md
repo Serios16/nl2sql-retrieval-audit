@@ -82,6 +82,8 @@ Every saved answer of the full-schema setup (C0) is also graded against the same
 
 **Key design decision.** A number is never pooled across two causes when the distinction is the thing being measured. And when two legitimate ways of computing an interval disagree, both are reported, and the narrower one's bias is named.
 
+The default interval is the fixed-question one: given these 49 questions, how much of a difference could be run-to-run noise? The questions were written by hand to cover named traps, not drawn from a larger population, so there is no wider set of questions for a result to generalise to. The clustered interval, which treats the questions as a sample, is reported beside it, and is the one to read for any claim beyond these 49.
+
 **Results.** The finding in the README ("the whole gap comes from those 11 questions") is a direct output of the completeness split, not an interpretation.
 
 ## 8. Reproducibility check: `freeze/`
