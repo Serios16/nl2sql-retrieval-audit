@@ -135,7 +135,7 @@ def main():
     # CORRECTED 2026-08-24. This check was labelled "a paraphrased gold question is caught"
     # and planted gold_questions.PROSE["T02"]["q"] VERBATIM, so it could only fail if T02 had <= 4
     # content tokens. Same defect [4] was corrected for; sixth self-comparison in the
-    # repository (docs/eval_limitations.md 18). Corrected by asserting BOTH directions, so
+    # repository (docs/limitations.md, item 5). Corrected by asserting BOTH directions, so
     # what the gate can and cannot do is on the record instead of implied.
     gq = gold_questions.PROSE["T02"]["q"]
 

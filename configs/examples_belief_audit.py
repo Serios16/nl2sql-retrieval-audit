@@ -7,7 +7,7 @@ remembered summary. Five configs x 5 runs = 25 candidates per question.
 
 Persistence is the point. A belief visible in one config is a context artifact; one that
 survives the full schema, two retrieval configs, a narrowed one and a register-pinned one is
-a property of the model against this corpus. Every statement in docs/belief_audit.md carries
+a property of the model against this corpus. Every statement of the belief audit carries
 its own "n of 5 configs", including the ten that predate C4 and C4R — those were derived from
 at most three configs and are re-checked here, not inherited.
 """

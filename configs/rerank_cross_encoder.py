@@ -2,7 +2,7 @@
 configs/rerank_cross_encoder.py — C4's cross-encoder rerank over a union candidate set.
 
 Candidate set: BM25 top-15 UNION dense top-15, table chunks only. No fusion weight is changed
-(D21 stays parked and independent); fusion's rank is retained only as a tie-break. `_preamble`
+(that question stays open and separate); fusion's rank is retained only as a tie-break. `_preamble`
 and `_register` are never candidates — never reranked, never evicted — so `register_retrieved`
 keeps the meaning it had at C1 and C2.
 
@@ -11,8 +11,8 @@ TRUNCATION: maxP over windows, and the alternative was audited rather than assum
 exceed that. Under head-tail truncation (256 head + 254 tail) **38 columns that a reference
 query actually names** fall in the dropped middle — `visit_activity.status` and `.visit_date`
 (7 questions each), `depletion_measurement.data_source_name` (the panel-provider filter), and
-`rep_quarter_summary.completed_visit_count`, which is the same column D19 records C2's
-narrowing dropping. Head-tail would reproduce C2's failure one layer earlier: the reranker
+`rep_quarter_summary.completed_visit_count`, which is the same column that C2's
+narrowing dropped. Head-tail would reproduce C2's failure one layer earlier: the reranker
 would score a table on text missing the thing that makes it relevant.
 
 maxP scores every window and takes the maximum, so no column is ever unseen. Windows are cut

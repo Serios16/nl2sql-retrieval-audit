@@ -3,7 +3,7 @@ configs/values_block.py — C6's value sampling.
 
 Appends the distinct values of low-cardinality columns to each retrieved table's block.
 
-THE RULE (pre-registered in docs/build_map.md before this file existed):
+THE RULE (set before this file existed):
     VARCHAR, not a primary or foreign key, not date-flagged, 1 <= distinct <= 12.
 
 Question-independent and corpus-general. Computed from duckdb_columns() and

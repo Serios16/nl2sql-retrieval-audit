@@ -88,7 +88,7 @@ def ids(prefix, n, start=1):
 # AVX-512. The remaining divergence is inside numpy's own kernels, not in this file, and
 # chasing it further was stopped deliberately. What this section did achieve is removing
 # every explicit libm call from the selection path; what it did not achieve is bit-identity.
-# Behaviour: docs/eval_limitations.md entry 8.  Cause: docs/assumptions.md A6/A6a.
+# Behaviour: docs/limitations.md, item 10, and warehouse/README.md.
 # --------------------------------------------------------------------------- #
 WEIGHT_SCALE = 1 << 30          # fixed-point denominator for integer weights
 

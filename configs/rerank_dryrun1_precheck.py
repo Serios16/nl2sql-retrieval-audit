@@ -5,7 +5,7 @@ A cross-encoder reorders fusion's returns; it does not search. So whether C4 can
 property of fusion's OUTPUT, measurable before any C4 code exists: for every reference table
 budget-fill did not admit, where does fusion rank it?
 
-Criterion pre-registered in docs/build_map.md before this ran:
+Criterion set before this ran:
     C4 is planned only if >= 5 missed reference tables sit within fusion's top-15.
 Below that, C4 closes as a measured null — a reranker cannot admit what the candidate list
 does not contain.

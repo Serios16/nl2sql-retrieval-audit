@@ -4,7 +4,7 @@ tests/filler_block_checks.py — checks for C5n's neutral block.
 Every check names the input that would make it fail. Two traps specific to THIS test were
 named in the plan before it was written, because six self-comparing checks have been found in
 this repository and three of them were written inside the sessions fixing the previous one
-(`docs/eval_limitations.md` 18):
+(`docs/limitations.md`, item 5):
 
   THE TOKEN TRAP. Sizing the block with a tokenizer and then asserting its size with the same
   tokenizer is X == X: it would pass on a block of any length if the tokenizer were wrong. The
@@ -60,7 +60,7 @@ def main():
              f"{SNAPSHOT_TAKEN_AFTER_N_FREEZES})", SNAPSHOT_TAKEN_AFTER_N_FREEZES == 0)
 
     # [1] Provider-measured size, stored as a constant and re-checked live by the run-1 gate
-    #     in eval/stage6/c5n_gate.py. Fails if the block text is edited without re-measuring:
+    #     (a script not in this repository). Fails if the block text is edited without re-measuring:
     #     the recorded spec and the block would disagree.
     spec = fz.CONFIGS["C5n"]
     check(1, f"spec records the provider-measured size ({spec['block_real_tokens']} real, "

@@ -1,8 +1,8 @@
 """
 retrieval/metrics.py — reference table sets, and recall/precision against them.
 
-reference_tables() is the D18-hardened extractor: sqlglot exp.Table nodes, minus CTE names.
-D18's failing input is asserted here at import time — T02 must yield exactly two tables,
+reference_tables() is the hardened extractor: sqlglot exp.Table nodes, minus CTE names.
+Its failing input is asserted here at import time — T02 must yield exactly two tables,
 because its reference aliases a COLUMN (`AS territory`) with a real table's name, and the
 defect this guards against credited that alias as a retrieved table.
 """
@@ -27,7 +27,7 @@ UNDERDOCUMENTED = {"producer", "portfolio", "party_group", "party_contact_permis
 
 def reference_tables(qid, _valid_tables=None, _cache={}):
     """Tables the reference query actually reads. CTE names excluded; only names that are
-    real tables count (guards the alias-as-table false positive, D18)."""
+    real tables count (guards the alias-as-table false positive)."""
     key = qid
     if key in _cache:
         return _cache[key]
@@ -42,7 +42,7 @@ def reference_tables(qid, _valid_tables=None, _cache={}):
 
 def all_reference_sets(valid_tables):
     refs = {q: set(reference_tables(q, frozenset(valid_tables))) for q in ANSWERABLE}
-    # D18's failing inputs, asserted before any measurement is reported.
+    # The extractor's failing inputs, asserted before any measurement is reported.
     assert refs["T02"] == {"visit_activity", "territory_assignment_history"}, refs["T02"]
     assert len(refs["T01"]) == 2, refs["T01"]
     return refs

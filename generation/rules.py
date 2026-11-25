@@ -60,7 +60,7 @@ RULES = [
     {
         # Written from grading/grader.py normalize(), not from assumption: column names and row
         # order are discarded by the comparison, cell COUNT is not, and a number rendered as
-        # text sorts into a different type bucket and cannot match. See stage4_design.md B.
+        # text sorts into a different type bucket and cannot match.
         #
         # The earlier wording said "no extra label, id, or descriptive column", which told the
         # model to DROP the identifier columns the questions ask for. Models obeyed it and were
@@ -108,8 +108,8 @@ RULES = [
         # different arguments, and no sentence budget turns one into the other.
         #
         # Fixing it properly means designing the keyword groups and this rule together
-        # rather than one against the other. Parked, trigger stage 6. See
-        # docs/eval_limitations.md entry 10.
+        # rather than one against the other. Not done. See
+        # docs/limitations.md, item 6.
         "id": "decline",
         "position": 600,
         "body": (

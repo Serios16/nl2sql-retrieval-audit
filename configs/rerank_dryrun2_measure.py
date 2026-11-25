@@ -1,7 +1,7 @@
 """
 configs/rerank_dryrun2_measure.py — C4's $0 report. No API call.
 
-Reports against the criterion pre-registered in docs/build_map.md BEFORE this ran:
+Reports against the criterion set BEFORE this ran:
     run generation iff completeness >= 38/49.
 
 The degraded-seven line always carries its n inline — the metric is exercised on 3 tables

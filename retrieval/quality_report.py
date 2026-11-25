@@ -3,7 +3,7 @@ retrieval/quality_report.py — retrieval quality, no LLM, $0.
 
 The first result of stage 5. Measures reference-table recall and precision for BM25 alone,
 dense alone, and RRF fusion, on all 49 answerable questions, against the reference table
-sets extracted from the reference SQL (D18-hardened). Reports:
+sets extracted from the reference SQL (hardened). Reports:
 
   - recall/precision at k = 3, 5, 8 per component, with per-question token cost at each k,
     against the 6,500 budget line — the decision is recall-inside-budget, not max recall

@@ -2,7 +2,7 @@
 tests/fixed_question_interval.py — checks for the FIXED-QUESTION estimator producer.
 
 Every check below names, in its own docstring, THE INPUT THAT MAKES IT FAIL. A check with no
-such input is the class `docs/eval_limitations.md` 18 tracks (8 instances, 9 checks, four of
+such input is the class `docs/limitations.md` item 5 tracks (8 instances, 9 checks, four of
 them written while fixing the previous one), and the moment of writing a guard is the
 high-risk moment rather than a safe one.
 
@@ -85,7 +85,7 @@ def t3_non_identical_sets():
     """T3 — planted non-identical question sets between the two configs.
 
     FAILS IF: the producer computes an interval across sets that differ. Sum(d_i) over
-    differing sets compares different questions, which is the defect STATUS.md's own headline
+    differing sets compares different questions, which is the defect the old headline
     table warns about ("C1's 49.1% beside C4's 51.1% ... means nothing").
     """
     x = {"A": 2, "B": 3}
@@ -136,7 +136,7 @@ def t6_reproduction():
     """T6 — reproduction of the audit's published fixed-question interval for C5b - C4.
 
     Target [-27.4, -8.6], tolerance +-0.05 per endpoint, from the audit publishing to one
-    decimal place (docs/fixed_question_producer_plan.md section 5).
+    decimal place.
 
     EVERY quantity here is recomputed from the run records and the frozen manifests. No value
     is read from any audit file or from anything downstream of one; the audit's 23.0014 and

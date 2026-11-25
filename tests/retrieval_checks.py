@@ -71,7 +71,7 @@ def main():
         refused = isinstance(e, AssertionError) and "indexer whitelist must be exactly" in str(e)
         check("non-whitelist input refused", refused,
               "" if refused else f"not refused by the whitelist: {type(e).__name__}: {str(e)[:80]}")
-    # cl100k figures reconcile with the build_map table (owner) within 2%
+    # cl100k figures reconcile with the recorded figures within 2%
     by_id = {c["id"]: c["cl100k"] for c in cs}
     for name, want in (("quarterly_target_plan", 1470), ("_register", 951),
                        ("party_group", 154)):

@@ -4,7 +4,7 @@ declined/linked_tables_decision_gate.py — the structural sufficiency gate.
 CAN_ANSWER / PARTIAL / NO_MATCH from retrieval structure ONLY. It never sees model output,
 never parses a refusal, and never reads the question's category or its reference tables.
 
-That constraint is measured, not stylistic (docs/build_map.md, "The gate constraint"): at C1
+That constraint is measured, not stylistic: at C1
 the refusal SIGNAL was directionally valid — 43.8% on reference-incomplete against 10.9% on
 complete — while the refusal TEXT was fabricated on both sides. T08 invented a dependency on
 `field_representative` it did not have; B01 described the contents of `trade_party`, a table

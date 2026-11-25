@@ -1,7 +1,7 @@
 """
 reports/held_out_split.py — the held-out split, graded from the list alone.
 
-Reads reports/held_out_list.json, written once by post_freeze/derive_heldout.py, and nothing from
+Reads reports/held_out_list.json, written once by a script that is not in this repository, and nothing from
 git: the list is the only thing the held-out rule contributes, so this runs unchanged in a
 repository that has none of the history the rule was evaluated over. Writes
 reports/held_out_split.json and prints the same figures.
@@ -45,7 +45,7 @@ LIST = os.path.join(HERE, "held_out_list.json")
 OUT = os.path.join(HERE, "held_out_split.json")
 LOGS = os.path.join("runs", "generation")
 
-# Every configuration docs/audits/audit-statistics-and-grader-2026-08-25.md §3 grades on the
+# Every configuration the statistical audit (not in this repository) grades on the
 # split: the rows of "C0 → later-config delta, by group" and the two of "What the split does
 # expose: the baseline's own history". (label, log, mismatch allowed)
 BASELINE = "C0 v3"

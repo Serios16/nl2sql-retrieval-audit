@@ -3,7 +3,7 @@ retrieval/chunks.py — the corpus chunker, and the assertions that make it a bu
 
 One chunk per table block, plus the preamble, plus the ambiguity register: 42 chunks.
 Boundaries are the headings warehouse/schema.md already has — chunking never splits a table
-block, which is assumption A3 promoted to an assertion (docs/build_map.md, stage-5 section).
+block, which is an assumption promoted to an assertion.
 
 The indexer takes an explicit whitelist of files. grading/known_traps.md is the evaluation
 answer key and is NEVER indexed; the whitelist plus the reconstruction assertion make that
@@ -30,7 +30,7 @@ PREAMBLE_ID = "_preamble"
 REGISTER_ID = "_register"
 REGISTER_HEADING = "# Ambiguity register"
 
-# Same scale the context-budget table in docs/build_map.md uses: cl100k tokens scaled to
+# The scale of every context budget here: cl100k tokens scaled to
 # Gemini-equivalent by the factor the provider's own prompt_tokens implies for the corpus.
 GEMINI_SCALE = 31755 / 28147
 

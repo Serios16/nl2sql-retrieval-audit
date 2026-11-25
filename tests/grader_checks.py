@@ -53,7 +53,7 @@ DB_PATH = os.path.join(ROOT, "warehouse", "wine.duckdb")
 # required identifiers can walk past. This is the measured size of the shape assertion's
 # blind spot, NOT a target — the defect is open and closing it needs counterfactual grading
 # (stage 4). Pinned so the number cannot move without someone noticing.
-# Quoted in docs/eval_limitations.md entry 5; change both together or check [17] fails.
+# The count is pinned here; check [17] fails if it moves.
 SHAPE_BLIND_SPOT_BASELINE = 31
 
 
@@ -544,7 +544,7 @@ def main():
           f"  => {'OK' if not any(p.startswith('[15]') for p in problems) else 'PROBLEM'}")
 
     # ---- 16. no question's shape spec is satisfied by a bare constant ----
-    # The shape assertions cannot prove derivation (docs/eval_limitations.md), but they must
+    # The shape assertions cannot prove derivation (docs/limitations.md), but they must
     # at least not be empty: a question whose spec a literal satisfies has no shape contract
     # at all. T36 was exactly that until its required table was restored.
     print("[16] no scalar question passes on a hardcoded constant:")
@@ -575,8 +575,8 @@ def main():
     # This defect is NOT fixed — closing it needs counterfactual grading (stage 4). What is
     # fixed is that its size is now a number instead of a paragraph. The baseline is pinned
     # in BOTH directions: a rise means a new question shipped with a weaker spec, a fall
-    # means something got stronger and the recorded figure — quoted in
-    # docs/eval_limitations.md entry 5 — is stale. Either way the doc and the code move
+    # means something got stronger and the recorded figure — pinned
+    # above — is stale. Either way the constant and the code move
     # together or this fails.
     print("[17] shape-assertion blind spot (measured; this defect is open, not fixed):")
     decoys = {}

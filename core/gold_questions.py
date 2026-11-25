@@ -8,7 +8,7 @@ WHAT THE SHAPE FIELDS DO AND DO NOT ESTABLISH. They are a NAME-PRESENCE contract
 harness checks that the required identifiers appear in the candidate and the forbidden ones
 do not. They do not establish that the number was derived from those objects. What
 discriminates a right answer from a wrong one is the RESULT comparison against
-eval/reference/<id>.sql. See docs/eval_limitations.md.
+eval/reference/<id>.sql. See docs/limitations.md.
 
 Per non-DECLINE question:
     category, trap        : category label and trap number (or None)

@@ -26,7 +26,7 @@ sys.path.insert(0, ROOT)
 
 CORPUS = os.path.join(HERE, "examples_block.json")
 
-# The six classes that survive the register-induced exclusion (docs/build_map.md).
+# The six classes that survive the register-induced exclusion.
 CLASSES = {
     1: "current-state table substituted for a history table",
     2: "aggregate substituted for the fact table",

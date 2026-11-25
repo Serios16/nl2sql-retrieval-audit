@@ -3,15 +3,15 @@ reports/costs.py — model prices, so every dollar figure in this repository is 
 
 PROVIDER-QUOTED, not measured. These are list prices read from each provider's public pricing
 page on the date below; nothing here is derived from an invoice, and the cache discount Z.ai
-applies is not published, so slot C's figure is an upper bound (docs/parked_items.md D15).
+applies is not published, so slot C's figure is an upper bound.
 
 Quoted 2026-08-05. A price that moves does not retroactively change a published cost: the
-figures in STATUS.md and docs/build_map.md were computed at these rates, and a later rate
+published figures were computed at these rates, and a later rate
 gets a new dated entry rather than an edit to this one.
 
 Gemini bills thinking ON TOP of completion (total = prompt + candidates + thoughts).
 Z.ai bills reasoning INSIDE completion (prompt + completion == total). That difference cost
-one wrong slot-B estimate before it was measured — see docs/assumptions.md W6.
+one wrong slot-B estimate before it was measured.
 """
 
 QUOTED_ON = "2026-08-05"

@@ -29,8 +29,8 @@ from retrieval import chunks as chunks_mod                    # noqa: E402
 
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 RRF_K = 60
-BUDGET = 6500          # gemini-est tokens, mid-band of the 6-7k owned by build_map.md
-PROMPT_OVERHEAD = 297  # rules + question + framing, measured median (build_map.md)
+BUDGET = 6500          # gemini-est tokens, mid-band of the planned 6-7k
+PROMPT_OVERHEAD = 297  # rules + question + framing, measured median
 
 
 class Retriever:

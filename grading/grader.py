@@ -23,7 +23,7 @@ WHAT `PASS` MEANS — read this before quoting a number from this harness.
   (`check_shape`) test that the required table and column identifiers APPEAR in the
   candidate, and that the forbidden ones do not. They do not establish that the number was
   derived from those objects: a query that hardcodes the reference value and mentions the
-  required identifiers in dead positions satisfies them. See docs/eval_limitations.md.
+  required identifiers in dead positions satisfies them. See docs/limitations.md.
 
   What actually discriminates is the RESULT comparison. All 38 documented wrong queries in
   grading/known_traps.md are caught by result, not by shape (tests/grader_checks.py check [2]),
@@ -132,7 +132,7 @@ def normalize(rows, precision=2):
 
     Two consequences worth knowing before reading a number off this harness: column
     identity is discarded entirely, and `precision` is a hard round rather than a relative
-    tolerance. Both are recorded in docs/eval_limitations.md."""
+    tolerance. Both are recorded in docs/limitations.md."""
     out = []
     for row in rows:
         cells = []
@@ -399,7 +399,7 @@ def check_shape(sql, spec):
     This is a NAME-PRESENCE test over the candidate, not a proof of derivation. It cannot
     tell that a required column was used in a predicate rather than projected and ignored,
     and `dreq` in particular asserts only that the date column is mentioned somewhere — not
-    that the period was filtered on it. See docs/eval_limitations.md."""
+    that the period was filtered on it. See docs/limitations.md."""
     tables, cols, dedups = _identifiers(sql)
     reasons = []
     for t in spec.get("rt", []):

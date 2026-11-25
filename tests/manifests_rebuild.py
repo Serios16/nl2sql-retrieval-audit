@@ -7,11 +7,11 @@ Why this exists. Until 2026-08-23 `freeze_manifest.CONFIG_K` held three entries 
 no builder in the repository at all, and `orchestrator.main()` passed neither
 `corpus_provider` nor `exemplar_block`, so the CLI could reproduce only C0. Measured before
 the fix: **3 of 7 configs invocable, 0 of 7 runnable from the CLI.** In a project whose
-central claim is reproducibility. Recorded as `docs/eval_limitations.md` 16.
+central claim is reproducibility.
 
 Check [3] does the real work: it rebuilds C1 from source and compares every entry to
-`manifests/C1.json`. C1 is the rebuilt one because it needs no cross-encoder — the rerank
-family costs ~46 minutes a pass on this one-core box, which is A7's open question and is not
+`retrieval/manifests/C1.json`. C1 is the rebuilt one because it needs no cross-encoder — the rerank
+family costs ~46 minutes a pass on this one-core box, which is an open question and is not
 made a precondition of running the suite. `--rerank-family` opts into it.
 
 Run: python3 tests/manifests_rebuild.py [--rerank-family]

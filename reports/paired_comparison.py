@@ -68,7 +68,7 @@ def var_run_unbiased(x, n_runs):
 def fixed_question_interval(x_counts, y_counts, n_runs):
     """FIXED-QUESTION 95% interval on the TOTAL. Sum(d_i) +- 1.96*sqrt(Sum_i Var_run(X_i)+Var_run(Y_i)).
 
-    The target is `docs/estimator_target.md`'s DEFAULT: "given THESE questions, how much of the
+    The target is the DEFAULT one (docs/how_it_works.md, section 7): "given THESE questions, how much of the
     observed difference could be run-to-run sampling?" It uses only WITHIN-question run variance
     and never looks at between-question spread, which is why it is narrower than clustered_ci().
 
@@ -103,7 +103,7 @@ def fixed_question_interval(x_counts, y_counts, n_runs):
     it spans zero under clustered and EXCLUDES zero under fixed-question. That exclusion holds
     only under this estimator, and the bias direction above is toward FALSE EXCLUSION -- a
     too-narrow interval is more likely to exclude zero than a correctly-sized one. This is stated,
-    not corrected: `docs/estimator_target.md` is committed and makes fixed-question the default,
+    not corrected: fixed-question is the declared default (docs/how_it_works.md, section 7),
     and no number here is widened or adjusted on account of it.
     """
     if set(x_counts) != set(y_counts):
@@ -137,10 +137,10 @@ def fixed_question_population(comp, bcomp):
       * Sets DIFFER -> the only population on which both configs answer the SAME questions is
         their INTERSECTION. Sum(d_i) over the treatment's own set would pair each question with
         itself under a config whose reference set does not contain it, which is the defect
-        STATUS.md's headline table warns about ("C1's 49.1% beside C4's 51.1% is a comparison
+        the old headline table warned about ("C1's 49.1% beside C4's 51.1% is a comparison
         over different questions and means nothing").
 
-    The label is returned rather than left to the caller because `docs/estimator_target.md` makes
+    The label is returned rather than left to the caller because the project's rule makes
     an undeclared population unpublishable: an interval printed without saying what it is over is
     that same failure one level down.
     """
@@ -162,7 +162,7 @@ def fixed_question_ci(cfg, base, expect_n):
         and running this does not reproduce the interval; it fails to open the database.
       * `warehouse/build_meta.json`, ALSO GITIGNORED (.gitignore:12), which supplies the build anchor.
         `grading/dates.py`'s build_anchor() falls back to `datetime.date.today()` when that sidecar
-        is missing -- the WALL CLOCK -- against CLAUDE.md's "Nothing reads the wall clock. Every
+        is missing -- the WALL CLOCK -- against the project rule "Nothing reads the wall clock. Every
         date derives from the build anchor."
       * MEASURED 2026-09-02, and this is why the fallback matters here: with the correct database
         present but `warehouse/build_meta.json` absent, this function returns a DIFFERENT interval and
@@ -175,7 +175,7 @@ def fixed_question_ci(cfg, base, expect_n):
     records and the committed frozen manifests, THROUGH a regrade that requires a correctly built
     database at the recorded fingerprint and its gitignored anchor sidecar. It is not reproducible
     from committed artifacts alone. No guard is added here for it -- the absence of a fingerprint
-    check on this path is already recorded as `eval/stage4/cold_review_checks.py`'s X3, and adding
+    check on this path is already a known gap, and adding
     one is separate work.
 
     POPULATION, BY RULE AND NEVER BY A COUNT: q is in iff q is in metrics.ANSWERABLE and the

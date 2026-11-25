@@ -38,7 +38,7 @@ MODEL_A = "gemini-3.5-flash-lite"
 PRIMARY_ANCHOR = "2026-07-24"
 # Chosen by measurement, not by convention: at +3 months "last year" does not move, so two
 # windows in PERIOD_MAP resolve identically and a hardcoded candidate survives on them.
-# See stage4_design.md D-6.
+# The date is the reference date plus six months.
 COUNTERFACTUAL_ANCHOR = "2027-01-24"
 
 MAX_ATTEMPTS = 3          # 1 attempt + 2 retries, transport classes only
@@ -125,7 +125,7 @@ def record_key(rec):
     build_fingerprint is retained for provenance rather than for cache identity: generation
     does not read the database, so a rebuild invalidates every cached record and a resumed
     generation re-issues all 275 calls. That is a cost, not a correctness failure, and it is
-    recorded in docs/stage4_cold_review.md D-9.
+    accepted.
     """
     return (rec["config_id"], rec["question_id"], rec["run_index"],
             rec["prompt_hash"], rec["build_fingerprint"], rec["model_requested"])
@@ -320,7 +320,7 @@ def main():
     from generation.client import GeminiClient, ZaiClient
 
     # The adapter is chosen from the model id; nothing below this line knows which provider
-    # it got, which is the property stage4_design.md section C claimed for a second provider.
+    # it got, which is the property the design claimed for a second provider.
     client = ZaiClient() if args.model.startswith("glm-") else GeminiClient()
     ids = client.list_models()
     if args.model not in ids:
@@ -330,7 +330,7 @@ def main():
 
     # Retrieval configs read their FROZEN manifest and, for C5, the fixed exemplar block.
     # Before 2026-08-23 this wiring did not exist and the CLI could reproduce only C0 --
-    # in a project whose central claim is reproducibility (docs/eval_limitations.md 16).
+    # in a project whose central claim is reproducibility.
     corpus_provider, exemplar_block = None, None
     if args.config != "C0":
         sys.path.insert(0, ROOT)

@@ -60,7 +60,7 @@ def numpy_dispatch():
     assumed: `x86_64` has produced two different builds — 08024e47… on 18 CI runs and
     65a8093c… on 5 — and the two correlate perfectly with this value across the five
     instrumented runs. The decisive pair (cbad4a4, f13194a) ran on the same CPU model, same
-    kernel, same numpy, and dispatched differently. See docs/assumptions.md A6/A6a.
+    kernel, same numpy, and dispatched differently. See warehouse/README.md.
 
     Reported the same way numpy.show_runtime() reports it: a feature counts as dispatched
     when the build compiled a kernel for it AND the CPU exposes it."""

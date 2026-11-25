@@ -7,8 +7,8 @@ Produces TWO columns per record and never edits the first:
   adjudicated   the verdict after rule E1 admits an entity-identifier substitution
 
 Rule E1 lives in grading/equivalence.py and was committed BEFORE this script ran, with the
-per-config distribution of the affected records deliberately uncomputed. See
-docs/equivalence_rules.md for the derivation, the reach prediction and both branches.
+per-config distribution of the affected records deliberately uncomputed. The
+derivation, the reach prediction and both branches were written before it ran.
 
 TWO ASSERTIONS, both of which void the run rather than produce a result:
 

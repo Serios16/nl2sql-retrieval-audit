@@ -18,7 +18,7 @@ from typing import Optional, Protocol
 
 # Failure classes, provider-neutral. The orchestrator's retry policy keys on these: only the
 # transport classes are retried, because they are the ones where the model never produced an
-# answer. See stage4_design.md D-10.
+# answer.
 TRANSPORT = "ERROR_TRANSPORT"
 RATE_LIMIT = "ERROR_RATE_LIMIT"
 UNAVAILABLE = "ERROR_UNAVAILABLE"
@@ -41,7 +41,7 @@ class Completion:
     # The model's deliberation, when the provider returns it. Both reasoning slots billed for
     # thinking tokens and kept only the COUNT: slot B never asked for the content, slot C was
     # sent it and read past it. ~$1.78 was paid for reasoning nobody can now read
-    # (docs/validator_deep_dive.md §1). Captured here so a future run keeps what it buys.
+    # back. Captured here so a future run keeps what it buys.
     reasoning_text: Optional[str] = None
     model_version: Optional[str] = None
     prompt_tokens: Optional[int] = None
@@ -96,7 +96,7 @@ class GeminiClient:
 
     Sampling parameters are deliberately not set. temperature/top_p/top_k are deprecated on
     this model family, and setting them would make the run depend on values the project
-    cannot characterise. The consequence is recorded in D-3: five runs measure dispersion
+    cannot characterise. The consequence: five runs measure dispersion
     under the provider's default sampler, not a confidence interval.
     """
 
@@ -195,7 +195,7 @@ class ZaiClient:
     """Slot C adapter — Z.ai (Zhipu), OpenAI-compatible endpoint.
 
     Written to the same protocol as GeminiClient and returning the same Completion, which is
-    the claim stage4_design.md section C made about a second provider: the orchestrator
+    the claim the design made about a second provider: the orchestrator
     receives a client, reads provider-neutral field names, and does not change. This is the
     first time that claim has been exercised.
 
@@ -203,7 +203,7 @@ class ZaiClient:
       * reasoning tokens live at usage.completion_tokens_details.reasoning_tokens, where
         Gemini puts them at usage_metadata.thoughts_token_count;
       * error code 1211 means the model id is absent and 1305 means it is present but busy —
-        measured with a fake-id control, see CLAUDE.md. 1305 maps to UNAVAILABLE so the
+        measured with a fake-id control. 1305 maps to UNAVAILABLE so the
         orchestrator retries it; 1211 maps to TRANSPORT and is not worth retrying, but it is
         the startup catalogue check that should catch it first.
     """

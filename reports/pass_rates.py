@@ -3,7 +3,7 @@
 reports/pass_rates.py — the producer of every published stage-4 number.
 
 Reads a raw generation log (`runs/generation/C0_raw.jsonl`), replays each recorded response
-through `grading/grader.py`, and emits the figures quoted in STATUS.md and
+through `grading/grader.py`, and emits the figures quoted in README.md and
 `docs/predictions/full_schema_result.md`:
 
   * per-run pass counts over the 49 answerable questions, the mean and the range
@@ -68,7 +68,7 @@ def check_fingerprint(records, allow_mismatch=False):
     database is not the one the responses were generated against, every number produced is a
     silent hybrid: the model's answers from one build, the reference results from another.
 
-    This is not hypothetical. Closing D11 #4 (delisted_date tied to is_active) moved
+    This is not hypothetical. A generator fix (delisted_date tied to is_active) moved
     runs/generation/C0_raw.jsonl from its published [15,15,15,14,18] / 31.4% to
     [15,15,15,15,18] / 31.8% — B03 run 4, the exact record the closure changed — and nothing
     reported that the log and the database had come apart. That log is this script's default,
@@ -131,7 +131,7 @@ def summarise(records, graded, built_fingerprint=None, fingerprint_matches=True)
                       if (q, ri) in graded and graded[(q, ri)]["outcome"] == "DECLINE_INCORRECT"]
     fr_per_run = [sum(1 for q, r in false_refusals if r == ri) for ri in runs]
 
-    # Flip count, per design D-3: questions whose OUTCOME is not constant across all runs.
+    # Flip count, per the design: questions whose OUTCOME is not constant across all runs.
     # Reported beside the narrower PASS/not-PASS count, because the two differ here and the
     # design's definition is the wider one.
     flips = [q for q in ANSWERABLE

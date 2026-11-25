@@ -39,7 +39,7 @@ MANIFEST_DIR = os.path.join(HERE, "manifests")
 # Every config's frozen parameters, in one table. Before 2026-08-23 this was
 # CONFIG_K = {"C1": 5, "C2": 10, "C4": None} and freeze("C4R"/"C5a"/"C5b"/"C6") raised
 # KeyError -- four of the seven committed manifests had no builder at all, and the CLI had
-# no builder for any of them (docs/eval_limitations.md 16).
+# no builder for any of them.
 #
 #   k                the fused-ranking cap; None means no cap (the union IS the candidate set)
 #   narrowing        C2 only: narrow columns first, so saved tokens buy a deeper rank
