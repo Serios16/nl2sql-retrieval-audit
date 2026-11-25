@@ -50,7 +50,7 @@ Each pass rate is the mean of 5 runs over the 49 answerable questions, with `gem
 | C6 | Rerank + values | C4, plus the actual values of each text column that has at most 12 distinct values | 38.0% |
 
 ¹ Not distinguishable from C0 with 49 questions. Treat it as a direction, not a finding.
-² Two free dry runs, with no model calls. The rule, set in advance: continue only if at least 3 more questions came out with every table. The first version fixed 1 of 16; the redesign gained 1. So it stopped.
+² Two free dry runs, with no model calls. The rule, set in advance: continue only if at least 3 more questions came out with every table. The first version fixed 0 of 16; the redesign gained 1. So it stopped.
 
 Two other models were given the full schema, one run each: a reasoning Gemini model and GLM-4.7 from another lab. They scored about the same (49–51%).
 

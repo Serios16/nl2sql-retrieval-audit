@@ -39,7 +39,7 @@ The two rankings are merged by reciprocal rank fusion, which works on rank posit
 
 **Key design decision.** What each setup retrieved for each question is saved in a manifest in `retrieval/manifests/`, so a later change to the search can't silently change a result. The answer key is kept away from the search: the trap list lives in `grading/`, and the indexer may read exactly one file, `warehouse/schema.md`. A test proves that pointing it anywhere else is refused.
 
-**Results.** Dense search compares the question with all 42 chunks directly. An earlier version used a vector database whose approximate index sometimes dropped a chunk: in testing, 6 of 405 runs came back short. At 42 chunks, exact search is the right tool. It gave the same rankings on all 55 questions, and it can't drop one.
+**Results.** Dense search compares the question with all 42 chunks directly. An earlier version used a vector database whose approximate index sometimes dropped a chunk: in testing, 6 of 405 runs came back short. At 42 chunks, exact search is the right tool. It gave the same rankings on all 55 questions, and it can't drop one. The ranking comparison is recorded in the message of commit `3c566de`; the logs of the run counts are not in this repository.
 
 ## 4. Prompt construction: `generation/prompt.py`
 
@@ -68,7 +68,7 @@ Then the query runs, and its result is compared with the reference result. Last 
 
 **Key design decision.** Grading is done by execution, not by a model's opinion. The gates are an allow-list: name what's permitted and refuse everything else, because a deny-list can only refuse what its author already imagined. And "today" is the build's own date (`grading/dates.py`), never the wall clock, as long as the build's date file is present.
 
-Every saved answer is also graded against the same database rebuilt six months later. A query with a hard-coded date passes once and fails there. Only 19 of the 49 questions can tell the two dates apart. On those, all 46 passing answers still passed.
+Every saved answer of the full-schema setup (C0) is also graded against the same database rebuilt six months later. A query with a hard-coded date passes once and fails there. Only 19 of the 49 questions can tell the two dates apart. On those, all 46 passing answers still passed.
 
 **Results.** An answer passes only if it returns the right data and names the right tables and columns. That isn't proof it used them correctly.
 
