@@ -55,6 +55,19 @@ loc() { python3 -c 'import sys; sys.path.insert(0, "freeze/tools"); import accep
 gitc() { git -C $CL -c user.name=planted -c user.email=planted@example.invalid "$@"; }
 clone() { rm -rf $CL; git clone -q "$REPO" $CL; }
 row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> $CL/freeze/tools/renames.tsv; }
+# rerow <old> <new>: the map row of <old> names <new> as its new path
+rerow() { python3 - $CL/freeze/tools/renames.tsv "$1" "$2" <<'PY'
+import sys
+m, old, new = sys.argv[1:]
+rows = [l.rstrip("\n").split("\t") for l in open(m, encoding="utf-8")]
+assert sum(r[0] == old for r in rows) == 1, old
+open(m, "w", encoding="utf-8").write("".join("\t".join([r[0], new, r[2]] if r[0] == old else r) + "\n" for r in rows))
+PY
+}
+# del <path> <reason>: one more row in the clone's deletions list
+del() { printf '%s\t%s\n' "$1" "$2" >> $CL/freeze/tools/deletions.tsv; }
+# the fixture of X4, X5 and X6: a moved file that is not .py, not pinned-as-rewritten, and stays
+FIXOLD=docs/data_design.md; FIX=$(loc $FIXOLD); FIXNEW=$(dirname $FIX)/data_plan.md
 HC=$CL/freeze/tools/acceptance.py
 
 echo "## the original six"
@@ -277,22 +290,43 @@ printf '\n{"see": "%s"}\n' $OLDP >> $S/pl/s4_05_belief_audit.written
 tc X7 FAIL "a stale old path inside the file a row wrote (the copy the run kept)"
 fake; row $OLDP eval/stage6/belief_proof2.json file; gitc commit -qam "two new names"
 x X3 2 "old path listed twice" "the map gives one old path two new names" python3 $HC --replay $S/pl
-clone; gitc mv docs/build_map.md docs/build_plan.md; printf ' ' >> $CL/docs/build_plan.md; row docs/build_map.md docs/build_plan.md file; gitc commit -qam "move and edit"
+clone; gitc mv $FIX $FIXNEW; printf ' ' >> $CL/$FIXNEW; rerow $FIXOLD $FIXNEW; gitc commit -qam "move and edit"
 x X4 2 "moved file changed content \(not a pure move\)" "a moved non-.py file also changed by one byte" python3 $HC --replay $S/pl
-clone; gitc mv docs/build_map.md docs/assumptions.md; row docs/build_map.md docs/assumptions.md file; gitc commit -qam "used name"
+clone; gitc mv $FIX docs/assumptions.md; rerow $FIXOLD docs/assumptions.md; gitc commit -qam "used name"
 x X5 2 "new path docs/assumptions.md already occurs in" "the new path is a name the old vocabulary already uses for another file" python3 $HC --replay $S/pl
-clone; gitc mv docs/build_map.md docs/build_plan.md; gitc commit -qam "no row"
-x X6 2 "tracked at the base, gone now, and not in the map" "a file moved without a row in the map" python3 $HC --replay $S/pl
+clone; gitc mv $FIX $FIXNEW; gitc commit -qam "no row"
+x X6 2 "new path is not tracked: $FIX" "a file moved again without its row in the map following (a file gone with no row at all: DL1)" python3 $HC --replay $S/pl
 clone; row '51.1%' '51.2%' generated; gitc commit -qam "a number as a path"
 x G1 2 "does not look like a path" "a generated row that would turn 51.1% into 51.2%" python3 $HC --replay $S/pl
 clone; row eval/nowhere/never_printed.json runs/never_printed.json generated; gitc commit -qam "an invented generated path"
 x G2 2 "generated path does not occur in any file tracked at the base" "a generated row whose old path nothing ever named" python3 $HC --replay $S/pl
 clone; row eval/stage5/manifests/C0R.json retrieval/manifests/C0R.json generated; row eval/stage5/manifests/C0R.json/part retrieval/part.json generated; gitc commit -qam "nested"
 x G3 2 "path nested in or overlapping another" "two rows, one path nested in the other" python3 $HC --replay $S/pl
-clone; row eval/stage5/manifests/C0R.json retrieval/manifests/C0R.json generated; row docs/build_map.md plan/eval/stage5/manifests/C0R.json generated; gitc commit -qam "overlap"
+clone; row eval/stage5/manifests/C0R.json retrieval/manifests/C0R.json generated; row docs/plan_note.md plan/eval/stage5/manifests/C0R.json generated; gitc commit -qam "overlap"
 x G4 2 "path nested in or overlapping another" "two rows, one path the tail of the other" python3 $HC --replay $S/pl
 clone; row eval/runs/ runs/ prefix; gitc commit -qam "prefix"
 x G5 2 "unknown kind 'prefix'" "a folder-prefix row" python3 $HC --replay $S/pl
+echo "## declared deletions, on a scratch clone"
+CI=.github/workflows/ci.yml       # tracked at the base, not pinned, named by no command and no saved value
+clone; gitc rm -q LICENSE; gitc commit -qm "undeclared deletion"
+x DL1 2 "tracked at the base, gone now, and not in the map: LICENSE" "a file deleted without a row in the deletions list" python3 $HC --replay $S/pl
+PIN=$(loc docs/schema.md); clone; gitc rm -q $PIN; del $PIN planted; gitc commit -qam "a pinned file"
+x DL2 2 "is pinned in freeze/tools/frozen.sha256 and cannot be deleted: $PIN" "a pinned file deleted and declared" python3 $HC --replay $S/pl
+SRC=$(loc eval/stage4/orchestrator.py); clone; gitc rm -q $SRC; del $SRC planted; gitc commit -qam "a file the fixture names"
+x DL3 2 "is named in freeze/expected.json and cannot be deleted" "a file that saved output lines name, deleted and declared" python3 $HC --replay $S/pl
+clone; del $CI planted; gitc commit -qam "declared, not deleted"
+x DL4 2 "declared as deleted but still tracked: $CI" "a row for a file that is still tracked" python3 $HC --replay $S/pl
+CMD=$(loc eval/prices.py); clone; gitc rm -q $CMD; del $CMD planted; gitc commit -qam "a file a command runs"
+x DL5 2 "is named in freeze/tools/commands.tsv and cannot be deleted" "a file the command table names, deleted and declared" python3 $HC --replay $S/pl
+clone; del docs/never_was.md planted; gitc commit -qam "never tracked"
+x DL6 2 "was not tracked at the base: docs/never_was.md" "a row for a file the base never tracked" python3 $HC --replay $S/pl
+clone; printf 'docs/x.md\ta\tb\n' >> $CL/freeze/tools/deletions.tsv; gitc commit -qam "three columns"
+x DL7 2 "deletions.tsv does not hold" "a row of the deletions list with three columns" python3 $HC --replay $S/pl
+clone; gitc rm -q $CI; del $CI planted; gitc commit -qam "a declared deletion"; fresh
+(cd $CL && python3 $S/forge.py $S/pl); H=$HC; t DL8 pass "one file deleted and declared; the capture does not name it"; H=freeze/tools/acceptance.py
+say "     DL8 summary: $(grep -m1 '^deletions:' $S/pl.out | cut -c1-120)"
+fresh; printf 'see %s\n' $CI >> $S/pl/s2_21_prices.stdout
+(cd $CL && python3 $S/forge.py $S/pl); H=$HC; t DL9 FAIL "a captured output names the declared file"; H=freeze/tools/acceptance.py
 echo "## declared changes, on a scratch clone with planted entries"
 # dc <old> <new> [fix] [id]: a clone whose declared_changes.tsv gains one entry
 DCID=s2_s6summary_C5b_vs_C5a

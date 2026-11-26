@@ -55,6 +55,17 @@ with its reason. Under those conditions translation is one-to-one on every accep
 so two different outputs cannot be made equal by it. PINNED FILES, below, states how a pinned
 file is hashed.
 
+DELETIONS. freeze/tools/deletions.tsv lists every file that was tracked at RENAME_BASE and has
+been removed since (path, reason), under the path it had last. A file that is gone without a
+row there still makes the run refuse to start, as before. A row is refused, before anything
+runs, if its file is still tracked; was not tracked at the base; is pinned in
+freeze/tools/frozen.sha256; is named in freeze/tools/commands.tsv; or is named in
+freeze/expected.json, in either vocabulary: a file a saved value cites as its source, or that a
+saved output line names, is one a command read or printed, and it stays. After the run, a
+declared file named in a captured output or in a file a row wrote is a mismatch, counted with
+the stale old paths. The list cannot show that no command opens the file: the run does, since
+every row runs without it and must still give the saved outputs.
+
 DECLARED CHANGES. freeze/tools/declared_changes.tsv lists every line a command prints
 differently since a fix (id, old, new, fix, reason): `old` is the whole line as the fixture has
 it, or as the command printed it before the fix; `new` is the whole line as the command prints
@@ -103,6 +114,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 TABLE = os.path.join(HERE, "commands.tsv")
 FROZEN = os.path.join(HERE, "frozen.sha256")
 RENAMES = os.path.join(HERE, "renames.tsv")
+DELETIONS = os.path.join(HERE, "deletions.tsv")
 DECLARED = os.path.join(HERE, "declared_changes.tsv")
 # NUMBER_CHANGES: (command id, fix) -> (old literal, new literal). The only numbers a declared
 # change may change: in an entry of that id AND that fix, the old literal may become the new
@@ -448,20 +460,18 @@ class RenameMap:
                     out.append(f"path nested in or overlapping another: {a!r} and {b!r}")
         return out
 
-    def repo_problems(self, rewritten=()):
+    def repo_problems(self, rewritten=(), deleted=()):
         """Start checks 1 and 4 against git: every old file path was tracked at RENAME_BASE and
         is not tracked now; every new one is tracked now; nothing tracked at the base has gone
         without a row; a generated path is tracked on neither side and its old path occurs
         verbatim in a file tracked at the base; and a moved file that is not a .py file has
-        the blob it had at the base, unless a row rewrites it (see PINNED FILES)."""
-        def tree(rev):
-            r = git("ls-tree", "-r", rev)
-            if r.returncode != 0:
-                raise ValueError(f"git ls-tree {rev} failed: {r.stderr.strip()}")
-            return {ln.split("\t", 1)[1]: ln.split()[2] for ln in r.stdout.splitlines()}
-        base, now = tree(RENAME_BASE), tree("HEAD")
+        the blob it had at the base, unless a row rewrites it (see PINNED FILES). `deleted` holds
+        the paths of freeze/tools/deletions.tsv: such a file may be gone, and nothing else may."""
+        base, now = git_tree(RENAME_BASE), git_tree("HEAD")
+        deleted = set(deleted)
+        gone = {self.old_of.get(p, p) for p in deleted}          # their paths at the base
         out = [f"tracked at the base, gone now, and not in the map: {p}"
-               for p in sorted(set(base) - set(now) - set(self.new_of))]
+               for p in sorted(set(base) - set(now) - set(self.new_of) - gone)]
         for o, n, kind in self.rows:
             if kind == "file":
                 if o not in base:
@@ -469,7 +479,8 @@ class RenameMap:
                 if o in now:
                     out.append(f"old path is still tracked: {o}")
                 if n not in now:
-                    out.append(f"new path is not tracked: {n}")
+                    if n not in deleted:
+                        out.append(f"new path is not tracked: {n}")
                 elif o in base and not n.endswith(".py") and o not in rewritten \
                         and base[o] != now[n]:
                     out.append(f"moved file changed content (not a pure move): {o} -> {n}")
@@ -506,6 +517,88 @@ class RenameMap:
 
 
 RMAP = RenameMap([])                # replaced in main() by the tracked map, once it has passed
+
+
+def git_tree(rev):
+    """path -> blob, for every file tracked at a revision."""
+    r = git("ls-tree", "-r", rev)
+    if r.returncode != 0:
+        raise ValueError(f"git ls-tree {rev} failed: {r.stderr.strip()}")
+    return {ln.split("\t", 1)[1]: ln.split()[2] for ln in r.stdout.splitlines()}
+
+
+class Deletions:
+    """The rows of freeze/tools/deletions.tsv: (path, reason). See DELETIONS in the module
+    docstring. A path is the one the file had last, so the new path of a moved file."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.paths = [p for p, _ in rows]
+
+    @classmethod
+    def load(cls, path=None):
+        rows = []
+        with open(path or DELETIONS, encoding="utf-8") as fh:
+            header = fh.readline().rstrip("\n").split("\t")
+            if header != ["path", "reason"]:
+                raise ValueError(f"unexpected header {header}")
+            for line in fh:
+                if line.strip():
+                    parts = line.rstrip("\n").split("\t")
+                    if len(parts) != 2:
+                        raise ValueError(f"not two columns: {line.rstrip()!r}")
+                    rows.append(tuple(parts))
+        return cls(rows)
+
+    def _names(self, rmap):
+        """Every declared path with the path it had at the base: name -> declared path."""
+        names = {}
+        for p in self.paths:
+            names[p] = p
+            names[rmap.old_of.get(p, p)] = p
+        return names
+
+    def named(self, rmap, text):
+        """The declared files a text names, in either vocabulary, as whole tokens."""
+        pat = RenameMap._pattern(self._names(rmap))
+        return sorted({m[1] for m in pat.finditer(text)}) if pat else []
+
+    def start_problems(self, rmap, frozen, table_text):
+        """What can be checked before the fixture is read: the list is well formed, and no row
+        names a file that is still tracked, was never at the base, is pinned, or is named in
+        the command table."""
+        out = [f"path listed twice: {p}" for p in sorted({p for p in self.paths
+                                                          if self.paths.count(p) > 1})]
+        for p, reason in self.rows:
+            if not RenameMap.PATH_SHAPE.fullmatch(p) or ".." in p.split("/"):
+                out.append(f"does not look like a path: {p!r}")
+            if not reason.strip():
+                out.append(f"no reason given: {p}")
+            if p in rmap.new_of:
+                out.append(f"is the old path of a moved file; name the path it had last: {p}")
+        if out or not self.rows:
+            return out
+        base, now = git_tree(RENAME_BASE), git_tree("HEAD")
+        for p in self.paths:
+            old = rmap.old_of.get(p, p)
+            if p in now:
+                out.append(f"declared as deleted but still tracked: {p}")
+            if old not in base:
+                out.append(f"was not tracked at the base: {p}")
+            if old in frozen or p in frozen:
+                out.append(f"is pinned in freeze/tools/frozen.sha256 and cannot be deleted: {p}")
+        out += [f"is named in freeze/tools/commands.tsv and cannot be deleted: {n}"
+                for n in self.named(rmap, table_text)]
+        return out
+
+    def fixture_problems(self, rmap, fixture_text):
+        """A declared file that the fixture names: a saved value cites it or a saved output
+        line prints its name, so a command read or printed it."""
+        return [f"is named in freeze/expected.json and cannot be deleted: {n}"
+                for n in self.named(rmap, fixture_text)]
+
+
+DELETED = Deletions([])             # replaced in main() by the tracked list, once it has passed
 
 
 class DeclaredChanges:
@@ -1697,12 +1790,13 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
 
     # an old path of the rename map in what this run printed: a reference the renames missed
     # (in a command's output, in a file a row wrote, or in the build sidecar), unless
-    # STALE_ALLOWED declares that exact line of that command
+    # STALE_ALLOWED declares that exact line of that command. A file of
+    # freeze/tools/deletions.tsv named there is counted the same way: a command printed it.
     stale, allowed_used = [], [0] * len(STALE_ALLOWED)
     for row in rows:
         for stream in ("stdout", "stderr"):
             for line in cap.cleaned(row["id"], stream).splitlines():
-                hits = RMAP.stale(line)
+                hits = RMAP.stale(line) + DELETED.named(RMAP, line)
                 if not hits:
                     continue
                 known = [n for n, (rid, text, _) in enumerate(STALE_ALLOWED)
@@ -1716,7 +1810,7 @@ def extra_assertions(expected, rows, by_id, cap, ledger, actual):
             with open(os.path.join(cap.scratch, name), "rb") as fh:
                 text = cap.clean(fh.read().decode("utf-8", errors="replace"))
             for line in text.splitlines():        # a written file's lines go by its row's id
-                hits = RMAP.stale(line)
+                hits = RMAP.stale(line) + DELETED.named(RMAP, line)
                 if not hits:
                     continue
                 known = [n for n, (rid, wanted, _) in enumerate(STALE_ALLOWED)
@@ -1942,6 +2036,8 @@ def summarise(ledger, rows, record, replay, cap):
           f"strings, {sum(1 for r in record['rewrites'].values() if r.get('translated'))} rewritten "
           f"files; outputs or written files naming a stale old path: "
           f"{getattr(cap, 'stale', 'not checked')}")
+    print(f"deletions: {len(DELETED.rows)} rows in freeze/tools/deletions.tsv"
+          + "".join(f"\n    {p}  —  {why}" for p, why in DELETED.rows))
     print()
     print("BY TOP-LEVEL GROUP of expected.json (keys), with the reason for each masked or "
           "unproven count:")
@@ -2040,8 +2136,14 @@ def main(argv):
     if args.replay and args.scratch:
         ap.error("--scratch has no meaning together with --replay")
 
-    global RMAP, DMAP
+    global RMAP, DMAP, DELETED
     frozen = load_frozen()
+    try:
+        dels = Deletions.load()
+    except (OSError, ValueError) as e:
+        print("acceptance: refusing to start, freeze/tools/deletions.tsv does not hold:\n  "
+              f"{type(e).__name__}: {e}", file=sys.stderr)
+        return 2
     try:
         rmap = RenameMap.load()
         problems = rmap.structure_problems()
@@ -2049,7 +2151,7 @@ def main(argv):
             RMAP = rmap                           # load_table() needs it for the pinned names
             rows = load_table()
             REWRITTEN.update(row["pin"] for row in rows if row["rewrites"])
-            problems = rmap.repo_problems(REWRITTEN)
+            problems = rmap.repo_problems(REWRITTEN, dels.paths)
     except (OSError, ValueError) as e:
         problems = [f"{type(e).__name__}: {e}"]
     if not problems and rmap.rows:              # nothing new may already be an old-vocabulary word
@@ -2064,6 +2166,16 @@ def main(argv):
         print("acceptance: refusing to start, freeze/tools/renames.tsv does not hold:\n  "
               + "\n  ".join(problems[:20]), file=sys.stderr)
         return 2
+    try:
+        with open(TABLE, encoding="utf-8") as fh:
+            problems = dels.start_problems(rmap, frozen, fh.read())
+    except (OSError, ValueError) as e:
+        problems = [f"{type(e).__name__}: {e}"]
+    if problems:
+        print("acceptance: refusing to start, freeze/tools/deletions.tsv does not hold:\n  "
+              + "\n  ".join(problems[:20]), file=sys.stderr)
+        return 2
+    DELETED = dels
     try:
         dmap = DeclaredChanges.load()
         problems = dmap.problems({row["id"] for row in rows}, rmap)
@@ -2084,6 +2196,11 @@ def main(argv):
     if not args.expected and hashlib.sha256(raw).hexdigest() != frozen.get("freeze/expected.json"):
         print("acceptance: refusing to start, freeze/expected.json is not the recorded file",
               file=sys.stderr)
+        return 2
+    problems = dels.fixture_problems(rmap, raw.decode("utf-8"))
+    if problems:
+        print("acceptance: refusing to start, freeze/tools/deletions.tsv does not hold:\n  "
+              + "\n  ".join(problems[:20]), file=sys.stderr)
         return 2
     expected = json.loads(raw.decode("utf-8"))
     for row in rows:
