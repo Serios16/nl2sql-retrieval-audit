@@ -22,7 +22,7 @@ Seven tables are deliberately under-documented, as in real warehouses.
 
 55 questions a sales manager would ask. 49 have one correct answer. 6 must be declined, because the warehouse doesn't hold the data. Each answerable question has a reference query in `grading/reference/`, plus a contract: which tables and columns a correct query must, or must not, name.
 
-**Key design decision.** The reference queries were rewritten from scratch by two separate AI sessions. They saw only the schema document and the question text, never the original references. Every disagreement was settled by finding which side was wrong. It found real errors in the references, and they were fixed.
+**Key design decision.** The reference queries were rewritten from scratch by two separate AI sessions. They saw only the schema document and the question text, never the original references. Every disagreement was settled by finding which side was wrong. It found real errors in the references, and those were fixed. It didn't find all of them: a second blind check later found three references still wrong (T17, T26 and T40). They are kept as they are and reported in [limitations.md](limitations.md), item 3.
 
 **Results.** 49 reference queries, each run against the database every time grading runs. No expected answer is stored as a fixed number.
 
@@ -96,7 +96,7 @@ The default interval is the fixed-question one: given these 49 questions, how mu
 
 **Key design decision.** Before it starts and after it finishes, the script checks 95 saved input files by hash, and it refuses to start on a modified copy. It's also tested against planted violations, such as a changed number, a skipped script or a changed file. The point is to show that it fails when it should, not only that it passes.
 
-**Results.** Run by a separate user with no access to the build history: 9,153 proven, 15 masked, 1,120 unproven, 24 declared, and **0 mismatches**.
+**Results.** The clean-room run of the published version, by a separate user with no access to the build history: 9,153 proven, 15 masked, 1,120 unproven, 24 declared (values that differ by a declared fix), and **0 unexpected differences**.
 
 ---
 
