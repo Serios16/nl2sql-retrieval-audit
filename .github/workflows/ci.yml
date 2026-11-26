@@ -7,7 +7,7 @@ name: ci
 # produces one value under AVX2 dispatch and a different one under AVX-512, on the same CPU
 # model. Each pair has its own recorded value. If a generator edit or a dependency bump
 # moves the data, this fails — which is the point.
-# Behaviour: docs/eval_limitations.md entry 8.  Cause: docs/assumptions.md A6/A6a.
+# Behaviour: docs/limitations.md item 10.  Recorded values and cause: warehouse/README.md.
 
 on:
   push:
@@ -15,7 +15,8 @@ on:
 
 jobs:
   reproduce-and-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -34,7 +35,7 @@ jobs:
       # settled why: numpy's AVX-512 dispatch correlates with the split 5 of 5, including a
       # decisive pair on the SAME CPU model. Kept because verify.py now keys the assertion
       # on this value, so a reader of a failed run needs to see it beside the fingerprint.
-      # See docs/assumptions.md, "The fingerprint cause".
+      # See warehouse/README.md, "Determinism".
       - name: Record the CPU and the numpy SIMD dispatch
         run: |
           echo "--- CPU ---"
