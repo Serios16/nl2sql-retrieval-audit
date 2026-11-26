@@ -1,5 +1,3 @@
-Working notes from the build. Kept because saved results cite this file. It mentions internal documents that are not in this repository.
-
 # Stage 4 design — no-retrieval baseline (C0, model A)
 
 Design and measurement only. No prompt builder, model client or orchestrator is implemented
