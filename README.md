@@ -14,7 +14,7 @@ Then I turned it into an instrument. Each part can be switched on or off, and ev
 | Full schema in the prompt, no retrieval | **48.6%** | ~32,000 tokens |
 | Best retrieval setup (hybrid search + cross-encoder rerank) | **39.6%** | ~5,900 tokens |
 
-I changed the wording of 22 of the 49 questions while developing the system. On the other 27, whose wording never changed, the full schema scored **51.9%**. Every retrieval setup scored between **37.0% and 47.4%**. That lead is thin: 6 answers out of 135 over the best retrieval setup, and 5 of them come from one question with ambiguous wording. The result on all 49 questions is the solid one.
+I changed the wording of 22 of the 49 questions while developing the system. On the other 27, whose wording never changed, the full schema scored **51.9%**. Every retrieval setup scored between **37.0% and 47.4%**. That lead is thin: 6 answers out of 135 over the best retrieval setup, about one question. The result on all 49 questions is the solid one.
 
 **Why it happens.** On 38 of the 49 questions, the best retrieval setup retrieved every table the correct answer reads. On those 38 it scored exactly what the full schema scored: **51.1%**. On the other 11, at least one needed table was missing, and it got **none** right. The whole gap comes from those 11 questions: it is a retrieval-recall problem, not a reasoning problem.
 
@@ -56,7 +56,7 @@ Two other models were given the full schema, one run each: a reasoning Gemini mo
 
 ## What surprised me
 
-- **Few-shot examples most likely made it worse.** Before writing any retrieval code, I predicted examples would be the biggest lever. They were the worst addition. On the 38 questions where C4 retrieved every needed table, out of 190 attempts:
+- **Few-shot examples most likely made it worse.** I expected examples to help the most. They were the worst addition. On the 38 questions where C4 retrieved every needed table, out of 190 attempts:
   - C4 got 97 right.
   - The same-size filler control got 88.
   - The examples got 79.
@@ -147,7 +147,7 @@ The full result: [reports/new_seed_result.md](reports/new_seed_result.md).
 - One synthetic schema, one domain, 49 answerable questions.
 - The full check is verified on ARM Linux only.
 - Some reference answers rest on schema text with known errors, and a blind check found three wrong.
-- The held-out lead depends on one ambiguous question.
+- The held-out lead is thin: 6 answers out of 135, about one question.
 - Generation and execution use the same SQL dialect, so translating between dialects isn't tested.
 
 The full list, with what each item affects and what is and isn't proven: [docs/limitations.md](docs/limitations.md).

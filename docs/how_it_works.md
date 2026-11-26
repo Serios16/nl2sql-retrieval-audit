@@ -12,7 +12,7 @@ A synthetic B2B wine and spirits distribution warehouse: 40 tables, 784 columns,
 
 **Key design decision.** The data contains 40 documented traps: places where a natural query returns a plausible wrong number without raising an error. Typical ones are double counting through a join, the wrong date column, or a filter the documentation describes but the column name doesn't reveal. 38 of the traps have a test question.
 - `verify.py` runs 86 checks: that each trap's conditions exist in the data, that the data is skewed like real business data, and that it matches the schema text.
-- A second script, `grading/check_traps_fire.py`, proves that each trap's wrong query really gives the predicted wrong number.
+- A second script, `grading/check_traps_fire.py`, runs each trap's wrong query. It tests a predicted size for 27 of the 38 traps, and only a difference from the right answer for the other 11.
 
 Seven tables are deliberately under-documented, as in real warehouses.
 
@@ -39,7 +39,7 @@ The two rankings are merged by reciprocal rank fusion, which works on rank posit
 
 **Key design decision.** What each setup retrieved for each question is saved in a manifest in `retrieval/manifests/`, so a later change to the search can't silently change a result. The answer key is kept away from the search: the trap list lives in `grading/`, and the indexer may read exactly one file, `warehouse/schema.md`. A test proves that pointing it anywhere else is refused.
 
-**Results.** Dense search compares the question with all 42 chunks directly. An earlier version used a vector database whose approximate index sometimes dropped a chunk: in testing, 6 of 405 runs came back short. At 42 chunks, exact search is the right tool. It gave the same rankings on all 55 questions, and it can't drop one. The ranking comparison is recorded in the message of commit `3c566de`; the logs of the run counts are not in this repository.
+**Results.** Dense search compares the question with all 42 chunks directly. An earlier version used a vector database whose approximate index sometimes dropped a chunk. At 42 chunks, exact search is the right tool. It gave the same rankings on all 55 questions, and it can't drop one. The ranking comparison is recorded in the message of commit `3c566de`.
 
 ## 4. Prompt construction: `generation/prompt.py`
 
