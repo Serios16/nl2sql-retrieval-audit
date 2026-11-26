@@ -46,7 +46,7 @@ Each fix had its own full check run. No result changed. The only changed figure 
 7. **The default interval is too narrow.** In the examples comparison, 23 of the 38 questions contribute nothing to its width. That's why both intervals are shown.
 8. **The six-months-later check is blind on 30 of the 49 questions.** 28 have the same right answer at both dates, and 2 depend on the build date by design.
 9. **Top-10 Narrow (C2) has a rule that never fires.** Its key-column rule looks for a value the column inventory never uses. C2 is reported exactly as it ran.
-10. **Platform.** The full check, meaning byte-identical outputs, has been verified on ARM Linux (aarch64) only, with Python 3.10.12 and the pinned versions. The data fingerprint is also recorded for x86-64 with AVX2 or AVX-512.
+10. **Platform.** The full check, meaning byte-identical outputs, has been verified on ARM Linux (aarch64) only, with Python 3.10.12 and the pinned versions. The data fingerprint is also recorded for x86-64 with AVX2 or AVX-512. The code loads the current revision of each of the two retrieval models, not a fixed one; the revisions the results were produced with are recorded in `freeze/expected.json`.
 11. **The held-out set.** The 27 held-out questions are the ones whose wording never changed after the first full run. The list is included; the script that derived it from the project's history is not. The full schema's lead on this set is thin: 6 answers out of 135 over the best retrieval setup, about one question. Without the three held-out questions judged ambiguous, one retrieval setup is ahead on the second database, 61 answers to 60.
 12. **Not covered by design.**
     - Dialect translation: generation and execution both use DuckDB.

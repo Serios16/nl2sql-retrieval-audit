@@ -107,10 +107,11 @@ git clean -fdX                                                  # removes every 
 python3 freeze/tools/acceptance.py --scratch /tmp/acceptance
 ```
 
-The full check refuses to start if generated files are present, which is why it begins with `git clean`. It builds the database itself. It runs offline, so the two sentence-transformers models must be downloaded once beforehand.
+The full check refuses to start if generated files are present, which is why it begins with `git clean`. It builds the database itself. It runs offline, so three things must be downloaded once beforehand: the two sentence-transformers models, and the `cl100k_base` encoding that `tiktoken` uses to count tokens.
 
 ```bash
 hf download sentence-transformers/all-MiniLM-L6-v2 && hf download cross-encoder/ms-marco-MiniLM-L-6-v2
+python3 -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
 ```
 
 It has been verified on ARM Linux only.
