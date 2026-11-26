@@ -134,7 +134,7 @@ I generated a second database from the same generator with a different seed, and
 The full schema stayed ahead of all eight retrieval setups on both question sets. Only 40 of the 3,817 saved answers changed verdict, all on three questions.
 
 **What this does and doesn't show:**
-- **It's the same generator, not independent data.** The seed is the first of 50 candidates to pass the acceptance rule. The 44 before it failed, mostly because two questions name a specific product that needs forecast data.
+- **It's the same generator, not independent data.** The seed is the first of 50 candidates to pass the acceptance rule. The 44 before it failed; running `freeze/tools/seed_search.py` rebuilds each seed and prints the checks it failed.
 - **It's a re-grade, not a re-run.** The model answers are the saved ones.
 - **The held-out lead is thin on both databases.** Without the three held-out questions whose wording is ambiguous, one retrieval setup comes out ahead on the second database, 61 answers to 60.
 - **24 of the 40 changed verdicts are one question,** where answers differ only by repeated rows. Whether that counts as a data effect or a grading artifact is a judgement call; the ranking holds either way.

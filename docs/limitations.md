@@ -55,7 +55,7 @@ Each fix had its own full check run. No result changed. The only changed figure 
 13. **One withdrawn explanation.** Worked examples most likely lowered accuracy. The explanation I tested, that the model copies the examples' shape, failed its own control, and I withdrew it. The cause is still open.
 14. **The pitfalls register.** Removing it (C0R) scored 51.8% against C0's 48.6%. The difference is 3.2 points, far below the roughly 20 points the 49 questions can detect. Treat it as a direction, not a finding.
 15. **Replication on a second database.** It uses the same generator with a different seed, so it isn't independent data.
-    - Seed 45 was the first of 50 candidates to pass the acceptance rule. The 44 before it failed, mostly because two questions name a product that needs forecast data.
+    - Seed 45 was the first of 50 candidates to pass the acceptance rule. The 44 before it failed; running `freeze/tools/seed_search.py` rebuilds each seed and prints the checks it failed.
     - The saved answers were re-graded, not regenerated.
     - One deviation from the written plan: it named an earlier blind check, and the fresh one was used.
     - See `reports/new_seed_result.md`.
