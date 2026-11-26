@@ -1,1 +1,6 @@
 path	reason
+docs/eval_limitations.md	internal working notes; each entry is mapped to an item of docs/limitations.md
+docs/fixed_question_producer_plan.md	internal plan for a script that is now written (reports/paired_comparison.py)
+docs/belief_audit.md	internal analysis notes; no command reads it
+docs/equivalence_audit_result.md	internal analysis notes; no command reads it
+docs/equivalence_rules.md	internal analysis notes; no command reads it
