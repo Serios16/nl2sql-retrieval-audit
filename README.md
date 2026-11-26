@@ -20,9 +20,9 @@ I changed the wording of 22 of the 49 questions while developing the system. On 
 
 **Why you can trust the numbers.**
 - I wrote the predictions and the stopping rules down before the measurements ran. The ones that turned out wrong are reported as wrong.
-- Every answer is graded by execution. The reference SQL was rewritten from scratch by two separate AI sessions that never saw the originals, and every disagreement was resolved.
-- Every result is saved in one file. One script recomputes all of them from a fresh copy of the repository and compares:
-  - 9,153 of the 10,312 saved values come out exactly the same, and 0 differ.
+- Every answer is graded by execution. The reference SQL was rewritten from scratch by two separate AI sessions that never saw the originals, and every disagreement was traced to the side that was wrong. That didn't make the references clean: a second blind check later found three still wrong (T17, T26, T40). They are kept and reported.
+- Every result is saved in one file. One script recomputes all of them from a fresh copy of the repository and compares. In the clean-room run of the published version:
+  - 9,153 of the 10,312 saved values come out exactly the same, with 0 unexpected differences. 24 values differ by a declared fix, each one listed.
   - Every value it can't recompute is listed, with the reason.
 
 ---
@@ -52,7 +52,7 @@ Each pass rate is the mean of 5 runs over the 49 answerable questions, with `gem
 ¹ Not distinguishable from C0 with 49 questions. Treat it as a direction, not a finding.
 ² Two free dry runs, with no model calls. The rule, set in advance: continue only if at least 3 more questions came out with every table. The first version fixed 0 of 16; the redesign gained 1. So it stopped.
 
-Two other models were given the full schema, one run each: a reasoning Gemini model and GLM-4.7 from another lab. They scored about the same (49–51%).
+Two other models were given the full schema, one run each: a reasoning Gemini model and GLM-4.7 from another lab. They scored about the same (49–51%). GLM-4.7 also ran Rerank (C4) and Rerank + examples (C5b), one run each: 21 and 20 of 49 right, against 25 on the full schema.
 
 ## What surprised me
 
@@ -89,7 +89,7 @@ How it works, component by component: [docs/how_it_works.md](docs/how_it_works.m
 
 ## Reproduce it
 
-You need a git clone of this repository (not a zip download), Python 3.10, and the pinned versions in `requirements.txt` and `requirements-stage5.txt`.
+You need a git clone of this repository (not a zip download), Python 3.10, and the pinned versions in `requirements.txt` and `requirements-stage5.txt`. Create your virtual environment outside the clone: the full check starts with a command that deletes every ignored file in it.
 
 **Quick check, about a minute.** Build the database and verify it:
 
@@ -107,7 +107,7 @@ git clean -fdX                                                  # removes every 
 python3 freeze/tools/acceptance.py --scratch /tmp/acceptance
 ```
 
-The full check refuses to start if generated files are present, which is why it begins with `git clean`. It builds the database itself. It runs offline, so three things must be downloaded once beforehand: the two sentence-transformers models, and the `cl100k_base` encoding that `tiktoken` uses to count tokens.
+The full check refuses to start if generated files are present, which is why it begins with `git clean`. That command deletes every file git ignores, not only generated ones: a `.venv/` or `venv/` folder and any `.env` file inside the clone are deleted too. It builds the database itself. It runs offline, so three things must be downloaded once beforehand: the two sentence-transformers models, and the `cl100k_base` encoding that `tiktoken` uses to count tokens.
 
 ```bash
 hf download sentence-transformers/all-MiniLM-L6-v2 && hf download cross-encoder/ms-marco-MiniLM-L-6-v2
