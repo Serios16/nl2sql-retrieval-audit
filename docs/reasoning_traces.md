@@ -1,3 +1,5 @@
+Working notes from the build. Kept because saved results cite this file. It mentions internal documents that are not in this repository.
+
 # The reasoning traces — what the models actually deliberated
 
 **Owner of this claim.** This file owns the never-mentioned / considered-rejected /

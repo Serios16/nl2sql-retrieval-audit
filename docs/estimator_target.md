@@ -1,3 +1,5 @@
+Working notes from the build. Kept because saved results cite this file. It mentions internal documents that are not in this repository.
+
 # The inferential target of a published interval
 
 **Recorded 2026-08-26, between stage 6 and stage 7.** This file decides one thing: *what

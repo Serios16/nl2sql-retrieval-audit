@@ -1,3 +1,5 @@
+Working notes from the build. Kept because saved results cite this file. It mentions internal documents that are not in this repository.
+
 # Build map
 
 > **How to read a null or an interval in this file:** the rule governing both — which sentences
