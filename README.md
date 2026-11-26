@@ -89,7 +89,7 @@ How it works, component by component: [docs/how_it_works.md](docs/how_it_works.m
 
 ## Reproduce it
 
-You need a git clone of this repository (not a zip download), Python 3.10, and the pinned versions in `requirements.txt` and `requirements-retrieval.txt`.
+You need a git clone of this repository (not a zip download), Python 3.10, and the pinned versions in `requirements.txt` and `requirements-stage5.txt`.
 
 **Quick check, about a minute.** Build the database and verify it:
 
