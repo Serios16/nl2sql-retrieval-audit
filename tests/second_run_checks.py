@@ -50,6 +50,10 @@ with open(os.path.join(ROOT, "reports", "retrieval_recall.json")) as _fh:
 with open(os.path.join(ROOT, "retrieval", "manifests", "C4.json")) as _fh:
     C4 = json.load(_fh)
 SAVED_LOGS = sorted(os.listdir(os.path.join(ROOT, "runs", "generation")))
+# The saved results of the full check hold the error output of one command that stops inside
+# the manifest loader, and that output names a line number of the loader's file.
+with open(os.path.join(ROOT, "freeze", "expected.json")) as _fh:
+    SAVED_LOADER_LINES = sorted({int(n) for n in re.findall(r'line (\d+), in load\b', _fh.read())})
 
 import duckdb                                                              # noqa: E402
 from core import gold_questions                                           # noqa: E402
@@ -183,6 +187,14 @@ def main():
           all(e7[q]["chunks"] == RECALL_AT_13000[q] for q in ANSWERABLE))
     check("C7: the cross-encoder is C4's", man["C7"]["cross_encoder"] == C4["cross_encoder"]
           and man["C7"]["union_top_k_each"] == C4["union_top_k_each"])
+
+    #    The second run's code sits below the loader in the builder's file, so the loader's
+    #    open() stays on the line the saved results name. Fails if code is added above it:
+    #    the first version of this change did that, and the full check reported a difference.
+    src, first = inspect.getsourcelines(freeze_manifest.load)
+    opens = [first + i for i, ln in enumerate(src) if "open(" in ln]
+    check("the loader's open() is on the line the saved results name",
+          opens == SAVED_LOADER_LINES and len(opens) == 1, (opens, SAVED_LOADER_LINES))
 
     #    The builder refuses a ranker it doesn't know, and one combined with reranking.
     keep = dict(freeze_manifest.CONFIGS)
