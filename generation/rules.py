@@ -160,6 +160,11 @@ CONFIGS = {
     # C5n is the neutral-text control for C5b: the SAME rule set, so rules_hash is identical
     # and the only variable in the experiment is the string the caller passes as the block.
     "C5n": {rule["id"] for rule in RULES},
+    # The second run's new setups (docs/predictions/second_run.md): the same eight rules as
+    # C0, so rules_hash is equal and only the schema text in the prompt differs.
+    "C7": {rule["id"] for rule in RULES} - {"exemplars"},
+    "C8": {rule["id"] for rule in RULES} - {"exemplars"},
+    "C9": {rule["id"] for rule in RULES} - {"exemplars"},
 }
 
 

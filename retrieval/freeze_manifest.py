@@ -49,6 +49,8 @@ MANIFEST_DIR = os.path.join(HERE, "manifests")
 #   budget           override of retriever.BUDGET, when the config extends rather than evicts
 #   value_sampling   C6 only: each retrieved table's chunk carries its value block, and the
 #                    block's tokens are charged to that chunk
+#   ranker           which ranking the fill reads when nothing is reranked: "fused" (the
+#                    default, and every first-edition config), "bm25" or "dense" alone
 CONFIGS = {
     "C1":  {"k": 5},
     "C2":  {"k": 10, "narrowing": True},
@@ -69,7 +71,14 @@ CONFIGS = {
     # budget - extra_overhead == the standard 6500.
     "C5n": {"k": None, "rerank": True, "extra_overhead": 1129, "budget": 7629,
             "block": "neutral", "block_real_tokens": 1129, "block_proxy_gemini_est": 1280},
+    # The second run's three new setups, fixed in docs/predictions/second_run.md before any
+    # of them was built. C7 is C4's rule at a budget of 13,000. C8 and C9 fill the standard
+    # budget from one ranking alone, over all 42 chunks, with no cap and no reranking.
+    "C7":  {"k": None, "rerank": True, "budget": 13000},
+    "C8":  {"k": None, "ranker": "bm25"},
+    "C9":  {"k": None, "ranker": "dense"},
 }
+RANKERS = ("fused", "bm25", "dense")
 # Kept so nothing that imported it breaks; CONFIGS is the authority.
 CONFIG_K = {c: spec["k"] for c, spec in CONFIGS.items()}
 
@@ -105,6 +114,9 @@ def freeze(config_id, k=None, rerank_order=None, rerank_revision=None, write=Tru
 
     narrowing = spec.get("narrowing", False)
     reranking = spec.get("rerank", False)
+    ranker = spec.get("ranker", "fused")
+    if ranker not in RANKERS or (ranker != "fused" and reranking):
+        raise ValueError(f"{config_id}: ranker {ranker!r} is unknown, or combined with rerank")
     pin = spec.get("pin", [])
     budget = spec.get("budget", retr_mod.BUDGET)
     record_budget = spec.get("record_budget", budget)
@@ -138,6 +150,10 @@ def freeze(config_id, k=None, rerank_order=None, rerank_revision=None, write=Tru
     for qid in orch.QUESTION_ORDER:          # frozen in QUESTION_ORDER, not dict order
         question = gold_questions.PROSE[qid]["q"]
         full_fused = r.rrf(r.bm25_ranking(question), r.dense_ranking(question))
+        if ranker == "bm25":
+            full_fused = r.bm25_ranking(question)
+        elif ranker == "dense":
+            full_fused = r.dense_ranking(question)
         if reranking:
             # C1's base placement of _preamble/_register is preserved exactly: they are not
             # candidates, so they keep their fused position and are never evicted.
@@ -213,6 +229,8 @@ def freeze(config_id, k=None, rerank_order=None, rerank_revision=None, write=Tru
     }
     # Config-specific header keys, emitted only for the configs that carry them, so a
     # rebuilt manifest matches the committed one key-for-key.
+    if ranker != "fused":
+        manifest["ranker"] = ranker
     if pin:
         manifest["register_pinned"] = chunks_mod.REGISTER_ID in pin
     if spec.get("exemplars_n"):
