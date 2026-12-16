@@ -1,0 +1,142 @@
+{
+ "cap_usd": 10.0,
+ "completion_tokens_per_answer": 85.98545454545454,
+ "cost": {
+  "C0": 2.7072564999999997,
+  "C4": 0.5454975,
+  "C7": 1.093182096522052,
+  "C8": 0.5357841449006696,
+  "C9": 0.5479751830972277,
+  "Repair": 0.10262238
+ },
+ "cost_total": 5.532317804519948,
+ "first_calls": 1375,
+ "prices": {
+  "input": 0.3,
+  "model": "gemini-3.5-flash-lite",
+  "output": 2.5,
+  "quoted_on": "2026-08-05"
+ },
+ "prompt_tokens_per_context_token": 0.9968549978787375,
+ "repair": {
+  "C0": {
+   "calls": 4,
+   "cost": 0.03953060509090908,
+   "failed_of_245": 4
+  },
+  "C4": {
+   "calls": 31,
+   "cost": 0.06309177490909092,
+   "failed_of_245": 31
+  }
+ },
+ "rule": {
+  "attempts": 190,
+  "passes": 97
+ },
+ "setups": {
+  "C7": {
+   "attempts_on_complete": 210,
+   "budget": 13000,
+   "complete": 42,
+   "complete_by_field": 42,
+   "cost_five_runs": 1.093182096522052,
+   "cost_per_run": 0.21863641930441038,
+   "incomplete_questions": [
+    "T04",
+    "T09",
+    "T11",
+    "T16",
+    "T40",
+    "R01",
+    "R03"
+   ],
+   "max_tokens": 12998,
+   "median_tokens_49": 12726,
+   "median_tokens_55": 12709,
+   "name": "Rerank at 13,000",
+   "plan_count": 42,
+   "predicted_passes": 107.21052631578948,
+   "predicted_rate": 0.43759398496240604,
+   "ranker": "fused",
+   "reranked": true,
+   "tables_needed": 79,
+   "tables_retrieved": 70
+  },
+  "C8": {
+   "attempts_on_complete": 155,
+   "budget": 6500,
+   "complete": 31,
+   "complete_by_field": 31,
+   "cost_five_runs": 0.5357841449006696,
+   "cost_per_run": 0.10715682898013391,
+   "incomplete_questions": [
+    "T02",
+    "T03",
+    "T04",
+    "T05",
+    "T06",
+    "T09",
+    "T11",
+    "T16",
+    "T20",
+    "T25",
+    "T26",
+    "T31",
+    "T35",
+    "T40",
+    "R01",
+    "R03",
+    "B01",
+    "B02"
+   ],
+   "max_tokens": 6480,
+   "median_tokens_49": 5937,
+   "median_tokens_55": 5937,
+   "name": "Lexical search alone",
+   "plan_count": 31,
+   "predicted_passes": 79.13157894736842,
+   "predicted_rate": 0.3229860365198711,
+   "ranker": "bm25",
+   "reranked": false,
+   "tables_needed": 79,
+   "tables_retrieved": 50
+  },
+  "C9": {
+   "attempts_on_complete": 170,
+   "budget": 6500,
+   "complete": 34,
+   "complete_by_field": 34,
+   "cost_five_runs": 0.5479751830972277,
+   "cost_per_run": 0.10959503661944553,
+   "incomplete_questions": [
+    "T01",
+    "T02",
+    "T04",
+    "T05",
+    "T06",
+    "T08",
+    "T09",
+    "T11",
+    "T16",
+    "T20",
+    "T23",
+    "T25",
+    "T26",
+    "T40",
+    "R01"
+   ],
+   "max_tokens": 6498,
+   "median_tokens_49": 6030,
+   "median_tokens_55": 6030,
+   "name": "Dense search alone",
+   "plan_count": 34,
+   "predicted_passes": 86.78947368421053,
+   "predicted_rate": 0.3542427497314716,
+   "ranker": "dense",
+   "reranked": false,
+   "tables_needed": 79,
+   "tables_retrieved": 50
+  }
+ }
+}
