@@ -30,6 +30,7 @@ sys.path.insert(0, ROOT)
 from grading import grader                                              # noqa: E402
 from generation import orchestrator as orch                             # noqa: E402
 from generation import prompt as prompt_mod                             # noqa: E402
+from generation.client import RETRYABLE                                 # noqa: E402
 
 # The block that follows the first prompt. It is quoted in docs/predictions/second_run.md,
 # and the test compares the two.
@@ -87,8 +88,11 @@ def repair_pass(orchestrator, first_records, out_path, con, verbose=False):
     `orchestrator` is the generation/orchestrator.py Orchestrator that produced the first
     answers, or one built the same way: it supplies the prompt (rebuilt, and required to have
     the first record's hash), the client, the retry rule and the call ceiling. A pair that
-    already has a record in out_path is not called again."""
-    done = {record_pair(r) for r in orch.load_records(out_path)}
+    already has an answer in out_path is not called again; a record whose every attempt failed
+    in transport is not an answer, so its pair is called again on the next pass
+    (docs/predictions/second_run_addendum_2.md, section 1)."""
+    done = {record_pair(r) for r in orch.load_records(out_path)
+            if r.get("error_class") not in RETRYABLE}
     failed = calls = 0
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "a") as fh:

@@ -39,8 +39,15 @@ Decided here because the plan does not say it, and stated in the report when it 
     it is; the threshold of contradiction 1 stays at 3 passes, which the plan wrote for 5 runs;
   * a Repair record whose first answer is in an unused run is unused too.
 
-The logs carry no time of call (generation/orchestrator.py writes none), so the plan's
-sentence on a run that crosses midnight UTC cannot be checked from them. The report says so.
+From docs/predictions/second_run_addendum_2.md:
+  * a record whose every attempt failed in transport is not an answer: it is left out of every
+    count here (complete runs, grading, Repair), checked like any other record but for the
+    pair seen twice, and the report gives the number per log;
+  * the same-day rule for the original finding: replicated if C0 passes more than C4 on the
+    49, with both intervals of the difference;
+  * Repair with a failed first answer and no completed Repair call is labelled partial;
+  * the plan's sentence on a run that crosses midnight UTC is withdrawn: the logs carry no time
+    of call, and the start and end times are in the builder's report.
 
     python3 reports/second_run_result.py               reads runs/second_run/, writes
                                                         reports/second_run_result.md and .json
@@ -166,10 +173,11 @@ def complete_questions(entries, questions=ANSWERABLE):
     return out
 
 
-def record_problems(setup, records, stand_in, step=None):
+def record_problems(setup, records, stand_in, step=None, pairs=True):
     """What makes a record not the plan's: another setup, model or database; a run outside 1
-    to 5; a question that isn't a gold question; a pair seen twice; a stand-in record in the
-    real mode, or a real one in a dry run."""
+    to 5; a question that isn't a gold question; a pair seen twice (unless `pairs` is False:
+    transport failures, which may repeat); a stand-in record in the real mode, or a real one
+    in a dry run."""
     out, seen = [], set()
     for i, r in enumerate(records):
         where = f"{setup}{'_repair' if step else ''} record {i + 1}"
@@ -192,7 +200,7 @@ def record_problems(setup, records, stand_in, step=None):
             out.append(f"{where}: " + ("a stand-in record" if not stand_in
                                        else "not a stand-in record, in a dry run"))
         key = (r.get("question_id"), r.get("run_index"))
-        if key in seen:
+        if pairs and key in seen:
             out.append(f"{where}: the pair {key} again")
         seen.add(key)
     return out
@@ -219,24 +227,33 @@ def usage(records):
     return out
 
 
+def split(records):
+    """(answers, transport failures) of one log."""
+    return (second_run.answers(records),
+            [r for r in records if second_run.is_transport_failure(r)])
+
+
 def load(rundir, stand_in):
-    """The logs of one second run, and the problems that stop the report."""
-    problems, first, rep = [], {}, {}
+    """The answers of one second run's logs, the transport failures per log, and the problems
+    that stop the report."""
+    problems, first, rep, transport = [], {}, {}, {}
     for s in SETUPS:
         path = second_run.first_log(rundir, s)
         if not os.path.exists(path):
             problems.append(f"{os.path.relpath(path, ROOT)}: no log")
-        first[s] = orch.load_records(path)
+        first[s], transport[s] = split(orch.load_records(path))
         problems += record_problems(s, first[s], stand_in)
+        problems += record_problems(s, transport[s], stand_in, pairs=False)
     for s in REPAIR_ON:
-        rep[s] = orch.load_records(second_run.repair_log(rundir, s))
+        rep[s], transport[f"{s}_repair"] = split(orch.load_records(second_run.repair_log(rundir, s)))
         problems += record_problems(s, rep[s], stand_in, step="repair")
+        problems += record_problems(s, transport[f"{s}_repair"], stand_in, step="repair", pairs=False)
     extra = sorted(set(n for n in os.listdir(rundir) if n.endswith(".jsonl")) - {
         f"{s}.jsonl" for s in SETUPS} - {f"{s}_repair.jsonl" for s in REPAIR_ON}) \
         if os.path.isdir(rundir) else []
     if extra:
         problems.append(f"logs the plan doesn't name: {extra}")
-    return first, rep, problems
+    return first, rep, transport, problems
 
 
 def compute(rundir=second_run.RUNDIR, stand_in=False, verbose=True):
@@ -245,7 +262,7 @@ def compute(rundir=second_run.RUNDIR, stand_in=False, verbose=True):
     say = print if verbose else (lambda *a, **k: None)
     if not os.path.isdir(rundir):
         return None, [f"{rundir}: no such folder"]
-    first, rep, problems = load(rundir, stand_in)
+    first, rep, transport, problems = load(rundir, stand_in)
     fingerprint, anchor = orch.build_fingerprint()
     if fingerprint != second_run.REFERENCE_FINGERPRINT:
         problems.append(f"the built database is {fingerprint}, not the reference build")
@@ -380,6 +397,7 @@ def compute(rundir=second_run.RUNDIR, stand_in=False, verbose=True):
                 "saved_failed_49": x["saved_failed_answerable"],
                 "repair_records": len(x["have"]),
                 "missing_repair_records": sorted(set(x["failed"]) - set(x["have"])),
+                "partial": bool(set(x["failed"]) - set(x["have"])),
                 "second_answers_ran": len(x["ran"]),
                 "repaired_passed": sum(1 for k in x["have"] if after_o.get(k) == "PASS"),
                 "repaired_passed_49": sum(1 for k in x["have"]
@@ -392,6 +410,12 @@ def compute(rundir=second_run.RUNDIR, stand_in=False, verbose=True):
                 "arithmetic_ceiling": len(failed_ans),
                 "majority_without_table_after": inc_after,
             }
+        # the original finding on the same day (second addendum, section 3)
+        c0, c4 = g["setups"]["C0"]["pass_49"], g["setups"]["C4"]["pass_49"]
+        two = next(c for c in g["comparisons"] if (c["a"], c["b"]) == ("C4", "C0"))
+        g["same_day"] = {"C0": c0, "C4": c4, "attempts": len(ANSWERABLE) * R,
+                         "replicated": c0 > c4, "comparison": "C4 - C0",
+                         "fixed": two["fixed"], "clustered": two["clustered"]}
         # also reported: the full schema against every retrieval setup
         for label, key in (("49", "pass_49"), ("27", "pass_27")):
             ahead, lead, closest = cg.is_ahead(g["setups"]["C0"][key],
@@ -416,6 +440,7 @@ def compute(rundir=second_run.RUNDIR, stand_in=False, verbose=True):
         "records_without_order_hash": sum(1 for s in SETUPS for r in first[s]
                                           if r.get("question_order_hash") is None),
         "call_times_recorded": False,
+        "transport_failures": {k: len(v) for k, v in transport.items()},
         "verdict_grading": VERDICT_GRADING,
         "complete_questions": {s: complete[s] for s in RETRIEVAL},
         "usage": {s: usage(used[s]) for s in SETUPS},
@@ -527,8 +552,13 @@ def render(res):
           f"each saved log, and the threshold of contradiction 1 stays at {MAJORITY} passes, "
           "which the plan wrote for five runs.")
     w("")
-    w("The logs record no time of call, so whether the run crossed midnight UTC or was resumed "
-      "on another day cannot be read from them.")
+    tf = {k: v for k, v in res["transport_failures"].items() if v}
+    w("Records whose every attempt failed in transport, left out of every count "
+      "(`docs/predictions/second_run_addendum_2.md`, section 1): "
+      + (", ".join(f"{k} {v}" for k, v in tf.items()) if tf else "none") + ".")
+    w("")
+    w("The logs record no time of call. The start and end times of the run are in the "
+      "builder's report (`docs/predictions/second_run_addendum_2.md`, section 6).")
     w("")
     # ---- predictions
     w("## Predictions for C7, C8 and C9")
@@ -591,6 +621,15 @@ def render(res):
     w("")
     w("Differences in passes, same day, with both intervals.")
     w("")
+    for which in GRADINGS:
+        sd = G[which]["same_day"]
+        w(f"- **The original finding, same day ({which} grading"
+          + ("" if which == VERDICT_GRADING else ", not a verdict") + "):** C0 "
+          f"{frac(sd['C0'], sd['attempts'])}, C4 {frac(sd['C4'], sd['attempts'])}: "
+          + ("**replicated**" if sd["replicated"] else "**not replicated**")
+          + f" (the full schema passes {'more' if sd['replicated'] else 'no more'} than Rerank; "
+          f"C4 − C0 fixed-question {iv(sd, 'fixed')}, clustered {iv(sd, 'clustered')}).")
+    w("")
     w("| Comparison | Population | Grading | Difference | Fixed-question | Clustered |")
     w("|---|---|---|---|---|---|")
     for i, c in enumerate(V["comparisons"]):
@@ -605,6 +644,14 @@ def render(res):
     w("")
     w("No interval: before and after share the same first answers.")
     w("")
+    for s in REPAIR_ON:
+        r = V["repair"][s]
+        if r["partial"]:
+            w(f"**{s}: partial.** {len(r['missing_repair_records'])} failed first answers have no "
+              "completed Repair call; Repair is reported for the completed pairs only, and the "
+              "others keep their first answer (`docs/predictions/second_run_addendum_2.md`, "
+              "section 4).")
+            w("")
     w("| Control | Grading | Before | After | Gain | First answers that failed (of 55 × runs; "
       "of the 49 × runs) | Repair records | Second answers that ran | Repaired and passed |")
     w("|---|---|---|---|---|---|---|---|---|")
@@ -669,8 +716,8 @@ def render(res):
     w(f"The runner's own count over every saved record, as it would resume: "
       f"${res['spent_by_the_runners_count']:.2f} of the ${res['cap_usd']:.2f} cap. It is the "
       "column's sum plus a charge for each reply without token counts "
-      "(`docs/predictions/second_run_addendum.md`); it leaves out retried attempts, which are "
-      "not saved.")
+      "(`docs/predictions/second_run_addendum.md`) and for each saved transport failure, which "
+      "the column leaves out; it leaves out retried attempts, which are not saved.")
     w("")
     return "\n".join(L)
 
@@ -768,10 +815,16 @@ def summary_lines(res):
                        f"{r['second_answers_ran']}; passed {r['repaired_passed']}; ceiling "
                        f"{r['ceiling']} {'FAILED' if r['ceiling_failed'] else 'holds'}"
                        + (f"; sharp {r['sharp']} {'FAILED' if r['sharp_failed'] else 'holds'}"
-                          if r["sharp"] is not None else ""))
+                          if r["sharp"] is not None else "")
+                       + ("; PARTIAL" if r["partial"] else ""))
+        sd = g["same_day"]
+        out.append(f"[{which}] same day: C0 {sd['C0']} vs C4 {sd['C4']} of {sd['attempts']} -> "
+                   f"{'replicated' if sd['replicated'] else 'NOT replicated'}")
         for label, a in g["ahead"].items():
             out.append(f"[{which}] full schema ahead on the {label}: {a['ahead']} "
                        f"(lead {a['lead']:+d} over {', '.join(a['closest'])})")
+    tf = {k: v for k, v in res["transport_failures"].items() if v}
+    out.append(f"transport failures left out: {tf or 'none'}")
     out.append(f"spent by the runner's count ${res['spent_by_the_runners_count']:.4f} of "
                f"${res['cap_usd']:.2f}")
     return out

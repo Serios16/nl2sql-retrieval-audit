@@ -32,6 +32,12 @@ sys.path.insert(0, ROOT)
 
 with open(os.path.join(ROOT, "docs", "predictions", "second_run.md")) as _fh:
     PLAN = _fh.read()
+with open(os.path.join(ROOT, "docs", "predictions", "second_run_addendum_2.md")) as _fh:
+    ADDENDUM_2 = _fh.read()
+# The second addendum's stop: after this many questions in a row failed in transport.
+STOP_AFTER = int(re.search(r"stops after (\d+) consecutive transport failures", ADDENDUM_2).group(1))
+# Where the plan puts the logs: "One file per setup in `runs/second_run/`".
+PLAN_RUNDIR = os.path.join(ROOT, *re.search(r"One file per setup in `([^`]+)/`", PLAN).group(1).split("/"))
 # The plan's own table: setup -> (questions with every needed table, predicted passes, rate).
 PLAN_TABLE = {m[0]: (int(m[1]), float(m[2]), float(m[3])) for m in re.findall(
     r"^\| (C[789]) [^|]+\| (\d+) of 49 \| \d+ \| ([\d.]+) \| ([\d.]+)% \|$", PLAN, re.M)}
@@ -60,7 +66,8 @@ from core import gold_questions                                           # noqa
 from generation import orchestrator as orch                                # noqa: E402
 from generation import prompt as prompt_mod                                # noqa: E402
 from generation import repair, rules, second_run                           # noqa: E402
-from generation.client import TRANSPORT, Completion                        # noqa: E402
+from generation import client as client_mod                                # noqa: E402
+from generation.client import RATE_LIMIT, TRANSPORT, Completion            # noqa: E402
 from grading import grader                                                 # noqa: E402
 from reports import second_run_dry_run as dry                              # noqa: E402
 from retrieval import chunks as chunks_mod                                 # noqa: E402
@@ -494,6 +501,200 @@ def main():
         check("the committed report is what the script writes now", fh.read() == dry.render(res) + "\n")
     with open(dry.OUT_JSON) as fh:
         check("the committed JSON is what the script writes now", fh.read() == dry.to_json(res))
+
+    # 12. The second addendum (docs/predictions/second_run_addendum_2.md), and three plants a
+    #     validator found that nothing above caught: the model-list check removed, the logs
+    #     redirected to runs/generation, a retried failure with usage left uncharged.
+    real_load = orch.load_records
+
+    #  a. Where the logs go. Fails if the runner's folder, or run()'s default, is not the plan's.
+    check("the logs go to the plan's folder by default",
+          second_run.RUNDIR == PLAN_RUNDIR
+          and inspect.signature(second_run.run).parameters["rundir"].default == PLAN_RUNDIR
+          and second_run.first_log(second_run.RUNDIR, "C0") == os.path.join(PLAN_RUNDIR, "C0.jsonl"),
+          os.path.relpath(second_run.RUNDIR, ROOT))
+
+    #  b. --run asks the provider's list first. Fails if the run can start with the model absent
+    #     from it. The client class and run() are replaced, so nothing is called.
+    class FakeGemini:
+        listed, made = [], []
+
+        def __init__(self, *a, **k):
+            self.prompts = []
+            FakeGemini.made.append(self)
+
+        def list_models(self):
+            return list(FakeGemini.listed)
+
+        def complete(self, *, prompt, model):
+            self.prompts.append(prompt)
+            return Completion(text="SELECT 1")
+    started = []
+    keep_client, keep_run = client_mod.GeminiClient, second_run.run
+    try:
+        client_mod.GeminiClient = FakeGemini
+        second_run.run = lambda client, *a, **k: started.append((client, a, k)) or {
+            "stopped_by_cap": None, "stopped_by_transport_failures": None}
+        FakeGemini.listed = ["gemini-3.6-flash", "gemini-2.5-pro"]
+        rc_absent = second_run.main(["--run"])
+        absent = (rc_absent, len(started), [len(c.prompts) for c in FakeGemini.made])
+        FakeGemini.listed = ["gemini-3.6-flash", "gemini-3.5-flash-lite"]
+        rc_listed = second_run.main(["--run"])
+    finally:
+        client_mod.GeminiClient, second_run.run = keep_client, keep_run
+    check("--run with the model absent from the provider's list: exit 2, no run started, nothing asked",
+          absent == (2, 0, [0]), absent)
+    check("--run with the model listed: one run, with that client, in the default folder",
+          rc_listed == 0 and len(started) == 1 and started[0][0] is FakeGemini.made[-1]
+          and started[0][1:] == ((), {}), (rc_listed, len(started)))
+
+    #  c. A failed attempt that reports usage, then retried: both replies are charged. Fails if
+    #     only the attempt that is saved is charged.
+    class Flaky:
+        def __init__(self, fails):
+            self.fails, self.prompts = fails, []
+
+        def complete(self, *, prompt, model):
+            self.prompts.append(prompt)
+            if len(self.prompts) <= self.fails:
+                return Completion(error_class=RATE_LIMIT, error_detail="429", prompt_tokens=1000,
+                                  completion_tokens=10)
+            return Completion(text="SELECT 1", prompt_tokens=1000, completion_tokens=10)
+    with tempfile.TemporaryDirectory() as tmp:
+        led = second_run.Ledger(tmp, cap=1.0)
+        o = orch.Orchestrator(second_run.CappedClient(Flaky(1), led, "C0"), rundir=tmp,
+                              sleep=lambda s: None)
+        comp, attempts = o._call("p")
+        check("a retried failure that reports usage is charged: 2 attempts, 2 replies' cost",
+              attempts == 2 and comp.error_class is None and abs(led.total - 2 * ONE_CALL) < 1e-12,
+              (attempts, led.total))
+
+    #  d. Key-shaped text in a provider's error is scrubbed before anything is saved. Each
+    #     planted secret needs its own rule: a Google key, a key= value, a bearer token, the
+    #     exact value of a *_KEY variable, a long run of key characters.
+    google = "AIza" + "Sy" + "Q7v_" * 8 + "x"
+    planted = {"google": google, "key=": "k3y-v4lue-0042", "bearer": "ab.cd.ef",
+               "env": "w2Plant7Qk9z", "long": "Zq" * 20}
+    msg = (f"PermissionDenied: 403 API key not valid. url=https://h/v1/m?key={planted['key=']}&alt=json "
+           f"Authorization: Bearer {planted['bearer']}; echo {planted['env']}; {google}; id {planted['long']}")
+    os.environ["PLANT_API_KEY"] = planted["env"]
+    try:
+        class Says:
+            def complete(self, *, prompt, model):
+                return Completion(error_class=TRANSPORT, error_detail=msg)
+        with tempfile.TemporaryDirectory() as tmp:
+            got = second_run.CappedClient(Says(), second_run.Ledger(tmp, cap=1.0),
+                                          "C0").complete(prompt="p", model=second_run.MODEL).error_detail
+        check("each key-shaped string is scrubbed from the error text, and the rest is kept",
+              all(v not in got for v in planted.values()) and got.count("[scrubbed]") >= 5
+              and "403 API key not valid" in got, got)
+
+        #  e. Five questions in a row failed in transport stop the run, before the next request.
+        #     Fails if the runner goes on, or stops at another count.
+        class AllDown:
+            def __init__(self):
+                self.prompts = []
+
+            def complete(self, *, prompt, model):
+                self.prompts.append(prompt)
+                return Completion(error_class=TRANSPORT, error_detail=msg)
+        with tempfile.TemporaryDirectory() as tmp:
+            down = AllDown()
+            res = second_run.run(down, rundir=tmp, runs=1, verbose=False, sleep=lambda s: None)
+            c0 = records(second_run.first_log(tmp, "C0"))
+            check(f"{STOP_AFTER} questions in a row failed in transport: {3 * STOP_AFTER} requests, "
+                  "then the run stops and says so",
+                  second_run.TRANSPORT_STOP == STOP_AFTER == 5 and len(down.prompts) == 3 * STOP_AFTER
+                  and [r["question_id"] for r in c0] == orch.QUESTION_ORDER[:STOP_AFTER]
+                  and all(second_run.is_transport_failure(r) and r["attempts"] == 3 for r in c0)
+                  and "no further request" in (res["stopped_by_transport_failures"] or "")
+                  and res["stopped_by_cap"] is None and res["complete_runs"] == 0
+                  and res["transport_failures_saved"] == {"C0.jsonl": STOP_AFTER},
+                  (len(down.prompts), len(c0), res["stopped_by_transport_failures"]))
+            saved = "".join(open(os.path.join(tmp, n)).read() for n in os.listdir(tmp))
+            check("the saved logs and the stop message hold none of the planted secrets",
+                  "[scrubbed]" in saved and all(v not in saved + (res["stopped_by_transport_failures"] or "")
+                                                for v in planted.values()))
+    finally:
+        del os.environ["PLANT_API_KEY"]
+
+    #  f. A question that failed in transport is not an answer. Within one start it is not asked
+    #     again; on the next start it is, and nothing else is. Fails if a transport failure
+    #     makes a run complete, is asked again in a later round of the same start, or is never
+    #     asked again. Eight questions fail in every setup, never five in a row.
+    flaky_q = orch.QUESTION_ORDER[0:4] + orch.QUESTION_ORDER[5:9]
+    ends = tuple("Question: " + gold_questions.PROSE[q]["q"] for q in flaky_q)
+
+    class Gappy(Scripted):
+        down = True
+
+        def complete(self, *, prompt, model):
+            if self.down and prompt.endswith(ends):
+                self.prompts.append(prompt)
+                return Completion(error_class=TRANSPORT, error_detail="503")
+            return super().complete(prompt=prompt, model=model)
+    with tempfile.TemporaryDirectory() as tmp:
+        gap = Gappy()
+        res = second_run.run(gap, rundir=tmp, runs=2, verbose=False, sleep=lambda s: None)
+        logs = {s: records(second_run.first_log(tmp, s)) for s in second_run.SETUPS}
+        check("first start: 8 questions fail in every setup and round, 3 attempts each, asked once per start",
+              len(gap.prompts) == 2 * 47 * 5 + 2 * 8 * 5 * 3 and res["stopped_by_transport_failures"] is None
+              and all(sum(map(second_run.is_transport_failure, v)) == 16 and len(v) == 110
+                      for v in logs.values()), len(gap.prompts))
+        check("first start: no run is complete, and the transport failures are counted apart",
+              res["complete_runs"] == 0 and second_run.complete_runs(tmp) == 0
+              and res["transport_failures_saved"] == {f"{s}.jsonl": 16 for s in second_run.SETUPS})
+        check("first start: transport failures reporting no usage were charged nothing while it ran",
+              abs(res["spent_usd"] - 2 * 47 * 5 * ONE_CALL) < 1e-9, res["spent_usd"])
+        before = len(gap.prompts)
+        gap.down = False
+        res2 = second_run.run(gap, rundir=tmp, runs=2, verbose=False, sleep=lambda s: None)
+        new = gap.prompts[before:]
+        check("next start: exactly the 80 transport failures are asked again, and both runs complete",
+              len(new) == 80 and all(p.endswith(ends) for p in new) and res2["complete_runs"] == 2
+              and all(len(second_run.answers(records(second_run.first_log(tmp, s)))) == 110
+                      for s in second_run.SETUPS), (len(new), res2["complete_runs"]))
+        # C0.jsonl, read first, opens with the 4 failures of run 1: no reply with token counts
+        # is known yet, so each is charged as 1,000 output tokens (first addendum, section 1);
+        # every later one as the dearest reply, one call's worth here.
+        check("next start: each saved transport failure without usage is charged as a reply without usage",
+              abs(second_run.Ledger(tmp).total - ((2 * 47 * 5 + 80 + 80 - 4) * ONE_CALL
+                                                  + 4 * second_run.priced(second_run.MODEL, 0, 1000, 0))) < 1e-9,
+              second_run.Ledger(tmp).total)
+        third = len(gap.prompts)
+        second_run.run(gap, rundir=tmp, runs=2, verbose=False, sleep=lambda s: None)
+        check("a third start asks nothing", len(gap.prompts) == third)
+
+    #  g. The same for a Repair call: a Repair call that failed in transport is asked again on
+    #     the next start, once. Fails if it is taken as the one Repair answer.
+    class RepairDown(Scripted):
+        down = True
+
+        def complete(self, *, prompt, model):
+            if self.down and "It could not be run." in prompt:
+                self.prompts.append(prompt)
+                return Completion(error_class=TRANSPORT, error_detail="503")
+            return super().complete(prompt=prompt, model=model)
+    with tempfile.TemporaryDirectory() as tmp:
+        rd = RepairDown(fail_on="T17")
+        res = second_run.run(rd, rundir=tmp, runs=1, verbose=False, sleep=lambda s: None)
+        reps = {s: records(second_run.repair_log(tmp, s)) for s in second_run.REPAIR_ON}
+        ok1 = (res["repair"] == {s: {"failed_first_answers": 1, "calls_now": 1} for s in reps}
+               and all(len(v) == 1 and second_run.is_transport_failure(v[0]) for v in reps.values()))
+        before = len(rd.prompts)
+        rd.down = False
+        res2 = second_run.run(rd, rundir=tmp, runs=1, verbose=False, sleep=lambda s: None)
+        reps = {s: records(second_run.repair_log(tmp, s)) for s in second_run.REPAIR_ON}
+        after = {s: repair.apply(second_run.answers(records(second_run.first_log(tmp, s))),
+                                 second_run.answers(reps[s])) for s in reps}
+        check("a Repair call failed in transport is asked again on the next start, once",
+              ok1 and len(rd.prompts) - before == 2
+              and all("It could not be run." in p for p in rd.prompts[before:])
+              and all([second_run.is_transport_failure(r) for r in v] == [True, False] for v in reps.values())
+              and all(sum(r["repaired"] for r in a) == 1 for a in after.values()), (ok1, len(rd.prompts) - before))
+
+    check("the orchestrator's load_records is its own again after every start",
+          orch.load_records is real_load)
 
     # 11. Nothing was written where the first edition's files live.
     check("runs/generation/ holds the same 19 files",

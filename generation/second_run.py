@@ -30,10 +30,20 @@ from the length of its prompt at three characters a token, which overstates it.
 
 The orchestrator is used as it is: this file hands it a client that counts, and calls its
 generate() once per setup and round.
+
+Transport failures (docs/predictions/second_run_addendum_2.md, section 1). A record whose every
+attempt failed in transport (its error class is one the orchestrator retries) is saved, but it
+is not an answer: it doesn't make a run complete, and on the next start the question is asked
+again. Within one start it is not. The orchestrator resumes on every record in a log, so
+RunOrchestrator hides from its resume the transport failures saved before this start, and only
+those. After 5 such questions in a row the runner stops before the next request. The
+provider's error text is scrubbed of anything key-shaped before it is saved.
 """
 import argparse
+import dataclasses
 import json
 import os
+import re
 import sys
 import time
 
@@ -44,6 +54,7 @@ sys.path.insert(0, ROOT)
 from generation import orchestrator as orch                             # noqa: E402
 from generation import prompt as prompt_mod                             # noqa: E402
 from generation import repair as repair_mod                             # noqa: E402
+from generation.client import RETRYABLE                                 # noqa: E402
 from reports import costs                                               # noqa: E402
 
 RUNDIR = os.path.join(ROOT, "runs", "second_run")
@@ -59,10 +70,74 @@ CONTROLS = {"C0": "C0_raw_v3.jsonl", "C4": "C4_raw.jsonl"}     # control -> its 
 REPAIR_ON = ["C0", "C4"]
 # What the plan says of each new retrieval result: (budget, ranker, reranked)
 NEW_MANIFESTS = {"C7": (13000, None, True), "C8": (6500, "bm25", False), "C9": (6500, "dense", False)}
+TRANSPORT_STOP = 5                      # questions in a row failed in transport: the run stops
 
 
 class SpendingCapReached(RuntimeError):
     pass
+
+
+class TransportStop(RuntimeError):
+    pass
+
+
+def is_transport_failure(rec):
+    """A saved record whose every attempt failed in transport. The orchestrator stops retrying
+    at any other outcome, so a saved retryable class means the last attempt failed too."""
+    return rec.get("error_class") in RETRYABLE
+
+
+def answers(records):
+    """The records that are answers: every record but the transport failures."""
+    return [r for r in records if not is_transport_failure(r)]
+
+
+# Key-shaped text in a provider's error message: a Google API key, the value after key=,
+# token= and the like, a bearer token, and any long run of key characters.
+_KEY_SHAPED = (
+    (re.compile(r"AIza[0-9A-Za-z_\-]{10,}"), "[scrubbed]"),
+    (re.compile(r"(?i)\b(bearer)\s+[^\s'\",;)}\]]+"), r"\1 [scrubbed]"),
+    (re.compile(r"(?i)\b(api[_-]?key|key|access[_-]?token|token|secret|authorization)"
+                r"(\s*[=:]\s*)['\"]?[^\s'\"&,;)}\]]+"), r"\1\2[scrubbed]"),
+    (re.compile(r"[A-Za-z0-9_\-]{32,}"), "[scrubbed]"),
+)
+
+
+def env_secrets():
+    """The values of the environment variables named like a key or a token."""
+    return [v for k, v in os.environ.items() if k.upper().endswith(("_KEY", "_TOKEN")) and v]
+
+
+def scrub(text, secrets=()):
+    """`text` with every secret value and everything key-shaped replaced by [scrubbed]."""
+    if not text:
+        return text
+    for s in sorted(secrets, key=len, reverse=True):
+        if len(s) >= 6:
+            text = text.replace(s, "[scrubbed]")
+    for pattern, repl in _KEY_SHAPED:
+        text = pattern.sub(repl, text)
+    return text
+
+
+class Streak:
+    """Questions in a row whose every attempt failed in transport. One per start, shared by
+    every setup and the Repair pass."""
+
+    def __init__(self, limit=TRANSPORT_STOP):
+        self.limit, self.count, self.last = limit, 0, None
+
+    def check(self):
+        if self.count >= self.limit:
+            raise TransportStop(f"{self.count} questions in a row failed in transport (last: "
+                                f"{self.last}): no further request")
+
+    def update(self, completion):
+        if completion.error_class in RETRYABLE:
+            self.count += 1
+            self.last = f"{completion.error_class}: {completion.error_detail}"
+        else:
+            self.count = 0
 
 
 def first_log(rundir, setup):
@@ -127,11 +202,54 @@ class CappedClient:
     def complete(self, *, prompt, model):
         self.ledger.check()
         c = self.client.complete(prompt=prompt, model=model)
-        # a transport failure with no usage costs nothing; any other reply is charged
-        if c.usage_reported or c.error_class not in orch.RETRYABLE:
+        # a transport failure with no usage costs nothing; any other reply is charged,
+        # including a failed attempt that reports usage and is then retried
+        if c.usage_reported or c.error_class not in RETRYABLE:
             self.ledger.charge(self.setup, model, c.prompt_tokens, c.completion_tokens,
                                c.thinking_tokens, c.usage_reported, len(prompt))
+        if c.error_detail:
+            c = dataclasses.replace(c, error_detail=scrub(c.error_detail, env_secrets()))
         return c
+
+
+class RunOrchestrator(orch.Orchestrator):
+    """generation/orchestrator.py's Orchestrator with two additions for this run.
+
+    _call: before every question the streak of transport failures is checked, and after it the
+    streak is updated. Repair calls go through _call too.
+
+    generate: the orchestrator skips every (question, run) that has a record in the log. Here
+    the transport failures that were already in the log when this start began are hidden from
+    that resume, so those questions are asked again; the ones saved during this start are not.
+    The orchestrator reads the log through its module's load_records, which is swapped for
+    the duration of the call and put back after it."""
+
+    def __init__(self, *args, streak, held_at_start, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.streak = streak
+        self.held_at_start = held_at_start      # log path -> records it held at this start
+
+    def _call(self, prompt_text):
+        self.streak.check()
+        completion, attempts = super()._call(prompt_text)
+        self.streak.update(completion)
+        return completion, attempts
+
+    def generate(self, runs, out_path, verbose=True):
+        real = orch.load_records
+        older = self.held_at_start.get(out_path, 0)
+
+        def resume_records(path):
+            recs = real(path)
+            if path != out_path:
+                return recs
+            return [r for i, r in enumerate(recs) if i >= older or not is_transport_failure(r)]
+
+        orch.load_records = resume_records
+        try:
+            return super().generate(runs=runs, out_path=out_path, resume=True, verbose=verbose)
+        finally:
+            orch.load_records = real
 
 
 def provider(setup):
@@ -193,11 +311,12 @@ def preflight():
 
 
 def complete_runs(rundir, setups=SETUPS, runs=RUNS):
-    """How many runs are complete for every setup: run r counts when every setup has a record
-    for each of the 55 questions in every run up to r."""
+    """How many runs are complete for every setup: run r counts when every setup has an answer
+    for each of the 55 questions in every run up to r. A transport failure is not one."""
     have = {}
     for s in setups:
-        have[s] = {(r["question_id"], r["run_index"]) for r in orch.load_records(first_log(rundir, s))}
+        have[s] = {(r["question_id"], r["run_index"])
+                   for r in answers(orch.load_records(first_log(rundir, s)))}
     done = 0
     for r in range(1, runs + 1):
         if all((q, r) in have[s] for s in setups for q in orch.QUESTION_ORDER):
@@ -214,19 +333,22 @@ def run(client, rundir=RUNDIR, runs=RUNS, cap=CAP_USD, verbose=True, sleep=time.
         raise SystemExit("PRE-FLIGHT FAILED, nothing called:\n  " + "\n  ".join(problems))
     os.makedirs(rundir, exist_ok=True)
     ledger = Ledger(rundir, cap)
+    streak = Streak()
+    held = {first_log(rundir, s): len(orch.load_records(first_log(rundir, s))) for s in SETUPS}
     orchestrators = {
-        s: orch.Orchestrator(CappedClient(client, ledger, s), model=MODEL, config_id=s,
-                             rundir=rundir, sleep=sleep, corpus_provider=provider(s))
+        s: RunOrchestrator(CappedClient(client, ledger, s), model=MODEL, config_id=s,
+                           rundir=rundir, sleep=sleep, corpus_provider=provider(s),
+                           streak=streak, held_at_start=held)
         for s in SETUPS}
     stopped = None
+    stopped_transport = None
     repairs = {}
     try:
         for k in range(1, runs + 1):
             for s in SETUPS:
                 if verbose:
                     print(f"round {k}: {s}   spent {ledger.total:.4f} of {cap:.2f}")
-                orchestrators[s].generate(runs=k, out_path=first_log(rundir, s), resume=True,
-                                          verbose=verbose)
+                orchestrators[s].generate(runs=k, out_path=first_log(rundir, s), verbose=verbose)
         own = con is None
         if own:
             import duckdb
@@ -235,14 +357,20 @@ def run(client, rundir=RUNDIR, runs=RUNS, cap=CAP_USD, verbose=True, sleep=time.
         try:
             for s in REPAIR_ON:
                 repairs[s] = repair_mod.repair_pass(
-                    orchestrators[s], orch.load_records(first_log(rundir, s)),
+                    orchestrators[s], answers(orch.load_records(first_log(rundir, s))),
                     repair_log(rundir, s), con, verbose=verbose)
         finally:
             if own:
                 con.close()
     except SpendingCapReached as e:
         stopped = str(e)
+    except TransportStop as e:
+        stopped_transport = str(e)
+    saved_failures = {name: sum(map(is_transport_failure, orch.load_records(os.path.join(rundir, name))))
+                      for name in sorted(os.listdir(rundir)) if name.endswith(".jsonl")}
     return {"spent_usd": ledger.total, "cap_usd": cap, "stopped_by_cap": stopped,
+            "stopped_by_transport_failures": stopped_transport,
+            "transport_failures_saved": {k: v for k, v in saved_failures.items() if v},
             "complete_runs": complete_runs(rundir, runs=runs),
             "requests": {s: o.calls_made for s, o in orchestrators.items()},
             "replies_without_usage": ledger.unreported,
@@ -281,7 +409,7 @@ def main(argv=None):
         return 2
     result = run(client)
     print(json.dumps(result, indent=1))
-    return 0
+    return 3 if result["stopped_by_cap"] or result["stopped_by_transport_failures"] else 0
 
 
 if __name__ == "__main__":

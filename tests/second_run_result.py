@@ -306,6 +306,64 @@ def main():
         check("a failed first answer with no Repair record is reported",
               rm is not None and len(rm["grading"]["original"]["repair"]["C4"]["missing_repair_records"]) == 1,
               p)
+        check("Repair with a missing record is labelled partial, and only for that control",
+              rm is not None and rm["grading"]["original"]["repair"]["C4"]["partial"]
+              and not rm["grading"]["original"]["repair"]["C0"]["partial"]
+              and "**C4: partial.**" in res_mod.render(rm) and "**C0: partial.**" not in res_mod.render(rm)
+              and not any(r["partial"] for r in res["grading"]["original"]["repair"].values())
+              and "partial.**" not in md)
+
+        # The second addendum, section 1: a record whose every attempt failed in transport is
+        # not an answer. Fails if one is graded, makes a run complete, or stops the report as a
+        # pair seen twice.
+        def transport(rec):
+            return dict(rec, error_class="ERROR_TRANSPORT", error_detail="503", raw_response=None,
+                        prompt_tokens=None, completion_tokens=None, usage_reported=False, attempts=3)
+
+        def failed_then_answered(d):
+            recs = orch.load_records(second_run.first_log(d, "C8"))
+            rewrite(second_run.first_log(d, "C8"), lambda rs: [transport(recs[0])] + rs)
+        rt, p = planted("transport_then_answer", failed_then_answered)
+        check("a transport failure before the answer of the same pair: counted apart, nothing else moves",
+              rt is not None and rt["transport_failures"] == dict(res["transport_failures"], C8=1)
+              and all(rt["grading"][w]["setups"][s]["pass_49"] == res["grading"][w]["setups"][s]["pass_49"]
+                      for w in ("original", "corrected") for s in res_mod.SETUPS)
+              and rt["complete_runs"] == 5 and "C8 1" in res_mod.render(rt), p or rt["transport_failures"])
+        check("with no transport failure the report says none", "left out of every count" in md
+              and not any(res["transport_failures"].values()))
+        ro, p = planted("transport_only", lambda d: rewrite(second_run.first_log(d, "C8"),
+                                                            lambda rs: rs[:-1] + [transport(rs[-1])]))
+        check("a pair with only a transport failure has no answer: run 5 is not complete",
+              ro is not None and ro["complete_runs"] == 4 and ro["transport_failures"]["C8"] == 1, p)
+        rr, p = planted("repair_transport_only", lambda d: rewrite(
+            second_run.repair_log(d, "C4"), lambda rs: [transport(rs[0])] + rs[1:]))
+        check("a Repair call failed in transport is not a Repair answer: partial, and the gain doesn't count it",
+              rr is not None and rr["grading"]["original"]["repair"]["C4"]["partial"]
+              and rr["transport_failures"]["C4_repair"] == 1
+              and rr["grading"]["original"]["repair"]["C4"]["repair_records"]
+              == res["grading"]["original"]["repair"]["C4"]["repair_records"] - 1, p)
+
+        # The second addendum, section 3: replicated when C0 passes more than C4 on the 49.
+        for which in ("original", "corrected"):
+            sd, st = res["grading"][which]["same_day"], res["grading"][which]["setups"]
+            check(f"{which}: the same-day rule reads C0's and C4's passes on the 49",
+                  (sd["C0"], sd["C4"], sd["replicated"]) == (st["C0"]["pass_49"], st["C4"]["pass_49"],
+                                                             st["C0"]["pass_49"] > st["C4"]["pass_49"]))
+        sd = res["grading"]["original"]["same_day"]
+        check("the report writes the same-day verdict", ("**replicated**" if sd["replicated"]
+                                                         else "**not replicated**") in md)
+
+        def c4_is_c0(d):
+            recs = [dict(r, config_id="C4") for r in orch.load_records(second_run.first_log(d, "C0"))]
+            with open(second_run.first_log(d, "C4"), "w") as fh:
+                fh.writelines(json.dumps(r) + "\n" for r in recs)
+            os.remove(second_run.repair_log(d, "C4"))
+        re_, p = planted("c4_is_c0", c4_is_c0)
+        check("C4 passing as many as C0 is not replicated: the rule wants more",
+              re_ is not None and re_["grading"]["original"]["same_day"]["C0"]
+              == re_["grading"]["original"]["same_day"]["C4"]
+              and not re_["grading"]["original"]["same_day"]["replicated"]
+              and "**not replicated**" in res_mod.render(re_), p)
 
         def stray(d):
             ok = next(r for r in orch.load_records(second_run.first_log(d, "C0"))
