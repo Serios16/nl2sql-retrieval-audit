@@ -1,0 +1,9 @@
+{
+  "seed": 20260723,
+  "reference_anchor": "2026-07-24",
+  "fingerprints": [
+    {"architecture": "aarch64", "numpy_dispatch": "ASIMD", "content_fingerprint": "f8f97ef80d95314acbe461458bece08c"},
+    {"architecture": "x86_64", "numpy_dispatch": "AVX2", "content_fingerprint": "08024e473b4a8983147d57b3ae32421b"},
+    {"architecture": "x86_64", "numpy_dispatch": "AVX512F", "content_fingerprint": "65a8093c74b6b646ac5c2a74bff770f1"}
+  ]
+}

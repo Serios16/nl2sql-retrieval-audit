@@ -15,7 +15,6 @@ import platform
 import sys
 import csv
 import json
-import re
 import hashlib
 import datetime
 import duckdb
@@ -24,7 +23,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DB_PATH = os.path.join(HERE, "wine.duckdb")
 INVENTORY = os.path.join(ROOT, "warehouse", "column_inventory.csv")
-README = os.path.join(HERE, "README.md")
+# The reference build: its seed, its anchor and one content fingerprint per (architecture,
+# numpy dispatch). warehouse/README.md explains the values; this file is what is read.
+REFERENCE = os.path.join(HERE, "reference_build.json")
 BUILD_META = os.path.join(HERE, "build_meta.json")
 
 
@@ -82,8 +83,8 @@ def reference_fingerprint():
 
     The build is deterministic per (pinned versions, numpy dispatch path) — not per
     architecture, and not per machine: one CPU model produced both x86 values depending on
-    which kernels numpy dispatched. warehouse/README.md therefore records one row per
-    (architecture, dispatch) pair and each machine asserts the row matching both.
+    which kernels numpy dispatched. warehouse/reference_build.json therefore records one entry
+    per (architecture, dispatch) pair and each machine asserts the entry matching both.
 
     Keyed rather than permissive on purpose. Accepting either x86 value would be a widened
     assertion: it would pass on a machine that produced the WRONG value for its dispatch,
@@ -92,22 +93,27 @@ def reference_fingerprint():
     Returns (anchor, fingerprint_or_None, arch, dispatch)."""
     arch = platform.machine()
     dispatch = numpy_dispatch()
-    if not os.path.exists(README):
+    ref = reference_build()
+    if ref is None:
         return None, None, arch, dispatch
-    txt = open(README).read()
-    a = re.search(r"reference anchor:\s*([0-9]{4}-[0-9]{2}-[0-9]{2})", txt)
-    f = re.search(r"\|\s*`?" + re.escape(arch) + r"`?\s*\|\s*`?" + re.escape(dispatch)
-                  + r"`?\s*\|\s*`([0-9a-f]{32})`", txt)
-    return (a.group(1) if a else None), (f.group(1) if f else None), arch, dispatch
+    fp = next((e.get("content_fingerprint") for e in ref.get("fingerprints", [])
+               if e.get("architecture") == arch and e.get("numpy_dispatch") == dispatch), None)
+    return ref.get("reference_anchor"), fp, arch, dispatch
+
+
+def reference_build():
+    """The contents of warehouse/reference_build.json, or None if the file is missing."""
+    if not os.path.exists(REFERENCE):
+        return None
+    with open(REFERENCE) as f:
+        return json.load(f)
 
 
 def reference_seed():
-    """The seed the recorded fingerprints were built with, as warehouse/README.md states it
-    (`SEED = <n>`), or None if it states none."""
-    if not os.path.exists(README):
-        return None
-    m = re.search(r"SEED\s*=\s*(\d+)", open(README).read())
-    return int(m.group(1)) if m else None
+    """The seed the recorded fingerprints were built with, as warehouse/reference_build.json
+    states it, or None if it states none."""
+    ref = reference_build()
+    return None if ref is None else ref.get("seed")
 
 
 def built_seed():
@@ -459,7 +465,9 @@ def run():
         fp_fail = True
         print(f"FINGERPRINT: FAIL — no value recorded for '{key}'")
         print(f"  this build produced {got}")
-        print(f"  record it in warehouse/README.md as a row: | `{arch}` | `{dispatch}` | `{got}` |")
+        print(f"  record it in warehouse/reference_build.json under fingerprints: "
+              f'{{"architecture": "{arch}", "numpy_dispatch": "{dispatch}", '
+              f'"content_fingerprint": "{got}"}}')
     elif anchor != ref_anchor:
         print(f"FINGERPRINT: computed {got} for anchor {anchor} on {key}; "
               f"reference recorded for {ref_anchor} — comparison N/A at this anchor")

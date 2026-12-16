@@ -12,7 +12,11 @@ The commands are the rows of freeze/tools/commands.tsv, in file order. A full ru
 
   1. checks every file listed in freeze/tools/frozen.sha256 against its recorded hash. Those
      are the files treated as frozen input or expected output; the hashes were taken from the
-     frozen export, not from a checkout;
+     frozen export, not from a checkout, with one exception: warehouse/reference_build.json
+     did not exist in the export. Its pin was taken from the repository on 2026-12-16, in the
+     commit that created it, when warehouse/verify.py stopped reading those values from
+     warehouse/README.md (db/README.md in the export, pinned until then). It holds the seed,
+     the reference anchor and the three fingerprint rows that README held in the export;
   2. reads freeze/expected.json into memory, before anything else runs;
   3. refuses to start unless `git status --porcelain --ignored` prints nothing, so no database,
      cache or earlier output is carried in;

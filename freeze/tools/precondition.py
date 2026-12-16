@@ -7,8 +7,10 @@ prints, and exits non-zero unless all of them agree:
 
   * warehouse/build_meta.json present, its anchor_date and content_fingerprint
   * the fingerprint RECOMPUTED from the database by warehouse/verify.py's own compute_fingerprint
-  * the row warehouse/README.md records for this (architecture, numpy dispatch), via
-    warehouse/verify.py's own reference_fingerprint
+  * the entry warehouse/reference_build.json records for this (architecture, numpy dispatch),
+    via warehouse/verify.py's own reference_fingerprint. The printed label still says
+    "warehouse/README.md row", where the values were read until 2026-12-16, so that the saved
+    output lines and their declared changes stay as they are.
   * dates.build_anchor()
   * the two values the freeze was commissioned against: 2026-07-24 and f8f97ef8...
 
