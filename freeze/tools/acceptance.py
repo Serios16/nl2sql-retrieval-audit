@@ -51,9 +51,12 @@ run produces is translated back, new path to old, before it is compared: capture
 stderr, the command strings of the table, the `rewrites` column, and the bytes of a rewritten
 file before it is hashed; and the harness finds a file it opens itself by translating the old
 path forward. Before anything runs the map must be one-to-one with no path nested in or
-overlapping another, agree with what git tracks at the base and now, leave every moved non-.py
-file with its blob unchanged, and introduce no new path that already occurs in expected.json or
-a pinned file. An old path of the map in a captured output, in a file a row wrote or in the
+overlapping another, agree with what git tracks at the base and now, leave every GUARDED moved
+non-.py file with its blob unchanged, and introduce no new path that already occurs in
+expected.json or a pinned file. A moved file is guarded when its old path is pinned in
+freeze/tools/frozen.sha256 or its old or new path is named in freeze/tools/commands.tsv; any
+other moved non-.py file (a document no command is given and nothing pins) may change content
+as it moves or afterwards. Until 2026-12-16 every moved non-.py file was held to its blob. An old path of the map in a captured output, in a file a row wrote or in the
 build sidecar is a mismatch, unless STALE_ALLOWED declares that exact line of that command
 with its reason. Under those conditions translation is one-to-one on every accepted output,
 so two different outputs cannot be made equal by it. PINNED FILES, below, states how a pinned
@@ -464,13 +467,30 @@ class RenameMap:
                     out.append(f"path nested in or overlapping another: {a!r} and {b!r}")
         return out
 
-    def repo_problems(self, rewritten=(), deleted=()):
+    def guarded(self, frozen, table_text):
+        """The old paths of the moved files whose content is held to the base: pinned in
+        `frozen`, or named in the command table in either vocabulary. A name counts where it
+        stands as a whole token, as in to_old(), except that it may follow a "/" (the table
+        writes "$0"/configs/...): this can only guard more files, never fewer."""
+        names = {}
+        for o, n, kind in self.rows:
+            if kind == "file":
+                names[o] = names[n] = o
+        named = set()
+        if names:
+            alts = [re.escape(k) + r"(?![\w/-]|\.\w)" for k in sorted(names, key=len, reverse=True)]
+            pat = re.compile(r"(?<![\w.-])(" + "|".join(alts) + ")")
+            named = {names[m[1]] for m in pat.finditer(table_text)}
+        return named | {o for o, _, kind in self.rows if kind == "file" and o in frozen}
+
+    def repo_problems(self, rewritten, deleted, guarded):
         """Start checks 1 and 4 against git: every old file path was tracked at RENAME_BASE and
         is not tracked now; every new one is tracked now; nothing tracked at the base has gone
         without a row; a generated path is tracked on neither side and its old path occurs
         verbatim in a file tracked at the base; and a moved file that is not a .py file has
-        the blob it had at the base, unless a row rewrites it (see PINNED FILES). `deleted` holds
-        the paths of freeze/tools/deletions.tsv: such a file may be gone, and nothing else may."""
+        the blob it had at the base when its old path is in `guarded` (see guarded()), unless a
+        row rewrites it (see PINNED FILES). `deleted` holds the paths of
+        freeze/tools/deletions.tsv: such a file may be gone, and nothing else may."""
         base, now = git_tree(RENAME_BASE), git_tree("HEAD")
         deleted = set(deleted)
         gone = {self.old_of.get(p, p) for p in deleted}          # their paths at the base
@@ -486,7 +506,7 @@ class RenameMap:
                     if n not in deleted:
                         out.append(f"new path is not tracked: {n}")
                 elif o in base and not n.endswith(".py") and o not in rewritten \
-                        and base[o] != now[n]:
+                        and o in guarded and base[o] != now[n]:
                     out.append(f"moved file changed content (not a pure move): {o} -> {n}")
             elif kind == "generated":
                 out += [f"{kind} path is tracked: {x}" for x in (o, n) if x in base or x in now]
@@ -2155,7 +2175,9 @@ def main(argv):
             RMAP = rmap                           # load_table() needs it for the pinned names
             rows = load_table()
             REWRITTEN.update(row["pin"] for row in rows if row["rewrites"])
-            problems = rmap.repo_problems(REWRITTEN, dels.paths)
+            with open(TABLE, encoding="utf-8") as fh:
+                guarded = rmap.guarded(frozen, fh.read())
+            problems = rmap.repo_problems(REWRITTEN, dels.paths, guarded)
     except (OSError, ValueError) as e:
         problems = [f"{type(e).__name__}: {e}"]
     if not problems and rmap.rows:              # nothing new may already be an old-vocabulary word

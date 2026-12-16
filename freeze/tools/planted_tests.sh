@@ -66,8 +66,11 @@ PY
 }
 # del <path> <reason>: one more row in the clone's deletions list
 del() { printf '%s\t%s\n' "$1" "$2" >> $CL/freeze/tools/deletions.tsv; }
-# the fixture of X4, X5 and X6: a moved file that is not .py, not pinned-as-rewritten, and stays
+# the fixture of X4b, X4c, X5 and X6: a moved file that is not .py, not pinned, not named in the
+# command table, and stays
 FIXOLD=docs/data_design.md; FIX=$(loc $FIXOLD); FIXNEW=$(dirname $FIX)/data_plan.md
+# the fixture of X4: a moved file that is not .py and is pinned (not as rewritten)
+PFOLD=docs/filter_rules.md; PF=$(loc $PFOLD); PFNEW=$(dirname $PF)/filter_rules_moved.md
 HC=$CL/freeze/tools/acceptance.py
 
 echo "## the original six"
@@ -290,8 +293,13 @@ printf '\n{"see": "%s"}\n' $OLDP >> $S/pl/s4_05_belief_audit.written
 tc X7 FAIL "a stale old path inside the file a row wrote (the copy the run kept)"
 fake; row $OLDP eval/stage6/belief_proof2.json file; gitc commit -qam "two new names"
 x X3 2 "old path listed twice" "the map gives one old path two new names" python3 $HC --replay $S/pl
-clone; gitc mv $FIX $FIXNEW; printf ' ' >> $CL/$FIXNEW; rerow $FIXOLD $FIXNEW; gitc commit -qam "move and edit"
-x X4 2 "moved file changed content \(not a pure move\)" "a moved non-.py file also changed by one byte" python3 $HC --replay $S/pl
+clone; gitc mv $PF $PFNEW; printf ' ' >> $CL/$PFNEW; rerow $PFOLD $PFNEW; gitc commit -qam "move and edit"
+x X4 2 "moved file changed content \(not a pure move\)" "a moved pinned non-.py file also changed by one byte" python3 $HC --replay $S/pl
+clone; gitc mv $FIX $FIXNEW; printf ' ' >> $CL/$FIXNEW; rerow $FIXOLD $FIXNEW; gitc commit -qam "move and edit"; fresh
+tc X4b pass "a moved non-.py file that is neither pinned nor named in the table, changed by one byte: allowed"
+clone; gitc mv $FIX $FIXNEW; printf ' ' >> $CL/$FIXNEW; rerow $FIXOLD $FIXNEW
+printf 'x4c_planted\t-\t-\tpost_freeze\tcat %s\n' $FIXNEW >> $CL/freeze/tools/commands.tsv; gitc commit -qam "move, edit, and name it in the table"
+x X4c 2 "moved file changed content \(not a pure move\)" "the same file, also named in a command of the table" python3 $HC --replay $S/pl
 clone; gitc mv $FIX docs/assumptions.md; rerow $FIXOLD docs/assumptions.md; gitc commit -qam "used name"
 x X5 2 "new path docs/assumptions.md already occurs in" "the new path is a name the old vocabulary already uses for another file" python3 $HC --replay $S/pl
 clone; gitc mv $FIX $FIXNEW; gitc commit -qam "no row"
