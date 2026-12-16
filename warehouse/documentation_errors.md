@@ -1,0 +1,57 @@
+# Where the schema text contradicts the data
+
+`warehouse/schema.md` is the documentation the model reads and the text retrieval searches. Some of its sentences are false against the database. That is a property of this warehouse, as it is of real ones, and it is documented here, not repaired: the schema text is unchanged, and so are the questions.
+
+Written by `warehouse/documentation_errors.py`, which measures every row on the built database (fingerprint `f8f97ef80d95314acbe461458bece08c`, build date 2026-07-24) and checks that each quoted sentence is still in the schema text.
+
+- **Statement:** the sentence as the schema text has it.
+- **Questions:** the gold questions whose reference query reads that table and column.
+- **Changes a right answer?** Whether the reference answer of a question depends on taking the false sentence at its word, with the answer under each reading.
+
+Retrieval never reads this file: the indexer takes `warehouse/schema.md` by path and refuses any other file.
+
+| # | Table and column | Statement | What the data shows | Questions | Changes a right answer? |
+|---|---|---|---|---|---|
+| 1 | `product_sku`: `launched_date` | "Orders cannot exist before this date, though pre-release pours can." | 12,637 of 109,092 order lines, on 1,043 products, are on orders dated before it, by up to 835 days. | none | No. |
+| 2 | `product_sku`: `is_active` | "True while the SKU can be ordered." | 869 order lines were placed on 109 inactive products in the 30 days up to the build date. | B03 | Yes. The reference counts the active products: 3,075. Counting also the inactive ones ordered in those 30 days gives 3,184. |
+| 3 | `product_hierarchy_flat`: `level_2_id`, `level_2_name`, `level_2_type` | "on non-vintage labels level 2 holds the label again rather than a year"<br>"Identifier of the release. On non-vintage labels this repeats the label rather than a year."<br>"Name of the release, or the label name again where the label is not vintage-dated."<br>"On placeholder rows the level 2 columns repeat the label, not a year." | On 3,481 of the 3,481 rows, vintage or not, `level_2_id` is the product's own id and `level_2_name` is "Level2" followed by that id. It is the label's id on 0 rows and a vintage's id on 0. 1,092 rows are placeholders. Only `level_2_type` tells a vintage row from a non-vintage one. | T26 | No. |
+| 4 | `product_hierarchy_flat`: `product_hierarchy_flat_id`, `product_sku_id`, `hierarchy_valid_from_date`, `hierarchy_valid_to_date` | "one per SKU per version of the product hierarchy."<br>"Labels do move between portfolios."<br>"When this shape of the chain was superseded." | 0 rows are closed: every row ends on 9999-12-31. 100 products have two open rows each (0 have more), so a join on the product can double its rows. 0 products change portfolio between their rows. | T26 | No. 0 products of the label T26 names have two rows, so its total isn't doubled. Another label could be. |
+| 5 | `visit_product_line`: `was_poured`, `bottles_opened` | "True where the bottle was actually opened, false where it was only discussed." | Of 98,587 lines, 26,145 are not poured and have bottles opened, and 19,798 are poured with none opened. Neither column implies the other. | T04 | Yes. The reference reads `was_poured`: 2,860 visits. Reading `bottles_opened` gives 3,005; requiring both gives 2,208. |
+| 6 | `label`: `colour` | "RED, WHITE, ROSE, AMBER, or NOT_APPLICABLE for spirits." | 134 labels are NOT_APPLICABLE and 107 of them are not spirits. 158 of the 185 spirit labels carry a wine colour. The value means "colour not recorded", not "spirit". | T04, B04 | Yes. If an unrecorded colour may be red. T04's reference: 2,860; with the NOT_APPLICABLE labels that aren't spirits 3,057; with all of them 3,073. B04's reference: 354 labels; 461 and 488 on the same two readings. |
+| 7 | `outbound_message`: `delivery_status` | "Only DELIVERED reached an inbox." | 5,974 messages with another status were opened, 1,256 of them still QUEUED. | none | No. |
+| 8 | `outbound_message`: `open_count` | "Total opens across all time." | 13,997 messages that were never opened have a positive count, and 3,082 opened ones have a count of zero. | none | No. |
+| 9 | `order_line`: `ordered_cases` | "The same demand expressed in cases, which is how the trade talks about volume." | On 109,092 of 109,092 lines it is the bottles divided by 12, whatever the product's own `bottles_per_case`; on 55,309 lines that isn't the product's case size. | none | No. |
+| 10 | `depletion_measurement`: `transaction_count_first_time_buyer` | "a subset of new customers." | On 7,944 of 39,432 rows it is larger than `transaction_count_new_customer`. | none | No. |
+| 11 | `depletion_measurement`: `transaction_count_new_customer` | "Occasions from customers with no prior purchase of this product."<br>"Purchase occasions measured in the period, where the provider reports them." | On 1,801 rows it is larger than `transaction_count_total`, the count of all occasions. | none | No. |
+| 12 | `depletion_measurement`: `consumption_span_months` | "The same consumption estimate expressed in months" | On 37,249 of 39,432 rows it is more than 5% away from the weeks figure divided by 4.345. It is a separate estimate, not a conversion. | none | No. |
+| 13 | `account_product_performance`: `is_listed` | "True where the wine is currently on the list or the shelf at this account." | All 3,555 of the 3,555 DELISTED rows are true. The flag is true for every status but NEVER_LISTED (0 exceptions). | none | No. |
+| 14 | `account_product_performance`: `bottles_last_two_months` | "Includes last month, so the two overlap." | On 112 rows it is lower than `bottles_last_month`. | none | No. |
+| 15 | `tasting_event`: `cost_per_attendee_amount` | "Actual cost divided by actual attendees. Recalculated at reconciliation." | On 379 of the 380 RECONCILED events it differs from that ratio by more than half a cent. | none | No. |
+| 16 | `tasting_event`: `actual_start_date` | "This is the date the business means when it says an event took place." | All 105 of the 105 CANCELLED events carry one. | T28, T29 | Yes. The reference keeps the events that were held or reconciled: 44. Counting every event with a date in the month, as the sentence allows, gives 52. |
+| 17 | `allocation_line`: `accepted_date` | "Null while an offer is outstanding or was declined." | 1,196 of the 6,057 lines with accepted bottles have no date. | none | No. |
+| 18 | `allocation_line`: `allocation_release_id` | "All lines against one release share its fixed bottle ceiling." | On 109 of the 118 releases with lines, the allocated bottles add up to more than the release's `total_bottles_available`. | T13 | No. |
+| 19 | `quarterly_target_plan`: `total_days_in_quarter` | "Trading days available in the quarter, taken from the calendar rather than counted as calendar days." | On 0 of 379 plans it equals the calendar's count of trading days in the quarter. | none | No. |
+| 20 | `quarterly_target_plan`: `total_target_account_count` | "Covered plus not yet covered." | On 365 of 379 plans it isn't that sum. | none | No. |
+| 21 | `account_target_plan`: `covered_account_count`, `not_yet_covered_account_count` | "Plan-level count of covered accounts, copied down onto every row."<br>"Plan-level count of uncovered accounts, copied down onto every row." | 6,000 of 6,000 rows differ from their plan's figure: 5,800 on the covered count, 5,775 on the uncovered one. The total count does match (0 differ). | none | No. |
+| 22 | `channel_target_plan`: `covered_account_count`, `not_yet_covered_account_count` | "Plan-level covered-account count copied down onto every channel row."<br>"Plan-level uncovered-account count copied down onto every channel row." | 24,000 of 24,000 rows differ from their plan's figure on one count or the other. | none | No. |
+| 23 | `channel_target_plan`: `is_channel_active` | "Inactive rows keep zero goals." | 2,333 of the 2,333 inactive rows carry a goal that isn't zero. | none | No. |
+| 24 | `channel_target_plan`: `rep_activity_attainment_percent` | "Always higher than the engagement figure." | On 11,988 of 24,000 rows it is lower. | none | No. |
+| 25 | `calendar_date`: `is_public_holiday_home_market` | "when almost no on-trade visiting happens at all." | 682 completed visits fall on the 17 holidays in the period visits cover, 40.1 a day, against 38.7 a day on the other 983 days. | none | No. |
+| 26 | `invoice_line`: `product_sku_id` | "normally but not always the SKU that was originally ordered." | 0 of 90,000 invoice lines carry another product than their order line. | T09, T25, T26 | No. |
+| 27 | `invoice_line`: `gross_sales_amount` | "Always the largest revenue figure here." | On 4,639 of 90,000 lines it is smaller than `net_sales_amount`. 4,639 of those 4,639 are credit-note lines, where both figures are negative. | none | No. |
+| 28 | `party_contact_permission`: `is_latest_for_channel` | "Y/N latest per channel." | 811 of the 1,322 flagged rows are the latest of their party and channel by `captured_date`; the other 511 are not. | T40 | Yes. The reference trusts the flag: 486. Taking each party's latest email row by `captured_date` gives 457. |
+| 29 | `sales_organization`: `level_1_name` | "which matches the name held on the territory table." | 0 rows match a territory by name. | T38 | Yes. The reference lists the patches as this table names them: 4 rows. Listing the territories and their regions gives 22 rows. |
+| 30 | `supply_forecast`: `sales_region_id` | "The same product is forecast separately per market." | 0 of the 373 forecast products have a forecast in more than one region. | T14, T33 | No. |
+| 31 | `territory`: `territory_id` | "Every visit, order and quota is credited to one of these." | The column is on 0 of the four visit, order and invoice tables: visits and orders reach a territory only through the rep's assignment. 185 completed visits fall inside no assignment of their rep. | T11, T20 | No. |
+| 32 | `territory_assignment_current`: `is_current` | "Stale rows are kept but flagged false." | All 62 of 62 rows are true. The table keeps no stale row. | T01, T11, T20 | No. |
+| 33 | `territory_assignment_history`: `valid_from_date`, `valid_to_date` | "This is the pair the load logic uses to decide which row was live." | Of 38,742 completed visits, 2,696 fall inside more than one row of their rep and 185 inside none. The windows overlap and leave gaps. | T02, T21, T22 | Yes. The question asks which rep held a territory; the reference returns 2 reps, because their windows overlap. Keeping the PRIMARY assignment gives 1. |
+| 34 | `territory_assignment_history`: `effective_end_date` | "Can differ from valid_to_date by weeks." | It differs on 0 of 312 rows. | none | No. |
+
+34 rows. 7 questions have a reference answer that depends on one of them: B03, B04, T04, T22, T28, T38, T40.
+
+## What this table leaves out
+
+- **Sentences nobody has tested.** The rows above are the contradictions found so far. Most column descriptions have never been compared with the data.
+- **Values the text never lists.** Four reference queries filter on a value the schema text doesn't give: `PANEL_PROVIDER_A` in `depletion_measurement.data_source_name` (R03, T12, T31), and `GRANTED` and `EMAIL` in `party_contact_permission` (T40). That is an omission, not a contradiction.
+- **A list wider than the data.** `depletion_measurement.trade_channel` lists five values, and the data holds two of them, ON_TRADE and OFF_TRADE.
+
