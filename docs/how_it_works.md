@@ -94,7 +94,7 @@ The default interval is the fixed-question one: given these 49 questions, how mu
 - **unproven:** can't be recomputed here, with the reason;
 - **declared:** text corrected after the results were saved, each change listed.
 
-**Key design decision.** Before it starts and after it finishes, the script checks 95 saved input files by hash, and it refuses to start on a modified copy. It's also tested against planted violations, such as a changed number, a skipped script or a changed file. The point is to show that it fails when it should, not only that it passes.
+**Key design decision.** Before it starts and after it finishes, the script checks 94 saved input files by hash, and it refuses to start on a modified copy. It's also tested against planted violations, such as a changed number, a skipped script or a changed file. The point is to show that it fails when it should, not only that it passes.
 
 **Results.** The clean-room run of the published version, by a separate user with no access to the build history: 9,153 proven, 15 masked, 1,120 unproven, 24 declared (values that differ by a declared fix), and **0 unexpected differences**.
 
