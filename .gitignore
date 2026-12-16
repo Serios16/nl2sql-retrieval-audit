@@ -46,6 +46,12 @@ runs/generation/*
 # regenerable — the sampler is not seedable and both model ids will retire.
 !runs/generation/C0_slotB_reasoning.jsonl
 !runs/generation/C0_slotC_reasoning.jsonl
+# The second run's logs (docs/predictions/second_run.md): paid, not regenerable, and tracked
+# from the first record. They live in their own folder because the full check counts the files
+# of runs/generation/.
+!runs/second_run/
+runs/second_run/*
+!runs/second_run/*.jsonl
 .claude/settings.local.json.tmp.*
 .claude/settings.local.json
 .env.bak
