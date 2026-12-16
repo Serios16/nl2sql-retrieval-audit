@@ -9,6 +9,9 @@ Quoted 2026-08-05. A price that moves does not retroactively change a published 
 published figures were computed at these rates, and a later rate
 gets a new dated entry rather than an edit to this one.
 
+Read again on 2026-12-16 for gemini-3.5-flash-lite, before the second run: unchanged. That
+reading is a dated entry in REREAD below, and PRICES is not edited.
+
 Gemini bills thinking ON TOP of completion (total = prompt + candidates + thoughts).
 Z.ai bills reasoning INSIDE completion (prompt + completion == total). That difference cost
 one wrong slot-B estimate before it was measured.
@@ -23,6 +26,18 @@ PRICES = {
     "gemini-3.6-flash":      {"input": 1.50, "output": 7.50, "thinking_billed": "on_top"},
     "glm-4.7":               {"input": 0.40, "output": 1.75, "thinking_billed": "inside_completion"},
 }
+
+# Later readings of a pricing page, one dated entry each, in date order. PRICES stays the rate
+# every published figure was computed at. An entry whose rates differ from PRICES would need a
+# price table of its own before any cost is computed at it; none does. Each page was read as a
+# web page; the provider's API was not called.
+REREAD = [
+    {"read_on": "2026-12-16", "model": "gemini-3.5-flash-lite", "input": 0.30, "output": 2.50,
+     "tier": "paid tier, standard",
+     "thinking": "billed as output: the output price reads 'including thinking tokens'",
+     "page": "https://aistudio.google.com/docs/pricing (ai.google.dev/gemini-api/docs/pricing "
+             "redirects there)"},
+]
 
 
 def cost(model, prompt_tokens, completion_tokens, thinking_tokens=0):
