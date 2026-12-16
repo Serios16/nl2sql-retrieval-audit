@@ -7,8 +7,8 @@
 #     database is not at the reference anchor, so nothing else may run concurrently and
 #     it goes LAST in `all`.
 #
-# The reference anchor is fixed so the content fingerprint in warehouse/README.md is
-# reproducible; see requirements.txt for the versions that fingerprint is valid at.
+# The reference anchor is fixed so the content fingerprint in warehouse/reference_build.json
+# is reproducible; see requirements.txt for the versions that fingerprint is valid at.
 
 PYTHON       ?= python3
 ANCHOR       ?= 2026-07-24

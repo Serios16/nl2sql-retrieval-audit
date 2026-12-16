@@ -83,12 +83,13 @@ def ids(prefix, n, start=1):
 # selection, and only + - * / on floats.
 #
 # THE GOAL IS NOT MET, and stating it as an invariant here was misleading. Three distinct
-# builds are recorded in warehouse/README.md, keyed by (architecture, numpy dispatch) — including
+# builds are recorded in warehouse/reference_build.json, keyed by (architecture, numpy dispatch) — including
 # two on x86_64 alone, from the same CPU model, differing only in whether numpy dispatched
 # AVX-512. The remaining divergence is inside numpy's own kernels, not in this file, and
 # chasing it further was stopped deliberately. What this section did achieve is removing
 # every explicit libm call from the selection path; what it did not achieve is bit-identity.
-# Behaviour: docs/limitations.md, item 10, and warehouse/README.md.
+# Behaviour: docs/limitations.md, item 10, and warehouse/README.md. Recorded values:
+# warehouse/reference_build.json.
 # --------------------------------------------------------------------------- #
 WEIGHT_SCALE = 1 << 30          # fixed-point denominator for integer weights
 

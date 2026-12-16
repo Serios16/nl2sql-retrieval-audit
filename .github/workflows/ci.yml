@@ -2,12 +2,13 @@ name: ci
 
 # Reproducibility check, not just a test run. CI rebuilds the database from scratch at the
 # reference anchor; warehouse/verify.py then asserts the content fingerprint against the row for
-# this runner's (architecture, numpy dispatch) pair in warehouse/README.md. The build is
+# this runner's (architecture, numpy dispatch) pair in warehouse/reference_build.json. The build is
 # deterministic per (pinned versions, numpy dispatch path) — NOT per architecture: x86_64
 # produces one value under AVX2 dispatch and a different one under AVX-512, on the same CPU
 # model. Each pair has its own recorded value. If a generator edit or a dependency bump
 # moves the data, this fails — which is the point.
-# Behaviour: docs/limitations.md item 10.  Recorded values and cause: warehouse/README.md.
+# Behaviour: docs/limitations.md item 10.  Recorded values: warehouse/reference_build.json.
+# Cause: warehouse/README.md.
 
 on:
   push:
@@ -54,10 +55,10 @@ jobs:
           echo "architecture: $ARCH"
           echo "fingerprint:  $BUILT"
           echo "::notice title=Fingerprint::$ARCH = $BUILT"
-          echo "If warehouse/README.md has no row for $ARCH, record this value there."
+          echo "If warehouse/reference_build.json has no entry for $ARCH, record this value there."
 
       # verify.py owns the assertion: it recomputes the fingerprint and compares it to the
-      # row for THIS architecture in warehouse/README.md, failing if none is recorded.
+      # entry for THIS architecture in warehouse/reference_build.json, failing if none is recorded.
       - name: Data assertions, null guard, fingerprint for this (arch, dispatch)
         run: python warehouse/verify.py
 

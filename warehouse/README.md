@@ -31,15 +31,18 @@ either frozen doc drifts.
 
 ## Determinism
 
-**Seed:** `SEED = 20260723`, set once at the top of `db/generate.py`. All randomness comes
-from a single `numpy` Generator derived from it.
+**Seed:** `SEED`, set once at the top of `db/generate.py`. All randomness comes from a
+single `numpy` Generator derived from it. The reference build uses the default.
 
 Same seed + same anchor date ⇒ **identical data**, captured by an order-stable MD5 over
 every table's rows (the content fingerprint).
 
-**Reference build** — the value `verify.py` checks against:
-
-- reference anchor: 2026-07-24
+**Reference build** — the values `verify.py` checks against are in
+[`warehouse/reference_build.json`](reference_build.json), and nowhere else: its `seed`, its
+`reference_anchor`, and one `content_fingerprint` per (architecture, numpy dispatch) under
+`fingerprints`. This page doesn't repeat them, so the two can't drift apart. `verify.py`
+fails if that file is missing, or if its seed isn't an integer equal to the generator's
+default `SEED`.
 
 **Three fingerprints, one per (architecture, numpy dispatch).** The build is deterministic
 per **(pinned versions, numpy dispatch path)** — not per architecture, and not per machine.
@@ -52,15 +55,12 @@ produced both x86 values depending on whether numpy found AVX-512. Behaviour and
 are in [`docs/eval_limitations.md`](../docs/eval_limitations.md) entry 8; the cause is in
 [`docs/assumptions.md`](../docs/assumptions.md) A6/A6a.
 
-| architecture | numpy dispatch | content fingerprint |
-|---|---|---|
-| `aarch64` | `ASIMD` | `f8f97ef80d95314acbe461458bece08c` |
-| `x86_64` | `AVX2` | `08024e473b4a8983147d57b3ae32421b` |
-| `x86_64` | `AVX512F` | `65a8093c74b6b646ac5c2a74bff770f1` |
-
-This table is machine-read: `db/verify.py:reference_fingerprint()` regex-matches the row for
-the running machine's `(architecture, dispatch)` pair. Keep one row per pair — a second row
-for the same pair would silently shadow the first, because the parse takes the first match.
+The three recorded pairs are `aarch64` with `ASIMD`, `x86_64` with `AVX2` and `x86_64` with
+`AVX512F`; their fingerprints are the `fingerprints` entries of
+[`warehouse/reference_build.json`](reference_build.json). `verify.py`'s
+`reference_fingerprint()` takes the entry for the running machine's `(architecture, dispatch)`
+pair. Keep one entry per pair — a second entry for the same pair would be shadowed by the
+first, because the reader takes the first match.
 
 The builds differ in exact row content and in **nothing the evaluation depends on**. All
 three pass 86/86 data assertions. Measured on the x86_64 runner (CI run for `645f7d6`,
@@ -87,9 +87,9 @@ previous values were `aarch64 28da15637304c7b63e0b8e410baa787b` and, on `x86_64`
 `832d0d7c706c59f3913a4599382f4f3f` / `1669f0cd676b3dbaab103cd3176468ad` — the same
 two-valued split as now, recorded at the time as if `1669f0cd…` were the only one.
 
-`db/verify.py` recomputes the fingerprint and asserts the row matching the running machine's
+`db/verify.py` recomputes the fingerprint and asserts the entry matching the running machine's
 `(architecture, dispatch)` pair. If no value is recorded for that pair it fails loudly and
-prints the row to add — it never passes by default, and it never accepts a value merely
+prints the entry to add — it never passes by default, and it never accepts a value merely
 because some other dispatch produced it.
 
 Ruled out as causes (measured, not assumed):
@@ -119,12 +119,12 @@ a different release produces a different number that is not a regression. Pinned
 assertions — but it is pinned for the same reason: its AST changes between releases.)
 
 `verify.py` recomputes the fingerprint directly from the database and compares it to the
-value above. It is an independent check — verify.py does not trust anything the generator
+recorded value. It is an independent check — verify.py does not trust anything the generator
 printed about its own output. Because the data is anchor-relative, the fingerprint is
 specific to the reference anchor: a build at that anchor is asserted equal; a build at any
 other anchor has its recomputed fingerprint reported for information (absolute comparison
-is not applicable). Reproduce the reference exactly with
-`python db/generate.py --as-of 2026-07-24`.
+is not applicable). Reproduce the reference exactly with `python db/generate.py --as-of`
+followed by the `reference_anchor` of `warehouse/reference_build.json`.
 
 **Note on "byte-identical".** The *data* is byte-identical run to run at a given anchor (the
 fingerprint proves it). The `.duckdb` *file* bytes are **not** identical: DuckDB samples row

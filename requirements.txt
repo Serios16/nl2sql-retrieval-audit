@@ -1,4 +1,4 @@
-# Pinned exactly. The content fingerprint in db/README.md is the project's
+# Pinned exactly. The content fingerprint in warehouse/reference_build.json is the project's
 # reproducibility claim, and it is only valid at these versions:
 #   numpy   — the random stream backs every generated value
 #   duckdb  — storage and SQL semantics decide what the references return
