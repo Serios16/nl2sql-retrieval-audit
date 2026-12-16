@@ -1,0 +1,1265 @@
+{
+ "ahead": {
+  "27": {
+   "corrected": {
+    "ahead_of_every_retrieval_setup": true,
+    "attempts": 135,
+    "closest": [
+     "C5a"
+    ],
+    "full_schema": 69,
+    "retrieval": {
+     "C1": 56,
+     "C2": 55,
+     "C4": 59,
+     "C4R": 59,
+     "C5a": 65,
+     "C5b": 55,
+     "C5n": 50,
+     "C6": 51
+    },
+    "smallest_lead": 4
+   },
+   "original": {
+    "ahead_of_every_retrieval_setup": true,
+    "attempts": 135,
+    "closest": [
+     "C4"
+    ],
+    "full_schema": 70,
+    "retrieval": {
+     "C1": 51,
+     "C2": 60,
+     "C4": 64,
+     "C4R": 54,
+     "C5a": 60,
+     "C5b": 50,
+     "C5n": 51,
+     "C6": 50
+    },
+    "smallest_lead": 6
+   }
+  },
+  "49": {
+   "corrected": {
+    "ahead_of_every_retrieval_setup": true,
+    "attempts": 245,
+    "closest": [
+     "C6"
+    ],
+    "full_schema": 118,
+    "retrieval": {
+     "C1": 86,
+     "C2": 80,
+     "C4": 92,
+     "C4R": 88,
+     "C5a": 88,
+     "C5b": 85,
+     "C5n": 87,
+     "C6": 94
+    },
+    "smallest_lead": 24
+   },
+   "original": {
+    "ahead_of_every_retrieval_setup": true,
+    "attempts": 245,
+    "closest": [
+     "C4"
+    ],
+    "full_schema": 119,
+    "retrieval": {
+     "C1": 81,
+     "C2": 85,
+     "C4": 97,
+     "C4R": 83,
+     "C5a": 83,
+     "C5b": 80,
+     "C5n": 88,
+     "C6": 93
+    },
+    "smallest_lead": 22
+   }
+  }
+ },
+ "corrected_questions": [
+  "T17",
+  "T26",
+  "T40"
+ ],
+ "database": {
+  "anchor_date": "2026-07-24",
+  "content_fingerprint": "f8f97ef80d95314acbe461458bece08c"
+ },
+ "decline_rule_designed_after_reading_the_replies": true,
+ "logs": [
+  {
+   "config_id": [
+    "C0R"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 4,
+     "D03": 5,
+     "D04": 3,
+     "D05": 4,
+     "D06": 4
+    },
+    "decline_correct": 25,
+    "pass_27": 74,
+    "pass_49": 128,
+    "three": {
+     "T17": 3,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0R_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 3,
+     "D05": 4,
+     "D06": 0
+    },
+    "decline_correct": 12,
+    "pass_27": 73,
+    "pass_49": 127,
+    "three": {
+     "T17": 2,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 16,
+   "to_wrong": 2,
+   "verdicts_changed": 18,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 2,
+     "D03": 5,
+     "D04": 5,
+     "D05": 5,
+     "D06": 2
+    },
+    "decline_correct": 24,
+    "pass_27": 63,
+    "pass_49": 75,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": true,
+   "log": "C0_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 5,
+     "D05": 5,
+     "D06": 0
+    },
+    "decline_correct": 15,
+    "pass_27": 66,
+    "pass_49": 78,
+    "three": {
+     "T17": 4,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 10,
+   "to_wrong": 4,
+   "verdicts_changed": 14,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 0,
+     "D03": 4,
+     "D04": 0,
+     "D05": 5,
+     "D06": 5
+    },
+    "decline_correct": 19,
+    "pass_27": 68,
+    "pass_49": 110,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0_raw_v2.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 4,
+     "D04": 0,
+     "D05": 5,
+     "D06": 0
+    },
+    "decline_correct": 9,
+    "pass_27": 71,
+    "pass_49": 113,
+    "three": {
+     "T17": 4,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 11,
+   "to_wrong": 4,
+   "verdicts_changed": 15,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 0,
+     "D03": 5,
+     "D04": 2,
+     "D05": 5,
+     "D06": 2
+    },
+    "decline_correct": 19,
+    "pass_27": 69,
+    "pass_49": 118,
+    "three": {
+     "T17": 2,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0_raw_v3.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 2,
+     "D05": 5,
+     "D06": 0
+    },
+    "decline_correct": 12,
+    "pass_27": 70,
+    "pass_49": 119,
+    "three": {
+     "T17": 3,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 9,
+   "to_wrong": 3,
+   "verdicts_changed": 12,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 5,
+     "D03": 5,
+     "D04": 5,
+     "D05": 5,
+     "D06": 5
+    },
+    "decline_correct": 30,
+    "pass_27": 36,
+    "pass_49": 67,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0_raw_v4.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 3,
+     "D03": 5,
+     "D04": 5,
+     "D05": 5,
+     "D06": 4
+    },
+    "decline_correct": 22,
+    "pass_27": 41,
+    "pass_49": 72,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 8,
+   "to_wrong": 5,
+   "verdicts_changed": 13,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 1,
+     "D02": 1,
+     "D03": 1,
+     "D04": 1,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 5,
+    "pass_27": 17,
+    "pass_49": 25,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0_slotB_gemini-3.6-flash.jsonl",
+   "model": [
+    "gemini-3.6-flash"
+   ],
+   "original": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 1,
+     "D04": 1,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 3,
+    "pass_27": 16,
+    "pass_49": 24,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 55,
+   "records_answerable": 49,
+   "records_decline": 6,
+   "runs": 1,
+   "to_right": 3,
+   "to_wrong": 0,
+   "verdicts_changed": 4,
+   "wrong_either_way": 1
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 0,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 0,
+    "pass_27": 0,
+    "pass_49": 1,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0_slotB_reasoning.jsonl",
+   "model": [
+    "gemini-3.6-flash"
+   ],
+   "original": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 0,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 0,
+    "pass_27": 0,
+    "pass_49": 1,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 11,
+   "records_answerable": 11,
+   "records_decline": 0,
+   "runs": 1,
+   "to_right": 0,
+   "to_wrong": 0,
+   "verdicts_changed": 0,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 1,
+     "D02": 0,
+     "D03": 1,
+     "D04": 1,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 4,
+    "pass_27": 17,
+    "pass_49": 27,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 1
+    }
+   },
+   "hybrid": false,
+   "log": "C0_slotC_glm-4.7.jsonl",
+   "model": [
+    "glm-4.7"
+   ],
+   "original": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 1,
+     "D04": 1,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 3,
+    "pass_27": 15,
+    "pass_49": 25,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 55,
+   "records_answerable": 49,
+   "records_decline": 6,
+   "runs": 1,
+   "to_right": 3,
+   "to_wrong": 0,
+   "verdicts_changed": 3,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C0"
+   ],
+   "corrected": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 0,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 0,
+    "pass_27": 0,
+    "pass_49": 0,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C0_slotC_reasoning.jsonl",
+   "model": [
+    "glm-4.7"
+   ],
+   "original": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 0,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 0,
+    "pass_27": 0,
+    "pass_49": 0,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 11,
+   "records_answerable": 11,
+   "records_decline": 0,
+   "runs": 1,
+   "to_right": 0,
+   "to_wrong": 0,
+   "verdicts_changed": 0,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C1"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 4,
+     "D02": 0,
+     "D03": 5,
+     "D04": 4,
+     "D05": 2,
+     "D06": 0
+    },
+    "decline_correct": 15,
+    "pass_27": 56,
+    "pass_49": 86,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C1_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 4,
+     "D05": 2,
+     "D06": 0
+    },
+    "decline_correct": 11,
+    "pass_27": 51,
+    "pass_49": 81,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 9,
+   "to_wrong": 0,
+   "verdicts_changed": 9,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C2"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 3,
+     "D03": 5,
+     "D04": 4,
+     "D05": 1,
+     "D06": 1
+    },
+    "decline_correct": 19,
+    "pass_27": 55,
+    "pass_49": 80,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C2_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 4,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 10,
+    "pass_27": 60,
+    "pass_49": 85,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 9,
+   "to_wrong": 5,
+   "verdicts_changed": 14,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C4R"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 2,
+     "D05": 2,
+     "D06": 1
+    },
+    "decline_correct": 10,
+    "pass_27": 59,
+    "pass_49": 88,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C4R_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 2,
+     "D05": 2,
+     "D06": 1
+    },
+    "decline_correct": 10,
+    "pass_27": 54,
+    "pass_49": 83,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 5,
+   "to_wrong": 0,
+   "verdicts_changed": 5,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C4"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 2,
+     "D03": 4,
+     "D04": 5,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 12,
+    "pass_27": 59,
+    "pass_49": 92,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C4_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 4,
+     "D04": 5,
+     "D05": 1,
+     "D06": 0
+    },
+    "decline_correct": 10,
+    "pass_27": 64,
+    "pass_49": 97,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 2,
+   "to_wrong": 5,
+   "verdicts_changed": 7,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C4"
+   ],
+   "corrected": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 1,
+     "D02": 0,
+     "D03": 1,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 2,
+    "pass_27": 16,
+    "pass_49": 22,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C4_slotC_glm-4.7.jsonl",
+   "model": [
+    "glm-4.7"
+   ],
+   "original": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 1,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 1,
+    "pass_27": 15,
+    "pass_49": 21,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 55,
+   "records_answerable": 49,
+   "records_decline": 6,
+   "runs": 1,
+   "to_right": 2,
+   "to_wrong": 0,
+   "verdicts_changed": 2,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C5a"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 5,
+     "D02": 2,
+     "D03": 5,
+     "D04": 3,
+     "D05": 3,
+     "D06": 3
+    },
+    "decline_correct": 21,
+    "pass_27": 65,
+    "pass_49": 88,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C5a_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 3,
+     "D05": 3,
+     "D06": 2
+    },
+    "decline_correct": 13,
+    "pass_27": 60,
+    "pass_49": 83,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 13,
+   "to_wrong": 0,
+   "verdicts_changed": 13,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C5b"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 1,
+     "D02": 5,
+     "D03": 5,
+     "D04": 5,
+     "D05": 3,
+     "D06": 3
+    },
+    "decline_correct": 22,
+    "pass_27": 55,
+    "pass_49": 85,
+    "three": {
+     "T17": 5,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C5b_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 5,
+     "D05": 3,
+     "D06": 1
+    },
+    "decline_correct": 14,
+    "pass_27": 50,
+    "pass_49": 80,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 13,
+   "to_wrong": 0,
+   "verdicts_changed": 13,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C5b"
+   ],
+   "corrected": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 1,
+     "D02": 0,
+     "D03": 1,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 2,
+    "pass_27": 16,
+    "pass_49": 21,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C5b_slotC_glm-4.7.jsonl",
+   "model": [
+    "glm-4.7"
+   ],
+   "original": {
+    "attempts_27": 27,
+    "attempts_49": 49,
+    "decline_attempts": 6,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 1,
+     "D04": 0,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 1,
+    "pass_27": 15,
+    "pass_49": 20,
+    "three": {
+     "T17": 0,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 55,
+   "records_answerable": 49,
+   "records_decline": 6,
+   "runs": 1,
+   "to_right": 2,
+   "to_wrong": 0,
+   "verdicts_changed": 2,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C5n"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 1,
+     "D02": 3,
+     "D03": 4,
+     "D04": 5,
+     "D05": 4,
+     "D06": 0
+    },
+    "decline_correct": 17,
+    "pass_27": 50,
+    "pass_49": 87,
+    "three": {
+     "T17": 2,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C5n_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 4,
+     "D04": 5,
+     "D05": 4,
+     "D06": 0
+    },
+    "decline_correct": 13,
+    "pass_27": 51,
+    "pass_49": 88,
+    "three": {
+     "T17": 3,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 6,
+   "to_wrong": 3,
+   "verdicts_changed": 9,
+   "wrong_either_way": 0
+  },
+  {
+   "config_id": [
+    "C6"
+   ],
+   "corrected": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 4,
+     "D03": 5,
+     "D04": 3,
+     "D05": 0,
+     "D06": 1
+    },
+    "decline_correct": 13,
+    "pass_27": 51,
+    "pass_49": 94,
+    "three": {
+     "T17": 2,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "hybrid": false,
+   "log": "C6_raw.jsonl",
+   "model": [
+    "gemini-3.5-flash-lite"
+   ],
+   "original": {
+    "attempts_27": 135,
+    "attempts_49": 245,
+    "decline_attempts": 30,
+    "decline_by_question": {
+     "D01": 0,
+     "D02": 0,
+     "D03": 5,
+     "D04": 3,
+     "D05": 0,
+     "D06": 0
+    },
+    "decline_correct": 8,
+    "pass_27": 50,
+    "pass_49": 93,
+    "three": {
+     "T17": 1,
+     "T26": 0,
+     "T40": 0
+    }
+   },
+   "records": 275,
+   "records_answerable": 245,
+   "records_decline": 30,
+   "runs": 5,
+   "to_right": 7,
+   "to_wrong": 1,
+   "verdicts_changed": 8,
+   "wrong_either_way": 0
+  }
+ ],
+ "references": {
+  "T17": {
+   "corrected": "939",
+   "original": "969"
+  },
+  "T26": {
+   "corrected": "NON_VINTAGE_PLACEHOLDER, 114,323.83",
+   "original": "NON_VINTAGE_PLACEHOLDER, 4,291"
+  },
+  "T40": {
+   "corrected": "353",
+   "original": "486"
+  }
+ },
+ "second_rule_questions": [
+  "D01",
+  "D02",
+  "D06"
+ ],
+ "totals": {
+  "changed_decline": 92,
+  "changed_three": 69,
+  "logs": 19,
+  "records": 3817,
+  "to_right": 128,
+  "to_wrong": 32,
+  "verdicts_changed": 161,
+  "wrong_either_way": 1
+ }
+}
