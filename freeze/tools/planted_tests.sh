@@ -300,6 +300,8 @@ tc X4b pass "a moved non-.py file that is neither pinned nor named in the table,
 clone; gitc mv $FIX $FIXNEW; printf ' ' >> $CL/$FIXNEW; rerow $FIXOLD $FIXNEW
 printf 'x4c_planted\t-\t-\tpost_freeze\tcat %s\n' $FIXNEW >> $CL/freeze/tools/commands.tsv; gitc commit -qam "move, edit, and name it in the table"
 x X4c 2 "moved file changed content \(not a pure move\)" "the same file, also named in a command of the table" python3 $HC --replay $S/pl
+PRED=$(loc eval/predictions/stage4_c0.md); clone; sed -i '0,/[0-9]/s/[0-9]/X/' $CL/$PRED; gitc commit -qam "a changed line in a predictions file"
+x PR1 2 "moved file changed content \(not a pure move\): eval/predictions/stage4_c0.md" "one digit of the pre-registered predictions file changed (pinned from the export)" python3 $HC --replay $S/pl
 clone; gitc mv $FIX docs/assumptions.md; rerow $FIXOLD docs/assumptions.md; gitc commit -qam "used name"
 x X5 2 "new path docs/assumptions.md already occurs in" "the new path is a name the old vocabulary already uses for another file" python3 $HC --replay $S/pl
 clone; gitc mv $FIX $FIXNEW; gitc commit -qam "no row"
