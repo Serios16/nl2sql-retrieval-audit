@@ -13,6 +13,9 @@ prints, and exits non-zero unless all of them agree:
     output lines and their declared changes stay as they are.
   * dates.build_anchor()
   * the two values the freeze was commissioned against: 2026-07-24 and f8f97ef8...
+  * the seed warehouse/reference_build.json states, via warehouse/verify.py's own
+    reference_seed_problem: it must be an integer equal to the generator's default seed. This
+    check prints a line only when it fails, so the saved output lines stay as they are.
 
 Opens the database read-only. Reads the wall clock once, only to print it beside the anchor
 so a fallback would be visible; no checked value depends on it.
@@ -74,6 +77,10 @@ def main():
     for label, good in checks:
         print(f"  [{'PASS' if good else 'FAIL'}] {label}")
         ok = ok and good
+    seed_problem = verify.reference_seed_problem()
+    if seed_problem is not None:
+        print(f"  [FAIL] warehouse/reference_build.json states the reference seed: {seed_problem}")
+        ok = False
     print(f"\nPRECONDITION {'HOLDS' if ok else 'FAILS'}")
     sys.exit(0 if ok else 1)
 

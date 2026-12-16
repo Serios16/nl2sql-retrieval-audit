@@ -116,6 +116,45 @@ def reference_seed():
     return None if ref is None else ref.get("seed")
 
 
+def generator_default_seed():
+    """The value of SEED at the top of warehouse/build.py: the seed of a build that is given no
+    --seed, which is the build the fingerprints are recorded for. Read from the source text;
+    build.py is not imported, so nothing in it runs."""
+    import ast
+    with open(os.path.join(HERE, "build.py")) as f:
+        tree = ast.parse(f.read())
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "SEED"
+                and isinstance(node.value, ast.Constant) and type(node.value.value) is int):
+            return node.value.value
+    raise RuntimeError("warehouse/build.py has no top-level `SEED = <integer>`")
+
+
+def reference_seed_problem():
+    """None when warehouse/reference_build.json states the seed of the reference build;
+    otherwise one sentence saying what is wrong.
+
+    The seed decides which database the recorded fingerprints belong to. Before this check, a
+    file with no seed, with a seed that is not an integer or with another integer made every
+    build look like "a database at another seed", for which the comparison does not apply, and
+    verify.py exited 0. The file is right only if its seed is an integer (true and 20260723.0
+    are not) equal to the generator's default seed."""
+    ref = reference_build()
+    if ref is None:
+        return "the file is missing"
+    if "seed" not in ref:
+        return "it states no seed"
+    seed = ref["seed"]
+    if type(seed) is not int:
+        return f"its seed is {json.dumps(seed)}, which is not an integer"
+    default = generator_default_seed()
+    if seed != default:
+        return (f"its seed is {seed}, and the generator's default seed, the one the "
+                f"fingerprints are recorded for, is {default}")
+    return None
+
+
 def built_seed():
     """The seed this database was built with, from the build sidecar; None if the sidecar is
     missing or records none."""
@@ -455,7 +494,14 @@ def run():
     fp_fail = False
     key = f"{arch}/{dispatch}"
     seed, ref_seed = built_seed(), reference_seed()
-    if seed is not None and seed != ref_seed:
+    seed_problem = reference_seed_problem()
+    if seed_problem is not None:
+        # checked first: with a wrong reference seed every branch below would compare against
+        # a seed that is not the reference, and the seed branch would call it not applicable
+        fp_fail = True
+        print(f"FINGERPRINT: FAIL — warehouse/reference_build.json cannot be used: {seed_problem}")
+        print(f"  this build produced {got}")
+    elif seed is not None and seed != ref_seed:
         # every recorded fingerprint belongs to the reference seed; a database built with
         # another seed has nothing to be compared with, which is not a failure
         print(f"FINGERPRINT: computed {got} for seed {seed} on {key}; no reference "
