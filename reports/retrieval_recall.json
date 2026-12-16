@@ -356,7 +356,24 @@
   "lost": [
    "T26"
   ],
-  "selection_changed": 15
+  "selection_changed": 15,
+  "selection_changed_questions": [
+   "T05",
+   "T07",
+   "T08",
+   "T14",
+   "T15",
+   "T18",
+   "T20",
+   "T23",
+   "T26",
+   "T28",
+   "T34",
+   "T35",
+   "T37",
+   "T38",
+   "R01"
+  ]
  },
  "1d_limit": {
   "chunk_tokens": {

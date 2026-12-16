@@ -30,9 +30,12 @@ def main():
     print("retrieval_recall checks")
 
     # 1. recall_counts. Fails if a non-table chunk counts as a table, if a partial question
-    #    counts as complete, or if the share is not summed over questions.
+    #    counts as complete, or if the share is not summed over questions. Q3 is the non-table
+    #    case: its needed name is the chunk it retrieved, and that chunk is not a table, so it
+    #    must count for nothing. (Until 2026-12-16 Q3 needed "a" and retrieved "_a", which
+    #    gives the same answer whether or not non-table chunks count: that case could not fail.)
     chunks = {"Q1": ["a", "b", "_register"], "Q2": ["a"], "Q3": ["_a"]}
-    refs = {"Q1": ["a", "b"], "Q2": ["a", "c"], "Q3": ["a"]}
+    refs = {"Q1": ["a", "b"], "Q2": ["a", "c"], "Q3": ["_a"]}
     got = R.recall_counts(chunks, refs, ["Q1", "Q2", "Q3"])
     check("recall_counts on a planted set", got == (1, 3, 5), f"{got}, want (1, 3, 5)")
 
@@ -45,6 +48,12 @@ def main():
           R.fill(["d", "a"], cost, 1000, 297) == (["d"], 2297, "a"))
     check("fill: no budget takes everything",
           R.fill(["d", "a", "b"], cost, None, 297) == (["d", "a", "b"], 2897, None))
+    #    The boundary: a chunk that brings the total to the budget exactly enters, and one
+    #    token less of budget refuses it. Fails on >= in place of > in the fill.
+    check("fill: a chunk that reaches the budget exactly enters",
+          R.fill(["a", "b"], cost, 897, 297) == (["a", "b"], 897, None))
+    check("fill: one token over the budget is refused",
+          R.fill(["a", "b"], cost, 896, 297) == (["a"], 397, "b"))
 
     # 3. classify_miss: one planted case per cause, and each must come out as planted.
     order = ["a", "b", "c", "x"]
@@ -63,6 +72,16 @@ def main():
     check("cause: the table the fill stopped at is below the budget cut",
           R.classify_miss("b", {"a", "b", "c"}, order, picked, total, stop, cost, 700)
           == ("ranked below the budget cut", "b"))
+    #    The boundary of "would have fitted": the room left at the stop is 303. A table that
+    #    costs exactly 303 would have fitted; at 304 it would not. Fails on > in place of >=.
+    check("cause: a table that costs exactly the room left would have fitted",
+          R.classify_miss("x", {"a", "b", "c", "x"}, order, picked, total, stop,
+                          dict(cost, x=303), 700)
+          == ("would have fitted but for a larger table above it", "b"))
+    check("cause: one token more than the room left is below the budget cut",
+          R.classify_miss("x", {"a", "b", "c", "x"}, order, picked, total, stop,
+                          dict(cost, x=304), 700)
+          == ("ranked below the budget cut", "b"))
 
     # 4. gate_diffs. Fails if a changed field, a missing entry or an extra entry passes.
     saved = R.load_manifest("C4")["entries"]
@@ -74,6 +93,9 @@ def main():
     planted = copy.deepcopy(saved)
     del planted["D01"]
     check("gate: a missing entry is caught", R.gate_diffs(planted, saved) == ["D01"])
+    planted = copy.deepcopy(saved)
+    planted["X99"] = copy.deepcopy(saved["T01"])
+    check("gate: an extra entry is caught", R.gate_diffs(planted, saved) == ["X99"])
 
     # 5. windows, with a word count as the tokenizer. Fails if a window exceeds the limit
     #    (when no single line forces it), if a window doesn't start with the header, if a body
@@ -110,6 +132,30 @@ def main():
     _, _, problems = R.part_1a(planted)
     check("1a: a manifest whose reference tables differ is reported",
           any("C2 T01" in p for p in problems), str(problems))
+    #    One reference_complete field flipped: the count moves by one. Then two flipped in
+    #    opposite directions in one manifest: the count stays, and only a question-by-question
+    #    comparison sees it.
+    entries = manifests["C4"]["entries"]
+    yes = next(q for q in R.ANSWERABLE if entries[q]["reference_complete"])
+    no = next(q for q in R.ANSWERABLE if not entries[q]["reference_complete"])
+    planted = copy.deepcopy(manifests)
+    planted["C4"]["entries"][yes]["reference_complete"] = False
+    _, _, problems = R.part_1a(planted)
+    check("1a: one reference_complete field that disagrees with the chunks is reported",
+          problems == [f"C4 {yes}: reference_complete field is False, chunks give True"],
+          str(problems))
+    planted["C4"]["entries"][no]["reference_complete"] = True
+    _, rows_p, problems = R.part_1a(planted)
+    check("1a: two that cancel in the count are both reported",
+          sorted(problems) == sorted([
+              f"C4 {yes}: reference_complete field is False, chunks give True",
+              f"C4 {no}: reference_complete field is True, chunks give False"])
+          and rows_p["C4"]["complete"] == rows["C4"]["complete"], str(problems))
+    planted = copy.deepcopy(manifests)
+    planted["C5n"]["question_order_hash"] = "0" * 12
+    _, _, problems = R.part_1a(planted)
+    check("1a: a manifest with another question order hash is reported",
+          problems == ["C5n: question order hash differs"], str(problems))
 
     print(f"{'FAIL' if FAILURES else 'PASS'}: {len(FAILURES)} failed")
     return 1 if FAILURES else 0

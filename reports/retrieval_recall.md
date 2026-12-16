@@ -32,6 +32,8 @@ Gate: at 6,500 the rebuilt selection equals `retrieval/manifests/C4.json` for 55
 
 One line per missed table. Rank is the table's place in C4's ordered list, where any non-table chunk of the fused top 5 comes first; cost is its tokens.
 
+The plan's three causes don't cover a missed table that is itself the table where the fill stopped: 3 lines are that case, marked below, and counted as ranked below the budget cut.
+
 - T04 `label`: ranked below the budget cut; rank 16, cost 632, room at the stop 273, stop at `account_target_plan` (901)
 - T04 `product_sku`: not a candidate; cost 743
 - T04 `vintage`: ranked below the budget cut; rank 12, cost 435, room at the stop 273, stop at `account_target_plan` (901)
@@ -72,5 +74,5 @@ The variant splits each of them into windows (header lines first) and scores a c
 | 16,000 | 44 of 49 | 74 of 79 (93.7%) | 15,458 |
 | no budget | 45 of 49 | 75 of 79 (94.9%) | 19,272 |
 
-At 6,500, against C4: 0 questions gain every needed table, and 1 loses it (T26). 15 of the 49 questions retrieve a different set of chunks.
+At 6,500, against C4: 0 questions gain every needed table, and 1 loses it (T26). 15 of the 49 questions retrieve a different set of chunks: T05, T07, T08, T14, T15, T18, T20, T23, T26, T28, T34, T35, T37, T38, R01.
 

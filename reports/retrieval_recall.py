@@ -151,9 +151,14 @@ def part_1a(manifests):
     for cfg, m in manifests.items():
         chunks = {q: m["entries"][q]["chunks"] for q in ANSWERABLE}
         complete, got, need = recall_counts(chunks, refs, ANSWERABLE)
-        flag = sum(bool(m["entries"][q]["reference_complete"]) for q in ANSWERABLE)
-        if flag != complete:
-            problems.append(f"{cfg}: reference_complete field counts {flag}, chunks give {complete}")
+        # question by question, not by count: two fields wrong in opposite directions leave
+        # the count as it was
+        for q in ANSWERABLE:
+            derived = recall_counts(chunks, refs, [q])[0] == 1
+            flag = m["entries"][q]["reference_complete"]
+            if flag is not derived:
+                problems.append(f"{cfg} {q}: reference_complete field is {flag}, "
+                                f"chunks give {derived}")
         rows[cfg] = {"complete": complete, "tables_retrieved": got, "tables_needed": need}
     return refs, rows, problems
 
@@ -347,6 +352,11 @@ def render(res):
             w("One line per missed table. Rank is the table's place in C4's ordered list, where "
               "any non-table chunk of the fused top 5 comes first; cost is its tokens.")
             w("")
+            at_stop = sum(m["stopped_by"] == m["table"] for m in res["1c"])
+            w(f"The plan's three causes don't cover a missed table that is itself the table where "
+              f"the fill stopped: {at_stop} {'line is' if at_stop == 1 else 'lines are'} that "
+              f"case, marked below, and counted as ranked below the budget cut.")
+            w("")
             for m in res["1c"]:
                 extra = ""
                 if m["stopped_by"]:
@@ -365,7 +375,8 @@ def render(res):
               f"every needed table{' (' + ', '.join(ch['gained']) + ')' if ch['gained'] else ''}, and "
               f"{nl} {'loses' if nl == 1 else 'lose'} it"
               f"{' (' + ', '.join(ch['lost']) + ')' if ch['lost'] else ''}. "
-              f"{ch['selection_changed']} of the 49 questions retrieve a different set of chunks.")
+              f"{ch['selection_changed']} of the 49 questions retrieve a different set of chunks: "
+              f"{', '.join(ch['selection_changed_questions'])}.")
             w("")
     return "\n".join(L)
 
@@ -436,7 +447,8 @@ def main():
     ew = at_w[GATE_BUDGET][0]
     gained = [q for q in ANSWERABLE if ew[q]["reference_complete"] and not e6500[q]["reference_complete"]]
     lost = [q for q in ANSWERABLE if e6500[q]["reference_complete"] and not ew[q]["reference_complete"]]
-    changed = sum(set(ew[q]["chunks"]) != set(e6500[q]["chunks"]) for q in ANSWERABLE)
+    changed_q = [q for q in ANSWERABLE if set(ew[q]["chunks"]) != set(e6500[q]["chunks"])]
+    changed = len(changed_q)
     print(f"  at 6,500 against C4: gained {gained}, lost {lost}, {changed} selections differ")
 
     longest = max(lens, key=lens.get)
@@ -446,7 +458,8 @@ def main():
                        "chunk_tokens": lens, "windows": sum(w.window_counts.values()),
                        "window_counts": w.window_counts, "windows_overlong": w.window_overlong}
     res["1d"] = rows_1d
-    res["1d_changed_at_gate"] = {"gained": gained, "lost": lost, "selection_changed": changed}
+    res["1d_changed_at_gate"] = {"gained": gained, "lost": lost, "selection_changed": changed,
+                                 "selection_changed_questions": changed_q}
     res["1d_selection_at_6500"] = {q: ew[q]["chunks"] for q in ANSWERABLE}
     res["selection_at_budget"] = {fmt_budget(b): {q: at[b][0][q]["chunks"] for q in ANSWERABLE}
                                   for b in BUDGETS}
