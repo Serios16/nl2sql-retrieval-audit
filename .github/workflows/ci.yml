@@ -7,8 +7,8 @@ name: ci
 # produces one value under AVX2 dispatch and a different one under AVX-512, on the same CPU
 # model. Each pair has its own recorded value. If a generator edit or a dependency bump
 # moves the data, this fails — which is the point.
-# Behaviour: docs/limitations.md item 10.  Recorded values: warehouse/reference_build.json.
-# Cause: warehouse/README.md.
+# Behaviour: docs/limitations.md, "Platform".  Recorded values: warehouse/reference_build.json.
+# Cause: warehouse/build_notes.md.
 
 on:
   push:
@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.10.12"
 
@@ -36,7 +36,7 @@ jobs:
       # settled why: numpy's AVX-512 dispatch correlates with the split 5 of 5, including a
       # decisive pair on the SAME CPU model. Kept because verify.py now keys the assertion
       # on this value, so a reader of a failed run needs to see it beside the fingerprint.
-      # See warehouse/README.md, "Determinism".
+      # See warehouse/build_notes.md.
       - name: Record the CPU and the numpy SIMD dispatch
         run: |
           echo "--- CPU ---"
@@ -70,6 +70,12 @@ jobs:
 
       - name: Every trap still fires
         run: python grading/check_traps_fire.py
+
+      # Of the six tests added after the first run (make test-additions), the one that needs
+      # neither the ARM reference build nor the retrieval packages. The other five compare
+      # with figures of the ARM build and can't pass on this runner.
+      - name: Retrieval coverage report, pure checks
+        run: python tests/retrieval_recall.py
 
       # Runs last: it rebuilds at four shifted anchors and restores the reference anchor.
       - name: Anchor portability
