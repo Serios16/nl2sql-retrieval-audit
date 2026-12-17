@@ -24,7 +24,7 @@ ROOT = os.path.dirname(HERE)
 DB_PATH = os.path.join(HERE, "wine.duckdb")
 INVENTORY = os.path.join(ROOT, "warehouse", "column_inventory.csv")
 # The reference build: its seed, its anchor and one content fingerprint per (architecture,
-# numpy dispatch). warehouse/README.md explains the values; this file is what is read.
+# numpy dispatch). warehouse/build_notes.md explains the values; this file is what is read.
 REFERENCE = os.path.join(HERE, "reference_build.json")
 BUILD_META = os.path.join(HERE, "build_meta.json")
 
@@ -61,7 +61,7 @@ def numpy_dispatch():
     assumed: `x86_64` has produced two different builds — 08024e47… on 18 CI runs and
     65a8093c… on 5 — and the two correlate perfectly with this value across the five
     instrumented runs. The decisive pair (cbad4a4, f13194a) ran on the same CPU model, same
-    kernel, same numpy, and dispatched differently. See warehouse/README.md.
+    kernel, same numpy, and dispatched differently. See warehouse/build_notes.md.
 
     Reported the same way numpy.show_runtime() reports it: a feature counts as dispatched
     when the build compiled a kernel for it AND the CPU exposes it."""

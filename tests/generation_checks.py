@@ -86,7 +86,7 @@ def test_builder():
     # The id list BEFORE the edit. Snapshotting it is the whole point: the previous version
     # compared rules_enabled("C0") to an inline copy of its own body, evaluated after the
     # mutation -- X == X, with no input that could make it fail. Sixth self-comparison found
-    # in this repository; see docs/limitations.md, item 5.
+    # in this repository; see docs/limitations.md, "Checks that can't fail".
     base_ids = prompt_mod.rules_enabled("C0")
     rules_mod.RULES[1]["body"] = original + " Prefer explicit joins."
     edited_hash = prompt_mod.prompt_hash(prompt_mod.render("T01", "C0"))

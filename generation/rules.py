@@ -109,7 +109,7 @@ RULES = [
         #
         # Fixing it properly means designing the keyword groups and this rule together
         # rather than one against the other. Not done. See
-        # docs/limitations.md, item 6.
+        # docs/limitations.md, "Declines are graded by keywords".
         "id": "decline",
         "position": 600,
         "body": (

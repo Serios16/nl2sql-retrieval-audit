@@ -2,7 +2,7 @@
 tests/fixed_question_interval.py — checks for the FIXED-QUESTION estimator producer.
 
 Every check below names, in its own docstring, THE INPUT THAT MAKES IT FAIL. A check with no
-such input is the class `docs/limitations.md` item 5 tracks (8 instances, 9 checks, four of
+such input is the class `docs/limitations.md` tracks under "Checks that can't fail" (8 instances, 9 checks, four of
 them written while fixing the previous one), and the moment of writing a guard is the
 high-risk moment rather than a safe one.
 
