@@ -21,7 +21,8 @@ reports/corrected_grading.py does, and reports:
     C0 whose fixed-question interval excludes zero);
   * the comparisons 1 to 5 of the plan, each with both interval methods of
     reports/paired_comparison.py (fixed_question_interval and clustered_ci, called as they
-    are; its main() is not used, D139);
+    are; its main() is not used: it needs a retrieval result for both sides, and the full
+    schema has none);
   * Repair before and after, for C0 and C4: first answers that failed to execute, second
     answers that ran, second answers that passed, the pass counts before and after, and the
     plan's predictions (ceilings 4 and 31 of 245, and 9 for C4 on the complete questions);
@@ -47,7 +48,7 @@ From docs/predictions/second_run_addendum_2.md:
     49, with both intervals of the difference;
   * Repair with a failed first answer and no completed Repair call is labelled partial;
   * the plan's sentence on a run that crosses midnight UTC is withdrawn: the logs carry no time
-    of call, and the start and end times are in the builder's report.
+    of call, and the start and end times are recorded by hand in runs/second_run/README.md.
 
     python3 reports/second_run_result.py               reads runs/second_run/, writes
                                                         reports/second_run_result.md and .json
@@ -557,8 +558,9 @@ def render(res):
       "(`docs/predictions/second_run_addendum_2.md`, section 1): "
       + (", ".join(f"{k} {v}" for k, v in tf.items()) if tf else "none") + ".")
     w("")
-    w("The logs record no time of call. The start and end times of the run are in the "
-      "builder's report (`docs/predictions/second_run_addendum_2.md`, section 6).")
+    w("The logs record no time of call. The start and end times of the run, the number of "
+      "calls and the spend are in `runs/second_run/README.md` "
+      "(`docs/predictions/second_run_addendum_2.md`, section 6).")
     w("")
     # ---- predictions
     w("## Predictions for C7, C8 and C9")

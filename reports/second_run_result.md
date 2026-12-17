@@ -25,7 +25,7 @@ Prompts of the controls that differ from the saved run's prompt for the same que
 
 Records whose every attempt failed in transport, left out of every count (`docs/predictions/second_run_addendum_2.md`, section 1): none.
 
-The logs record no time of call. The start and end times of the run are in the builder's report (`docs/predictions/second_run_addendum_2.md`, section 6).
+The logs record no time of call. The start and end times of the run, the number of calls and the spend are in `runs/second_run/README.md` (`docs/predictions/second_run_addendum_2.md`, section 6).
 
 ## Predictions for C7, C8 and C9
 

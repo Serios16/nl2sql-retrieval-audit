@@ -1,19 +1,24 @@
 """
 tests/second_run_result.py — checks for reports/second_run_result.py, the second run's result
-report, before any paid call.
+report.
 
 NO MODEL IS CALLED. The report is run on stand-in logs: first-edition logs relabelled as the
 second run's, written to a temporary folder outside the repository. Each check says what input
 makes it fail, and most plant that input. The expected values are read first, from the plan
-(docs/predictions/second_run.md) and from reports/corrected_grading.json, before the code under
-test is imported.
+(docs/predictions/second_run.md), from reports/corrected_grading.json and from the committed
+report, before the code under test is imported.
 
-Needs the database built at the reference anchor (opened read-only). About four minutes: the
-report grades seven logs twice, once for the stand-ins and once per planted folder that gets
-as far as grading.
+The test passes with runs/second_run/ empty or holding the second run's logs. It never writes
+there or in reports/: the real mode is run as its own process with its log folder and its two
+output paths pointed at a temporary folder.
+
+Needs the database built at the reference anchor (opened read-only). About five minutes: the
+report grades seven logs twice, once for the stand-ins, once for a copy of the committed logs
+and once per planted folder that gets as far as grading.
 
 Run: python3 tests/second_run_result.py
 """
+import hashlib
 import json
 import math
 import os
@@ -41,7 +46,33 @@ PLAN_MAJORITY = int(re.search(r"passes in (\d+) or\s+more\s+of\s+its\s+5\s+runs"
 with open(os.path.join(ROOT, "reports", "corrected_grading.json")) as _fh:
     GRADED = {row["log"]: row for row in json.load(_fh)["logs"]}
 SAVED_LOGS = sorted(os.listdir(os.path.join(ROOT, "runs", "generation")))
-NO_OUTPUT = [os.path.join(ROOT, "reports", f"second_run_result.{x}") for x in ("md", "json")]
+OUTPUTS = [os.path.join(ROOT, "reports", f"second_run_result.{x}") for x in ("md", "json")]
+REAL_LOGS_DIR = os.path.join(ROOT, "runs", "second_run")
+
+
+def _sha(path):
+    with open(path, "rb") as _f:
+        return hashlib.sha256(_f.read()).hexdigest()
+
+
+def _tracked_state():
+    """Content and time of last write of everything this test must leave alone: the committed
+    report's two files and every file of runs/second_run/. A missing file is recorded as
+    missing. The time of last write is there so that a file rewritten with the same bytes
+    still counts as touched."""
+    paths = list(OUTPUTS)
+    if os.path.isdir(REAL_LOGS_DIR):
+        paths += [os.path.join(REAL_LOGS_DIR, n) for n in sorted(os.listdir(REAL_LOGS_DIR))]
+    return {os.path.relpath(p, ROOT): ((_sha(p), os.stat(p).st_mtime_ns) if os.path.isfile(p) else None)
+            for p in paths}
+
+
+STATE_BEFORE = _tracked_state()
+COMMITTED = {}
+for _p in OUTPUTS:
+    if os.path.isfile(_p):
+        with open(_p) as _fh:
+            COMMITTED[os.path.basename(_p)] = _fh.read()
 
 
 def own_fixed(x, y, n):
@@ -90,6 +121,26 @@ def good_record(**over):
          "question_order_hash": second_run.ORDER_HASH}
     r.update(over)
     return r
+
+
+REAL_MODE = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from reports import second_run_result as m
+m.second_run.RUNDIR = sys.argv[2]
+m.OUT_MD, m.OUT_JSON = sys.argv[3], sys.argv[4]
+sys.exit(m.main([]))
+"""
+
+
+def real_mode(rundir, outdir):
+    """The report's real mode, as its own process, reading `rundir` in place of
+    runs/second_run/ and writing its two files into `outdir` in place of reports/. Returns
+    (exit status, stdout, the two output paths)."""
+    outs = [os.path.join(outdir, os.path.basename(p)) for p in OUTPUTS]
+    rc = subprocess.run([sys.executable, "-c", REAL_MODE, ROOT, rundir] + outs,
+                        cwd=ROOT, capture_output=True, text=True)
+    return rc.returncode, rc.stdout, outs
 
 
 def rewrite(path, fn):
@@ -187,22 +238,66 @@ def main():
     check("a Repair record must say step repair",
           len(res_mod.record_problems("C8", [good_record()], False, step="repair")) == 1)
 
-    # 3. The real mode with no logs: stops, writes nothing. Fails if it writes a report from
-    #    nothing, or if runs/second_run/ already holds logs (then this isn't a dry state).
-    check("no runs/second_run/ logs yet", not os.path.exists(second_run.RUNDIR)
-          or not any(n.endswith(".jsonl") for n in os.listdir(second_run.RUNDIR)))
-    rc = subprocess.run([sys.executable, os.path.join(ROOT, "reports", "second_run_result.py")],
-                        cwd=ROOT, capture_output=True, text=True)
-    check("real mode without logs exits 1 and writes nothing",
-          rc.returncode == 1 and "STOP" in rc.stdout and not any(map(os.path.exists, NO_OUTPUT)),
-          rc.stdout.strip().splitlines()[-1:])
-
     tmp = tempfile.mkdtemp(prefix="second_run_result_")
     try:
+        # 3. The real mode, run as its own process on a scratch folder, never on the
+        #    repository's runs/second_run/ or reports/.
+        #    Without logs it stops and writes nothing. Fails if it writes a report from nothing.
+        empty, out_empty = os.path.join(tmp, "no_logs"), os.path.join(tmp, "out_no_logs")
+        os.makedirs(empty)
+        os.makedirs(out_empty)
+        code, stdout, outs = real_mode(empty, out_empty)
+        check("real mode without logs exits 1 and writes nothing",
+              code == 1 and "STOP" in stdout and not any(map(os.path.exists, outs)),
+              (code, stdout.strip().splitlines()[-1:]))
+        #    Planted: the same call on a folder that holds the plan's logs exits 0 and writes
+        #    both files, so the refusal above comes from the missing logs and not from the
+        #    scratch paths. Skipped, and said so, when the repository holds no log yet.
+        real_logs = sorted(n for n in os.listdir(REAL_LOGS_DIR) if n.endswith(".jsonl")) \
+            if os.path.isdir(REAL_LOGS_DIR) else []
+        if real_logs:
+            copy, out_copy = os.path.join(tmp, "logs_copy"), os.path.join(tmp, "out_copy")
+            os.makedirs(copy)
+            os.makedirs(out_copy)
+            for n in real_logs:
+                shutil.copy(os.path.join(REAL_LOGS_DIR, n), os.path.join(copy, n))
+            code, stdout, outs = real_mode(copy, out_copy)
+            check("planted, real mode on a copy of the committed logs: exits 0 and writes both files",
+                  code == 0 and all(map(os.path.isfile, outs)), (code, stdout.strip().splitlines()[-1:]))
+            #    The committed report is what the script writes from the committed logs. Fails
+            #    if a log, the script or the report was changed without the others.
+            fresh = {}
+            for p in outs:
+                if os.path.isfile(p):
+                    with open(p) as fh:
+                        fresh[os.path.basename(p)] = fh.read()
+            check("the committed report and its JSON are what the script writes now",
+                  len(COMMITTED) == 2 and fresh == COMMITTED,
+                  [n for n in sorted(set(fresh) | set(COMMITTED)) if fresh.get(n) != COMMITTED.get(n)])
+            #    Planted: with one passing answer of the copy replaced (T16, run 1 of C7, a
+            #    setup with no Repair pass), the report is still written and differs from the
+            #    committed one. Fails if the comparison above can't see a changed log.
+            rewrite(os.path.join(copy, "C7.jsonl"),
+                    lambda rs: [dict(r, raw_response="SELECT 1")
+                                if (r["question_id"], r["run_index"]) == ("T16", 1) else r for r in rs])
+            out_plant = os.path.join(tmp, "out_plant")
+            os.makedirs(out_plant)
+            code, stdout, outs = real_mode(copy, out_plant)
+            changed = {}
+            for p in outs:
+                if os.path.isfile(p):
+                    with open(p) as fh:
+                        changed[os.path.basename(p)] = fh.read()
+            check("planted, one answer of the copy changed: the fresh report is no longer the committed one",
+                  code == 0 and len(changed) == 2 and all(changed[n] != COMMITTED.get(n) for n in changed),
+                  (code, sorted(changed)))
+        else:
+            print("  [NOTE] runs/second_run/ holds no log: the real mode is checked on the empty folder only")
+
         # 4. Stand-ins are refused inside the repository and in a folder that isn't empty.
-        check("stand-ins refused inside the repository",
+        check("stand-ins refused inside the repository, and nothing there is touched",
               raised(res_mod.build_stand_ins, os.path.join(ROOT, "runs", "second_run"))[0] == "SystemExit"
-              and not os.path.exists(os.path.join(ROOT, "runs", "second_run", "C0.jsonl")))
+              and _tracked_state() == STATE_BEFORE)
         busy = os.path.join(tmp, "busy")
         os.makedirs(busy)
         open(os.path.join(busy, "x"), "w").close()
@@ -401,7 +496,14 @@ def main():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    # 8. Nothing was written where the first edition's files live, or anywhere tracked.
+    # 8. Nothing was written where the first edition's files live, or anywhere tracked. The
+    #    committed report and every file of runs/second_run/ have the bytes and the time of
+    #    last write they had before the first import: fails if this test, or the report it
+    #    runs, rewrites one of them, even with the same content.
+    check("the committed report and runs/second_run/ are untouched",
+          _tracked_state() == STATE_BEFORE and bool(STATE_BEFORE),
+          [k for k in sorted(set(STATE_BEFORE) | set(_tracked_state()))
+           if STATE_BEFORE.get(k) != _tracked_state().get(k)])
     check("runs/generation/ holds the same 19 files",
           sorted(os.listdir(os.path.join(ROOT, "runs", "generation"))) == SAVED_LOGS and len(SAVED_LOGS) == 19)
     check("git status is as it was",

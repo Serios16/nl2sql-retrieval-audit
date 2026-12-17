@@ -503,7 +503,7 @@ def main():
         check("the committed JSON is what the script writes now", fh.read() == dry.to_json(res))
 
     # 12. The second addendum (docs/predictions/second_run_addendum_2.md), and three plants a
-    #     validator found that nothing above caught: the model-list check removed, the logs
+    #     review found that nothing above caught: the model-list check removed, the logs
     #     redirected to runs/generation, a retried failure with usage left uncharged.
     real_load = orch.load_records
 

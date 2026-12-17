@@ -52,6 +52,7 @@ runs/generation/*
 !runs/second_run/
 runs/second_run/*
 !runs/second_run/*.jsonl
+!runs/second_run/README.md
 .claude/settings.local.json.tmp.*
 .claude/settings.local.json
 .env.bak
