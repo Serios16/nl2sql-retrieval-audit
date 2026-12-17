@@ -1,186 +1,126 @@
-# Database build
+# The sales warehouse
 
-Synthetic DuckDB warehouse for the wine & spirits distribution schema.
+This folder builds the database every question in this project is asked about: the commercial data warehouse of a fictional business-to-business wine and spirits distributor. It is synthetic, generated from a seed: 40 tables, 784 columns and about 688,000 rows.
+
+## The business
+
+The company imports and represents producers, and sells their wines and spirits to two kinds of customer:
+
+- **On-trade accounts:** restaurants, hotels, bars and wine bars. Volumes are small, and the prize is a listing on the wine list.
+- **Off-trade accounts:** retail chains, independent bottle shops and wholesalers. Purchase volume is what counts, and the buyer signs the order.
+
+The warehouse is built around the sales force. Two field teams work these accounts in different ways:
+
+- **Account representatives** carry quarterly volume and distribution targets, and visit accounts often.
+- **Brand ambassadors** work to a semester plan. They run tastings, masterclasses and staff trainings, and are measured on activity and account development, not on bottles sold.
+
+## What it holds
+
+| Area | Examples of tables |
+|---|---|
+| Accounts and people | `trade_party`, `party_affiliation`, `party_group` |
+| The field organisation | `field_representative`, `territory`, `territory_assignment_history`, `sales_organization` |
+| Products | `producer`, `label`, `vintage`, `product_sku` |
+| Field activity | `visit_activity`, `tasting_event`, `outbound_message` |
+| Orders and billing | `sales_order`, `order_line`, `invoice_line` |
+| Market measurement | `depletion_measurement` |
+| Scarce-wine allocation and supply | `allocation_release`, `allocation_line`, `supply_forecast` |
+| Targets and plans | `quarterly_target_plan`, `account_target_plan`, `semester_engagement_plan` |
+| Summaries and snapshots | `rep_quarter_summary`, `account_quarter_snapshot`, `ambassador_coverage_month` |
+
+The full description of every table and column is in [schema.md](schema.md). That document is also the only text the retrieval step may read.
+
+## The problems it reproduces
+
+These problems are modelled on ones I met in real commercial warehouses. The difficulty is deliberate: it is what the project measures.
+
+**Business rules that the structure doesn't show**
+
+- Four tables can all answer "how much was sold", and they disagree. Only the business rule says which one a question means.
+- A visit has eight date columns. One is the business date. The others are the planned date, four stamps of when the row was saved, submitted, edited or loaded, a signature time and a licence expiry date.
+- Quota tables carry a personal copy and a team copy of every measure. The team figure is 4 to 10 times larger and looks just as plausible.
+- The field team is not a column. It is encoded in the prefix of a territory code, and a vacant position is marked by a suffix on the representative code.
+- Level 3 of the management hierarchy is a district for one team and a region for the other.
+
+**Load mechanics that are not written as business rules**
+
+- The territory history carries three pairs of validity dates. Only one pair is the business window. The other two record when the warehouse and the source system held the row. Their start dates differ from it by up to 9 days and by up to 4 weeks.
+- A "current version" flag is correct for today and wrong for any past period: it applies every later reassignment backwards.
+- Summary tables only contain people who did something. A report built on them silently drops everyone with a target and no activity.
+- Detail tables multiply their parents. Counting rows after joining visits to the wines shown counts wines, not visits.
+- Snapshot tables repeat each account once per period, so an unfiltered count is inflated by the number of periods.
+
+**Uneven documentation**
+
+Seven tables carry only terse technical descriptions: `producer`, `portfolio`, `party_group`, `party_contact_permission`, `event_attendee`, `allocation_release` and `visit_topic_line`. Their structure is complete; only the prose is thin. That lets retrieval be measured on tables that word matching can't reach.
+
+**Documentation that contradicts the data**
+
+The schema document is wrong in 34 places, on 21 tables. I didn't plant these. They are mistakes made while writing the document, found later by checking its claims against the data, and they are left as they are. Some examples:
+
+- A flag described as marking listed products is also true on every delisted one.
+- The cost per attendee is wrong on 379 of the 380 reconciled events.
+- The acceptance date is empty on 1,196 accepted lines.
+- Assignment windows overlap where the text implies they can't.
+
+The full list, with what the data shows for each: [documentation_errors.md](documentation_errors.md). Retrieval can't read that file.
+
+The first two kinds of problem are recorded as 40 documented traps: places where a natural query returns a plausible wrong number and no error. [data_design.md](data_design.md) states what the data must contain for each trap to exist, and `verify.py` checks it.
 
 ## Build it
 
 ```bash
-python db/generate.py                 # anchor = today
-python db/generate.py --as-of 2026-07-24   # anchor = a fixed date (reproducible build)
+python3 warehouse/build.py --as-of 2026-07-24    # the build the results were measured on (~25 s)
+python3 warehouse/build.py                       # the same data shape, with today as its date
 ```
 
-Builds `db/wine.duckdb` from nothing. Re-running rebuilds it from scratch — no manual
-steps, no partial state. Requires `duckdb`, `numpy`, `pandas`.
+The build writes `warehouse/wine.duckdb` from nothing, and `warehouse/build_meta.json`, which records the reference date. Both are git-ignored. It needs `duckdb`, `numpy` and `pandas` at the versions pinned in `requirements.txt`.
 
-`--as-of YYYY-MM-DD` overrides the generation anchor date; it defaults to `date.today()`,
-so plain `python db/generate.py` is unchanged. **Every** date in the build derives from
-this one anchor — nothing reads the wall clock. The build writes `db/build_meta.json`
-recording the anchor, which `verify.py` reads so its anchor-relative windows (skew assertions D4/D5, not traps)
-and its fingerprint check use the build date, not the clock.
+- **`--as-of YYYY-MM-DD`** sets the reference date, the database's own "today". Every date in the data derives from it; nothing reads the clock after that. Without the option, it is the day of the build.
+- **`--seed N`** changes the random seed. The default is the reference seed. Two of the 86 checks are tied to one product that two questions name, and they fail at most other seeds.
 
-## Verify it
+The calendar runs from about 3 years before the reference date to about 11 months after it, so "this quarter" and "last month" always find data.
+
+## Check it
 
 ```bash
-python db/verify.py                    # runs every assertion in docs/data_design.md
-python db/test_schema_matches_docs.py  # schema regression guard
+python3 warehouse/verify.py               # 86 data checks and the fingerprint
+python3 warehouse/check_schema_docs.py    # the database still matches schema.md
 ```
 
-`verify.py` prints a table (id | expected | actual | PASS/FAIL) and exits non-zero if any
-assertion or the null guard fails. `test_schema_matches_docs.py` fails if the database or
-either frozen doc drifts.
+`verify.py` prints one line per check and exits with an error if any check fails. It recomputes the fingerprint from the database itself; it trusts nothing the build printed.
 
 ## Determinism
 
-**Seed:** `SEED`, set once at the top of `db/generate.py`. All randomness comes from a
-single `numpy` Generator derived from it. The reference build uses the default.
+The same seed, reference date and pinned versions give the same data. That is checked by a content fingerprint: an MD5 over every table's rows, in a stable order.
 
-Same seed + same anchor date ⇒ **identical data**, captured by an order-stable MD5 over
-every table's rows (the content fingerprint).
+- **The reference build** uses seed 20260723 and the date 2026-07-24. These values and the recorded fingerprints are in `reference_build.json`, which `verify.py` reads.
+- **The fingerprint depends on the processor type.** numpy uses different low-level routines on each. A difference in the last bit of one random draw changes how many rows a step generates, and every row after it shifts. Fingerprints are recorded for ARM (aarch64) and for x86-64 with AVX2 or AVX-512.
+- **The builds don't hold exactly the same rows.** All three pass the 86 data checks. The published results were computed on the ARM build.
+- **On a processor with no recorded fingerprint,** `verify.py` fails that step and prints the value to record.
+- **At another date or seed** there is no reference value, and `verify.py` prints the fingerprint for information.
+- **The `.duckdb` file's bytes differ between builds,** because DuckDB's compression is not reproducible. The data is the same; that is why the check is on the data.
 
-**Reference build** — the values `verify.py` checks against are in
-[`warehouse/reference_build.json`](reference_build.json), and nowhere else: its `seed`, its
-`reference_anchor`, and one `content_fingerprint` per (architecture, numpy dispatch) under
-`fingerprints`. This page doesn't repeat them, so the two can't drift apart. `verify.py`
-fails if that file is missing, or if its seed isn't an integer equal to the generator's
-default `SEED`.
+The fingerprints are valid at the versions pinned in `requirements.txt`. How the differences between processors were investigated: [build_notes.md](build_notes.md).
 
-**Three fingerprints, one per (architecture, numpy dispatch).** The build is deterministic
-per **(pinned versions, numpy dispatch path)** — not per architecture, and not per machine.
-`numpy` dispatches different SIMD kernels for the transcendental ufuncs it uses internally
-(`rng.poisson`'s `exp(-lam)`, `rng.normal`'s ziggurat), and a last-bit difference there
-changes a row count, which changes everything downstream.
+## Known issues
 
-`x86_64` alone is **not** a sufficient key, and that is measured: the same CPU model
-produced both x86 values depending on whether numpy found AVX-512. Behaviour and evidence
-are in [`docs/eval_limitations.md`](../docs/eval_limitations.md) entry 8; the cause is in
-[`docs/assumptions.md`](../docs/assumptions.md) A6/A6a.
+- Some forecast and invoice rows are dated after the reference date. No reference query reads those dates. See "Dates after 'today' in the data" in [docs/limitations.md](../docs/limitations.md).
+- The data contains no group visits, although the visit tables have columns for them. `schema.md` says so.
+- Three reference queries were wrong; corrected versions are in `grading/reference_corrected/`.
 
-The three recorded pairs are `aarch64` with `ASIMD`, `x86_64` with `AVX2` and `x86_64` with
-`AVX512F`; their fingerprints are the `fingerprints` entries of
-[`warehouse/reference_build.json`](reference_build.json). `verify.py`'s
-`reference_fingerprint()` takes the entry for the running machine's `(architecture, dispatch)`
-pair. Keep one entry per pair — a second entry for the same pair would be shadowed by the
-first, because the reader takes the first match.
-
-The builds differ in exact row content and in **nothing the evaluation depends on**. All
-three pass 86/86 data assertions. Measured on the x86_64 runner (CI run for `645f7d6`,
-green):
-
-```
-assertions: 86/86 passed
-NULL GUARD: PASS      FINGERPRINT: PASS (x86_64)      SCHEMA MATCH: PASS
-HARNESS VALIDATION: PASS — all seventeen checks        All 38 traps fire in band
-ANCHOR PORTABILITY: PASS at all four shifted anchors
-```
-
-**The captured output above is historical** — `db/trap_firing_check.py`'s success line has since changed to *"…fire in direction; 27/38 also within the predicted magnitude band"* (`docs/eval_limitations.md` 20). The block is a record of a run, not amended.
-
-Every check that grades a question passes on all three builds. The divergence is confined to
-which rows numpy's SIMD kernels happen to produce, not to any property a question is graded
-on.
-
-All values moved on 2026-08-02 when `product_sku.delisted_date` was tied to `is_active` to
-match `docs/schema.md:524`. The change is confined to that one column: a per-column diff of
-all 784 columns across all 40 tables, before and after, shows `product_sku.delisted_date`
-moving and nothing else, because the RNG draw sequence was deliberately left untouched. The
-previous values were `aarch64 28da15637304c7b63e0b8e410baa787b` and, on `x86_64`,
-`832d0d7c706c59f3913a4599382f4f3f` / `1669f0cd676b3dbaab103cd3176468ad` — the same
-two-valued split as now, recorded at the time as if `1669f0cd…` were the only one.
-
-`db/verify.py` recomputes the fingerprint and asserts the entry matching the running machine's
-`(architecture, dispatch)` pair. If no value is recorded for that pair it fails loudly and
-prints the entry to add — it never passes by default, and it never accepts a value merely
-because some other dispatch produced it.
-
-Ruled out as causes (measured, not assumed):
-
-- **Tie-breaking under parallel execution.** All 40 hash queries order by a unique key
-  (checked: zero tables have duplicates in the ordering column), and the fingerprint is
-  identical at `threads` = 1, 2, 4, 8 and 16.
-- **Float storage.** No DOUBLE/FLOAT/REAL column exists; every measure is fixed-scale
-  DECIMAL, rounded before insert.
-- **Explicit libm in this repo.** `np.power` and `**` were removed from the data path;
-  weighted selection is integer-exact.
-
-**The fingerprint is only valid at these versions.** numpy's random stream, DuckDB's
-storage and SQL semantics, and pandas' groupby ordering all decide what gets generated;
-a different release produces a different number that is not a regression. Pinned in
-`requirements.txt`:
-
-| | version |
-|---|---|
-| Python | 3.10.12 |
-| duckdb | 1.5.5 |
-| numpy | 2.2.6 |
-| pandas | 2.3.3 |
-| sqlglot | 30.13.0 |
-
-(`sqlglot` does not affect the data — it parses candidate SQL for the harness shape
-assertions — but it is pinned for the same reason: its AST changes between releases.)
-
-`verify.py` recomputes the fingerprint directly from the database and compares it to the
-recorded value. It is an independent check — verify.py does not trust anything the generator
-printed about its own output. Because the data is anchor-relative, the fingerprint is
-specific to the reference anchor: a build at that anchor is asserted equal; a build at any
-other anchor has its recomputed fingerprint reported for information (absolute comparison
-is not applicable). Reproduce the reference exactly with `python db/generate.py --as-of`
-followed by the `reference_anchor` of `warehouse/reference_build.json`.
-
-**Note on "byte-identical".** The *data* is byte-identical run to run at a given anchor (the
-fingerprint proves it). The `.duckdb` *file* bytes are **not** identical: DuckDB samples row
-groups to choose per-column compression, which is not reproducible, so file size and block
-layout vary slightly between builds. This is a property of the DuckDB storage engine, not of
-the generator. Determinism is therefore asserted and checked at the data layer, via the
-fingerprint, rather than by hashing the container file.
-
-## Dates are load-relative
-
-Every date is anchored to `date.today()` at run time — never a hardcoded literal. The
-calendar runs from ~3 years before the build to ~11 months after it, so "this quarter" and
-"last month" always resolve to populated data. Build it a year from now and the
-current-period questions still work; the fingerprint will differ only because the anchor
-date moved.
-
-## What's here
+## What's in this folder
 
 | File | Purpose |
 |---|---|
-| `schema.sql` | DuckDB DDL — 40 tables, 784 columns, **99 declared FK constraints** (a different object from `docs/schema.md`'s 103 documented join edges — see `README.md`) (STEP 1a) |
-| `generate.py` | The generator — single entry point |
-| `verify.py` | Runs the `docs/data_design.md` assertion contract |
-| `test_schema_matches_docs.py` | Schema/doc regression guard |
-| `wine.duckdb` | The built database (git-ignored) |
-
-## Recorded model runs
-
-**This table owns the run-log inventory.** ~~Six~~ **19** committed run logs are committed
-under `eval/runs/stage4/` (`git ls-files eval/runs/ | wc -l`; matches `CLAUDE.md`'s figure) —
-`.gitignore` whitelists each by name. All are kept because each is the
-sole evidence for a number that was published, and none can be regenerated — the sampler is
-not seedable and the model id will retire.
-
-| file | log fingerprint | question set | headline as published | re-graded at the current build |
-|---|---|---|---|---|
-| `C0_raw_v3.jsonl` | `f8f97ef8…` | + measure named beside the identifier (10 questions), credit-note treatment stated (5) | **current** — 23.8/49 = 48.6% | 23.8/49 = 48.6% — unchanged |
-| `C0_raw_v2.jsonl` | `f8f97ef8…` | 17 questions amended to state what identifies each row | superseded — 22.6/49 = 46.1% | 22.6/49 = 46.1% — unchanged |
-| `C0_raw.jsonl` | `28da1563…` | before those amendments | superseded — 15.4/49 = 31.4% | **15.6/49 = 31.8%** — moved, see below |
-| `C0_raw_v4.jsonl` | `f8f97ef8…` | v3 set, rewritten `decline` rule | evidence only — 14.4/49 = 29.4% | 14.4/49 = 29.4% — unchanged |
-| `C0_slotB_gemini-3.6-flash.jsonl` | `f8f97ef8…` | v3 set, 1 run | reference point — 24/49 = 49.0% | 24/49 = 49.0% — unchanged |
-| `C0_slotC_glm-4.7.jsonl` | `f8f97ef8…` | v3 set, 1 run | reference point — 25/49 = 51.0% | 25/49 = 51.0% — unchanged |
-
-**`C0_raw.jsonl` is the one log whose fingerprint does not match the built database, and the
-only one whose figure moved.** Booked: *31.4% at its build; 31.8% re-graded at the current
-build, moved by D11 #4's closure — B03 run 4.* That run was B03's only failure; tying
-`delisted_date` to `is_active` made its recorded SQL correct, so a record flipped to `PASS`
-under a database the responses were never generated against. Nothing reported it at the time.
-
-`eval/stage4/report.py` now refuses to grade a log whose `build_fingerprint` does not match
-the built database unless `--allow-mismatch` is passed, and prints both fingerprints either
-way. **The same warning applies to D11 instance 5**: closing it moves T38's reference result
-and will re-grade history again.
-
-The logs are **not comparable question-for-question**: the prompt, the question text and the
-build all moved between them. `C0_raw.jsonl` is retained rather than overwritten because the
-31.4% figure appears in `docs/stage4_cold_review.md` and
-`eval/predictions/stage4_c0_result.md`, and a published number with no surviving evidence is
-not a measurement.
+| `build.py` | The generator |
+| `schema.sql` | The table definitions: 40 tables, 784 columns, 99 foreign keys |
+| `schema.md` | The schema document: every table and column described, with the joins between them |
+| `column_inventory.csv` | One row per column, with its type and role |
+| `data_design.md` | What the data must contain, and the 86 checks |
+| `documentation_errors.md` | The 34 places where `schema.md` contradicts the data |
+| `documentation_errors.py` | Measures each of those 34 on the built database and writes that file |
+| `verify.py` | Runs the 86 checks and the fingerprint |
+| `reference_build.json` | The seed, the reference date and the recorded fingerprints |
+| `check_schema_docs.py` | Checks that the database and the documents still agree |
+| `build_notes.md` | How the fingerprint differences were investigated, and its history |

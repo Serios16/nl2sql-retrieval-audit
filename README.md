@@ -1,165 +1,171 @@
-# Does retrieval help text-to-SQL? An audit of my own RAG pipeline
+# Measuring a text-to-SQL RAG pipeline: when does retrieval pay off?
 
-**On this benchmark, retrieval didn't improve accuracy.** It cut the prompt about 5×, and lost 9 points. The reason is measurable.
+I built a pipeline that turns a business question into SQL, with retrieval (RAG) over the schema of a 40-table sales data warehouse. Around it I built an **evaluation harness** that grades every answer by running its SQL. Then I used the harness to compare retrieval with the simplest alternative: putting the whole schema in the prompt.
 
-I built a natural-language-to-SQL system over a synthetic 40-table wine-distribution warehouse, with a standard retrieval pipeline:
-- hybrid search: BM25 plus dense embeddings, merged by reciprocal rank fusion;
-- cross-encoder reranking;
-- few-shot examples and sample column values.
+**What it measured, on this warehouse:**
 
-Then I turned it into an instrument. Each part can be switched on or off, and every answer is graded by running its SQL against the database, not by asking a model whether it looks right.
+- **Cost.** Retrieval used a prompt 2.5 to 5.6 times smaller than the full schema.
+- **Accuracy, measured twice.** In the first run the full schema passed 48.6% of the attempts and the best retrieval setup 39.6%. Run again about four months later, the same two setups passed 41.6% and 40.4%, and retrieval with a doubled budget passed 43.3%. The full schema's lead did not reproduce.
+- **Coverage.** Retrieval's limit is finding the tables. The best setup put every table the answer needs in the prompt for 38 of 49 questions, and for 42 with a doubled budget. Almost no answer passed with a needed table missing: 13 of 255 attempts in the second run.
 
-| | Pass rate, 49 questions | Prompt size per question |
+So here retrieval paid off in cost, and scored level with the full schema once the comparison was repeated.
+
+**Scope.** One synthetic warehouse, one retriever, one small model and 49 questions. This is a measurement of this pipeline, not a general claim about retrieval. The schema fits in the model's context, so the case where retrieval is unavoidable was not tested.
+
+**Stack.** Python, DuckDB, sqlglot, BM25 (`rank-bm25`), sentence-transformers (a dense embedder and a cross-encoder), the Gemini and GLM APIs, GitHub Actions.
+
+**My role.** I designed the experiment, the controls and the rules for what counts as evidence. The code was written by AI coding sessions (Claude Code) that I directed, under a split I set up: one session builds, a separate read-only session verifies, and a separate system user re-runs the full check from a fresh clone.
+
+## What I built
+
+```mermaid
+flowchart LR
+  subgraph P["Pipeline under test"]
+    Q["Question"] --> R["Retrieval<br/>BM25 + dense search, fused<br/>optional cross-encoder rerank"]
+    S["Schema document<br/>40 tables"] --> R
+    R --> PR["Prompt construction"]
+    PR --> M["LLM writes SQL"]
+  end
+  subgraph H["Evaluation harness"]
+    M --> A[("Saved answers")]
+    A --> G["Grader<br/>runs the SQL, compares with<br/>the reference result"]
+    DB[("Sales warehouse<br/>synthetic")] --> G
+    G --> REP["Reports<br/>pass rates, comparisons"]
+  end
+```
+
+- **The pipeline under test.** Retrieval picks the tables that look relevant from the schema document. A prompt is built from them, and a language model writes the SQL.
+- **The evaluation harness.** Every model answer is saved. A grader runs each answer's SQL against the database and compares the result with the result of a reference query. Reports turn the grades into pass rates and comparisons.
+
+Generation and grading are separate: answers are saved once, and every number is recomputed from the saved answers, with no model call.
+
+## The data: a sales warehouse with real-world problems
+
+The database is the commercial data warehouse of a fictional wine and spirits distributor. It is synthetic: 40 tables, 784 columns and about 688,000 rows, generated from a seed. It is built around a sales force of two field teams, with their territories, visits, targets, orders and invoices.
+
+Its problems are modelled on ones I met in real commercial warehouses:
+
+- **Business rules that the table structure doesn't show.**
+- **Load mechanics that are not written down as business rules.**
+- **Uneven documentation:** seven tables carry only terse technical descriptions.
+- **Documentation that contradicts the data.** The schema document is wrong in 34 places. I didn't plant these: they are mistakes made while writing it, found later by checking its claims against the data, which is how they arise in real warehouses too. They are listed in [warehouse/documentation_errors.md](warehouse/documentation_errors.md).
+
+The first two are recorded as 40 **traps**: places where a natural query returns a plausible wrong number and no error. The database and its problems are described in [warehouse/README.md](warehouse/README.md).
+
+## The questions and the grading
+
+- **55 questions** a sales manager would ask. 49 have one correct answer, each with a reference SQL query. 6 must be declined, because the warehouse doesn't hold the data.
+- **A question's id starts with a letter** for its kind: T for a question built on a trap (38 questions), B for a plain baseline question (8), R for a question written to be hard to retrieve for (3), D for a question that must be declined (6). The number after T is the trap's number, which is why ids go up to T40.
+- **An answer passes** when its query returns the same data as the reference query, names the tables and columns a correct answer needs, and avoids the ones it must not use. The six decline questions are graded differently, by keywords in the model's reply.
+- **The pass rate** is the share of passes over the 49 answerable questions and 5 runs, so 245 attempts. The model's temperature was left at the provider's default.
+- **49 questions is a small set.** The smallest difference it can reliably detect is about 20 percentage points between two question-by-question results. Smaller gaps are reported as directions, not findings.
+
+## The retrieval that was tested
+
+- **Hybrid search.** Two searches rank the tables of the schema document: a lexical search (BM25) and a dense search (by meaning, with sentence embeddings). Their rankings are merged by reciprocal rank fusion.
+- **Cross-encoder rerank.** A second, slower model scores each candidate table against the question and re-sorts the candidates.
+- **Token budget.** Whole tables are added in ranked order until the prompt reaches the budget: 6,500 tokens, or 13,000 in one setup. The fill stops at the first table that doesn't fit.
+
+The setup called **Rerank** uses all three. The **full schema** setup uses none: the whole schema document, about 32,000 tokens, goes in the prompt.
+
+The model is `gemini-3.5-flash-lite`, a small, low-cost model that spends no reasoning tokens. The aim was a pipeline that works with a cheap model, and the low cost let every setup run 5 times.
+
+## The result
+
+There were two runs. The first compared the full schema with eight retrieval setups. The second, on 16 December 2026, repeated the two main setups on one day and added three new ones. Its plan and predictions were committed before any call: [docs/predictions/second_run.md](docs/predictions/second_run.md).
+
+| Setup | First run | Second run | Prompt size | Cost of 5 runs, second run |
+|---|---|---|---|---|
+| Full schema | 119 of 245 (48.6%) | 102 (41.6%) | about 32,000 tokens | $2.71 |
+| Rerank at 6,500 tokens | 97 (39.6%) | 99 (40.4%) | about 5,900 | $0.54 |
+| Rerank at 13,000 tokens | | 106 (43.3%) | about 12,600 | $1.09 |
+| Dense search alone, 6,500 | | 94 (38.4%) | about 5,900 | $0.54 |
+| Lexical search alone, 6,500 | | 83 (33.9%) | about 5,700 | $0.53 |
+
+**The full schema's lead did not reproduce.** In the first run the full schema passed 22 more answers than Rerank. On the same day in the second run it passed 3 more, a difference the run can't tell from zero, and it was behind Rerank at 13,000. The lead shrank because the full schema's score fell by 17 answers while Rerank's didn't move.
+
+**I can't say why it fell.** The prompts are identical to the first run's and the provider reports the same model name. The fall is concentrated: four questions lost 14 answers between them, and the net fall is 17 (24 lost on 11 questions, 7 gained on 5). The run can't separate a change behind the model's name from other causes.
+
+**Rerank at 13,000 scored level with the full schema** on the same day, with a prompt 2.5 times smaller. The second run can't detect a difference smaller than about 10 answers.
+
+## Where retrieval loses answers
+
+For each question I checked whether the prompt held every table the reference query reads.
+
+| | First run, Rerank | Second run, four retrieval setups |
 |---|---|---|
-| Full schema in the prompt, no retrieval | **48.6%** | ~32,000 tokens |
-| Best retrieval setup (hybrid search + cross-encoder rerank) | **39.6%** | ~5,900 tokens |
+| Passes with a needed table missing | 0 of 55 | 13 of 255 |
+| Full schema on the same attempts | 22 of 55 | 91 of 255 |
 
-I changed the wording of 22 of the 49 questions while developing the system. On the other 27, whose wording never changed, the full schema scored **51.9%**. Every retrieval setup scored between **37.0% and 47.4%**. That lead is thin: 6 answers out of 135 over the best retrieval setup, about one question. The result on all 49 questions is the solid one.
+- **A missing table almost always costs the answer.** The 13 passes are all on two questions. In each, the missing table was named elsewhere in the prompt, in the schema's list of tables or in another table's join description, and the model guessed column names that exist. No answer passed when a missing table wasn't named anywhere in the prompt (0 of 90).
+- **With every needed table, retrieval matched the full schema.** In the first run Rerank and the full schema passed 97 of 190 each on those questions. In the second run three of the four retrieval setups passed 14 to 16 more than the full schema did that day. That reflects the full schema's lower score that day: against its first-run score, the same setups are level.
 
-**Why it happens.** On 38 of the 49 questions, the best retrieval setup retrieved every table the correct answer reads. On those 38 it scored exactly what the full schema scored: **51.1%**. On the other 11, at least one needed table was missing, and it got **none** right. The whole gap comes from those 11 questions: it is a retrieval-recall problem, not a reasoning problem.
+**Coverage measured on its own.** Finding the tables needs no model call, so I measured it at more budgets: [reports/retrieval_recall.md](reports/retrieval_recall.md).
 
-**Why you can trust the numbers.**
-- I wrote the predictions and the stopping rules down before the measurements ran. The ones that turned out wrong are reported as wrong.
-- Every answer is graded by execution. The reference SQL was rewritten from scratch by two separate AI sessions that never saw the originals, and every disagreement was traced to the side that was wrong. That didn't make the references clean: a second blind check later found three still wrong (T17, T26, T40). They are kept and reported.
-- Every result is saved in one file. One script recomputes all of them from a fresh copy of the repository and compares. In the clean-room run of the published version:
-  - 9,153 of the 10,312 saved values come out exactly the same, with 0 unexpected differences. 24 values differ by a declared fix, each one listed.
-  - Every value it can't recompute is listed, with the reason.
+| Budget (tokens) | Questions with every needed table, of 49 |
+|---|---|
+| 6,500 | 38 |
+| 13,000 | 42 |
+| 16,000 | 44 |
+| no budget (about 19,000) | 46 |
 
----
+Three tables are never candidates for their question at any budget. The dense search reads only the first 256 word pieces (sub-word tokens) of a table; a variant that embeds the whole table did no better at 6,500 tokens (37 questions against 38).
 
-## A way to picture it
+## What else the runs showed
 
-Think of the tables as books, the prompt as a backpack of fixed size, and the model as a student who has to write the answer. Each setup is a different way of packing the backpack. The full-schema baseline skips the backpack and hands over the whole library. A retrieval miss is a book left behind, and the student can't answer from a book that isn't there.
+- **My prediction rule was too simple.** Before the second run I predicted each new setup's score from its coverage alone. It held for two setups and failed for dense search, and its "no passes without the table" half was contradicted in all three.
+- **Repair helps a little.** Sending the database's error message back for one retry added 5 answers on the full schema and 2 on Rerank.
+- **Three reference queries were wrong.** With them corrected, the first run's full schema passes 118 and Rerank 92 (Rerank + values becomes the best retrieval setup, with 94); the second run gives 101 for the full schema, 96 for Rerank and 101 for Rerank at 13,000. Both answer keys are reported side by side: [reports/corrected_grading.md](reports/corrected_grading.md).
+- **The lead was already thin on the questions I never reworded.** I reworded 22 of the 49 questions while building the system, after seeing the full schema's answers. On the other 27, the first run's lead was 6 answers of 135, and in the second run Rerank is ahead, 64 to 59.
+- **Additions to the prompt didn't help in the first run.** Few-shot examples, the schema's own list of ambiguities, and sample column values each scored at or below Rerank alone. The eight first-run setups are in [docs/how_it_works.md](docs/how_it_works.md).
+- **A stronger model didn't change the full-schema score** in the first run, on one run each: two reasoning models scored 49.0% and 51.0% against the small model's 48.6%.
 
-## The setups
+## Why you can trust the numbers
 
-Each pass rate is the mean of 5 runs over the 49 answerable questions, with `gemini-3.5-flash-lite`.
+- **Plans and stopping rules were committed before the measurements ran.** They are in [docs/predictions/](docs/predictions/), next to their results, including the predictions that failed.
+- **Answers are graded by execution,** not by a model's opinion, except the six decline questions.
+- **The known defects are listed.** Thirteen of the 49 questions have a defect, or a reference answer that depends on a false sentence in the schema document.
+- **The first run's results can be recomputed.** One script recomputes the saved values from a fresh clone: 9,153 of 10,312 come out identical and none differs unexpectedly. The others are listed, each with the reason. Details: [docs/reproduce.md](docs/reproduce.md).
+- **Every model answer of both runs is in the repository,** so the second run can be re-graded too.
 
-| Code | Setup | What goes in the prompt | Pass rate |
-|---|---|---|---|
-| C0 | Full schema | The whole schema document, all 40 tables. No retrieval | **48.6%** |
-| C0R | Full schema − register | The whole schema, without its ambiguity register (the section listing known pitfalls) | 51.8% ¹ |
-| C1 | Top-5 | Hybrid search (BM25 + dense embeddings, reciprocal rank fusion); the top 5 tables, whole | 33.1% |
-| C2 | Top-10 Narrow | The same search; the top 10 tables, with columns pruned by lexical match to the question | 34.7% |
-| C3 | Linked tables | C1's tables, plus tables reached through foreign-key joins | stopped at $0 ² |
-| C4 | Rerank | Up to 30 candidates from the hybrid search, rescored by a cross-encoder; whole tables until the token budget is full | **39.6%** |
-| C4R | Rerank + register | C4, with the ambiguity register always included, in the same budget | 33.9% |
-| C5a | Rerank + examples (squeezed) | C4, plus six few-shot examples (question and SQL), in the same budget | 33.9% |
-| C5b | Rerank + examples | C4, plus the same examples, with the budget enlarged by exactly their size | 32.7% |
-| C5n | Rerank + filler | The control for C5b: the same enlarged budget, filled with neutral prose about the wine trade | 35.9% |
-| C6 | Rerank + values | C4, plus the actual values of each text column that has at most 12 distinct values | 38.0% |
-
-¹ Not distinguishable from C0 with 49 questions. Treat it as a direction, not a finding.
-² Two free dry runs, with no model calls. The rule, set in advance: continue only if at least 3 more questions came out with every table. The first version fixed 0 of 16; the redesign gained 1. So it stopped.
-
-Two other models were given the full schema, one run each: a reasoning Gemini model and GLM-4.7 from another lab. They scored about the same (49–51%). GLM-4.7 also ran Rerank (C4) and Rerank + examples (C5b), one run each: 21 and 20 of 49 right, against 25 on the full schema.
-
-## What surprised me
-
-- **Few-shot examples most likely made it worse.** I expected examples to help the most. They were the worst addition. On the 38 questions where C4 retrieved every needed table, out of 190 attempts:
-  - C4 got 97 right.
-  - The same-size filler control got 88.
-  - The examples got 79.
-
-  One of my two interval methods says this is clearly worse; the other can't rule out no effect. I tested one explanation, that the model copies the examples' shape, and it failed its own control, so I withdrew it. The cause is still open.
-- **Both additions that had to fit in the same token budget pushed needed tables out.** With the ambiguity register or the examples included, the questions with every needed table fell from 38 to 34.
-- **Most "no difference" results are too small to call.** With 49 questions, the smallest difference I could reliably detect is about 20 points, so I report the size of each interval, not just whether it crosses zero.
-
-## How it fits together
+## Repository layout
 
 | Folder | What lives there |
 |---|---|
-| `warehouse/` | the database: generator, schema, 86 data checks |
-| `core/` | the 55 gold questions |
-| `grading/` | the grader, the 49 reference queries, the answer key of traps |
-| `generation/` | prompt construction and model calls |
-| `retrieval/` | the shared hybrid search, and the saved retrieval result of every setup |
+| `warehouse/` | the database: generator, schema document, data checks, documentation errors |
+| `core/` | the 55 questions |
+| `grading/` | the grader, the reference queries and their corrections, the list of traps |
+| `generation/` | prompt construction, model calls, Repair |
+| `retrieval/` | the hybrid search, and what each setup retrieved for each question |
 | `configs/` | one file family per setup |
-| `declined/` | Linked tables (C3), closed with its evidence |
-| `reports/` | pass rates, comparisons, the held-out split, costs |
-| `runs/generation/` | every saved model answer |
-| `freeze/` | the saved results and the script that recomputes them |
+| `declined/` | a setup that was dropped before any model call. Not related to the decline questions |
+| `reports/` | pass rates, comparisons, retrieval coverage, costs |
+| `runs/` | every saved model answer, first and second run |
+| `freeze/` | the first run's saved results and the script that recomputes them |
 | `tests/` | the test suite |
 
-The one rule behind the layout: generation and grading are separate. Model answers are saved once, and every number is recomputed from those saved answers. That's what lets anyone re-check the results without calling a model.
-
-The code was reorganised before publication: files were renamed and moved into the folders above. The full check still compares against results saved before that, so `freeze/` carries a map from the old file names to the new ones, and a few pinned documents keep old names inside.
-
-How it works, component by component: [docs/how_it_works.md](docs/how_it_works.md).
+How each component works: [docs/how_it_works.md](docs/how_it_works.md).
 
 ## Reproduce it
 
-You need a git clone of this repository (not a zip download), Python 3.10, and the pinned versions in `requirements.txt` and `requirements-stage5.txt`. Create your virtual environment outside the clone: the full check starts with a command that deletes every ignored file in it.
-
-**Quick check, about a minute.** Build the database and verify it:
+Build the database and verify it, in about a minute, with no API key:
 
 ```bash
-python3 warehouse/build.py --as-of 2026-07-24    # build the database (~25 s)
-python3 warehouse/verify.py                       # 86 data checks + fingerprint
+python3 warehouse/build.py --as-of 2026-07-24
+python3 warehouse/verify.py
 ```
 
-`verify.py` knows the data fingerprint for ARM (aarch64) and for x86-64 with AVX2 or AVX-512. On other CPUs it reports that no fingerprint is recorded.
-
-**Full check, about 25 minutes.** Recompute every saved result and compare:
-
-```bash
-git clean -fdX                                                  # removes every generated file, including the database
-python3 freeze/tools/acceptance.py --scratch /tmp/acceptance
-```
-
-The full check refuses to start if generated files are present, which is why it begins with `git clean`. That command deletes every file git ignores, not only generated ones: a `.venv/` or `venv/` folder and any `.env` file inside the clone are deleted too. It builds the database itself. It runs offline, so three things must be downloaded once beforehand: the two sentence-transformers models, and the `cl100k_base` encoding that `tiktoken` uses to count tokens.
-
-```bash
-hf download sentence-transformers/all-MiniLM-L6-v2 && hf download cross-encoder/ms-marco-MiniLM-L-6-v2
-python3 -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
-```
-
-It has been verified on ARM Linux only.
-
-No API key is needed: all of this re-grades the saved answers in `runs/generation/`.
-
-## Does it hold on a second database?
-
-Yes, by a rule I committed before that database existed: [docs/predictions/new_seed_replication.md](docs/predictions/new_seed_replication.md).
-
-I generated a second database from the same generator with a different seed, and re-graded every saved answer against it. No model was called again.
-
-| | Original database | Second database |
-|---|---|---|
-| Full schema, 49 questions | 119/245 (48.6%) | 117/245 (47.8%) |
-| Best retrieval setup (Rerank), 49 questions | 97/245 (39.6%) | 97/245 (39.6%) |
-| Full schema, 27 held-out questions | 70/135 (51.9%) | 70/135 (51.9%) |
-| Best retrieval setup (Rerank), 27 held-out questions | 64/135 (47.4%) | 64/135 (47.4%) |
-
-The full schema stayed ahead of all eight retrieval setups on both question sets. Only 40 of the 3,817 saved answers changed verdict, all on three questions.
-
-**What this does and doesn't show:**
-- **It's the same generator, not independent data.** The seed is the first of 50 candidates to pass the acceptance rule. The 44 before it failed; running `freeze/tools/seed_search.py` rebuilds each seed and prints the checks it failed. In 42 of the 44, the reference queries of T14 and T33, the two questions that ask for the forecast of one named product, returned only empty values.
-- **It's a re-grade, not a re-run.** The model answers are the saved ones.
-- **The held-out lead is thin on both databases.** Without the three held-out questions whose wording is ambiguous, one retrieval setup comes out ahead on the second database, 61 answers to 60.
-- **24 of the 40 changed verdicts are one question,** where answers differ only by repeated rows. Whether that counts as a data effect or a grading artifact is a judgement call; the ranking holds either way.
-- **A fresh blind check found three reference answers wrong** (T17, T26, T40), on both databases. The figures above include them, and the ranking holds without them.
-- **One deviation from the written plan:** it named an earlier blind check, and the fresh one was used.
-
-The full result: [reports/new_seed_result.md](reports/new_seed_result.md).
+Recomputing the saved results takes about 25 minutes: [docs/reproduce.md](docs/reproduce.md).
 
 ## Limitations, in short
 
-- One synthetic schema, one domain, 49 answerable questions.
-- The full check is verified on ARM Linux only.
-- Some reference answers rest on schema text with known errors, and a blind check found three wrong.
-- The held-out lead is thin: 6 answers out of 135, about one question.
-- Generation and execution use the same SQL dialect, so translating between dialects isn't tested.
+- One synthetic schema, one domain, 49 answerable questions, one author.
+- The full schema's score fell between the two runs, for a reason the runs can't identify.
+- The second run is five runs on one day.
+- Thirteen of the 49 questions have a known defect.
 
-The full list, with what each item affects and what is and isn't proven: [docs/limitations.md](docs/limitations.md).
-
-## How this was built
-
-I designed the experiment, the checks, and the rules for what counts as evidence. The code was written by AI coding sessions (Claude Code) under a builder/validator split:
-- one session builds;
-- a separate session, with read-only access, verifies;
-- a separate user with no access to the build history re-runs the full check.
+The full list, most serious first: [docs/limitations.md](docs/limitations.md).
 
 ## Licence
 
-The code and the documentation are under the MIT licence: see [LICENSE](LICENSE). The saved model answers in `runs/generation/` are outputs of third-party models, included as research data: see [runs/NOTICE.md](runs/NOTICE.md).
+The code and the documentation are under the MIT licence: see [LICENSE](LICENSE). The saved model answers in `runs/` are outputs of third-party models, included as research data: see [runs/NOTICE.md](runs/NOTICE.md).
