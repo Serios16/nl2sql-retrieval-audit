@@ -158,7 +158,7 @@ def main():
     hits = [(pat, m.group(0)) for pat in PRIVATE for m in re.finditer(pat, committed)]
     check("no private label or register number", not hits, hits[:5])
     check("the private-label patterns would see a planted one, and allow a question id",
-          all(re.search(pat, "see D140, C19b, F12, VS1b, EL29, W1B, R3; the inventory")
+          all(re.search(pat, "see D999, C19b, F12, VS1b, EL29, W1B, R3; the inventory")
               for pat in PRIVATE)
           and not any(re.search(pat, "D01 to D06, R03, T12 and B04") for pat in PRIVATE))
     paths = sorted(set(re.findall(r"`([\w./-]+/[\w./-]+\.\w+)`", committed)))
