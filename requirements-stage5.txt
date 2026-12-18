@@ -5,3 +5,7 @@ chromadb==1.5.9
 rank-bm25==0.2.2
 sentence-transformers==5.7.0
 tiktoken==0.13.0
+# Loaded by sentence-transformers, not imported directly. Pinned at the versions the saved
+# results were made with (freeze/expected.json, "environment").
+torch==2.13.0
+transformers==5.14.1
