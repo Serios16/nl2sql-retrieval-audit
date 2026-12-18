@@ -5,10 +5,10 @@ I built a pipeline that turns a business question into SQL, with retrieval (RAG)
 **What it measured, on this warehouse:**
 
 - **Cost.** Retrieval used a prompt 2.5 to 5.6 times smaller than the full schema.
-- **Accuracy, measured twice.** In the first run the full schema passed 48.6% of the attempts and the best retrieval setup 39.6%. Run again about four months later, the same two setups passed 41.6% and 40.4%, and retrieval with a doubled budget passed 43.3%. The full schema's lead did not reproduce.
+- **Accuracy, measured twice.** In the first run the full schema passed 48.6% of the attempts and the best retrieval setup 39.6%. Run again about four months later, the same two setups passed 41.6% and 40.4%, and retrieval with a doubled budget passed 43.3%. The full schema was still ahead of Rerank, by 3 answers of 245 where it had been 22. By the rule set before the run that counts as replicated; the size of the lead did not reproduce.
 - **Coverage.** Retrieval's limit is finding the tables. The best setup put every table the answer needs in the prompt for 38 of 49 questions, and for 42 with a doubled budget. Almost no answer passed with a needed table missing: 13 of 255 attempts in the second run.
 
-So here retrieval paid off in cost, and scored level with the full schema once the comparison was repeated.
+So here retrieval paid off in cost. On accuracy the two runs disagree: the full schema led Rerank by 22 answers of 245 in the first and by 3, within noise, on the one day of the second. The runs can't say which is typical.
 
 **Scope.** One synthetic warehouse, one retriever, one small model and 49 questions. This is a measurement of this pipeline, not a general claim about retrieval. The schema fits in the model's context, so the case where retrieval is unavoidable was not tested.
 
@@ -82,11 +82,11 @@ There were two runs. The first compared the full schema with eight retrieval set
 | Dense search alone, 6,500 | | 94 (38.4%) | about 5,900 | $0.54 |
 | Lexical search alone, 6,500 | | 83 (33.9%) | about 5,700 | $0.53 |
 
-**The full schema's lead did not reproduce.** In the first run the full schema passed 22 more answers than Rerank. On the same day in the second run it passed 3 more, a difference the run can't tell from zero, and it was behind Rerank at 13,000. The lead shrank because the full schema's score fell by 17 answers while Rerank's didn't move.
+**The full schema was still ahead of Rerank, by 3 answers of 245 where it had been 22.** By the rule set before the run that counts as replicated; the size of the lead did not reproduce. In the first run the full schema passed 22 more answers than Rerank. On the same day in the second run it passed 3 more, a difference the run can't tell from zero, and it was behind Rerank at 13,000 by 4 answers, within noise. The lead shrank because the full schema's score fell by 17 answers while Rerank's didn't move.
 
 **I can't say why it fell.** The prompts are identical to the first run's and the provider reports the same model name. The fall is concentrated: four questions lost 14 answers between them, and the net fall is 17 (24 lost on 11 questions, 7 gained on 5). The run can't separate a change behind the model's name from other causes.
 
-**Rerank at 13,000 scored level with the full schema** on the same day, with a prompt 2.5 times smaller. The second run can't detect a difference smaller than about 10 answers.
+**Rerank at 13,000 scored level with the full schema** on the same day, with a prompt 2.5 times smaller. The second run can't detect a difference smaller than about 10 answers under the fixed-question interval, which counts run-to-run noise only; about 25 to 30 when the questions are treated as a sample.
 
 ## Where retrieval loses answers
 
@@ -118,7 +118,7 @@ Three tables are never candidates for their question at any budget. The dense se
 - **Three reference queries were wrong.** With them corrected, the first run's full schema passes 118 and Rerank 92 (Rerank + values becomes the best retrieval setup, with 94); the second run gives 101 for the full schema, 96 for Rerank and 101 for Rerank at 13,000. Both answer keys are reported side by side: [reports/corrected_grading.md](reports/corrected_grading.md).
 - **The lead was already thin on the questions I never reworded.** I reworded 22 of the 49 questions while building the system, after seeing the full schema's answers. On the other 27, the first run's lead was 6 answers of 135, and in the second run Rerank is ahead, 64 to 59.
 - **Additions to the prompt didn't help in the first run.** Few-shot examples, the schema's own list of ambiguities, and sample column values each scored at or below Rerank alone. The eight first-run setups are in [docs/how_it_works.md](docs/how_it_works.md).
-- **A stronger model didn't change the full-schema score** in the first run, on one run each: two reasoning models scored 49.0% and 51.0% against the small model's 48.6%.
+- **A stronger model made no visible difference on one run each** to the first run's full-schema score: two reasoning models scored 49.0% and 51.0% against the small model's 48.6%.
 
 ## Why you can trust the numbers
 
