@@ -6,6 +6,11 @@ You need a git clone of this repository (not a zip download), Python 3.10, and t
 
 Create your virtual environment **outside** the clone. The full check starts with a command that deletes every ignored file inside it.
 
+```bash
+pip install -r requirements.txt                               # the database and the grader
+pip install -r requirements-stage5.txt -c requirements.txt    # retrieval, for the full check
+```
+
 ## Quick check, about a minute
 
 ```bash
