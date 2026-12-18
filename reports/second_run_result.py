@@ -515,7 +515,9 @@ def render(res):
         w(f"**{' and '.join(drifted)} drifted.** The fixed-question interval of the difference "
           "from the saved run excludes zero. No saved first-edition run is used as a baseline "
           "for a new setup, and the predictions below, still judged as written, were made from "
-          "a first edition the model no longer reproduces.")
+          "a first edition that this rerun did not reproduce (the plan's words: \"the model no "
+          "longer reproduces\"). The run can't tell a change in the model from a request setting "
+          "or from the day: docs/predictions/second_run_addendum_2.md, section 2.")
     else:
         w("Neither control drifted: for each, the fixed-question interval of the difference "
           "from its saved run includes zero. A change smaller than about ±12 passes (C0) or "
@@ -629,6 +631,8 @@ def render(res):
           + ("" if which == VERDICT_GRADING else ", not a verdict") + "):** C0 "
           f"{frac(sd['C0'], sd['attempts'])}, C4 {frac(sd['C4'], sd['attempts'])}: "
           + ("**replicated**" if sd["replicated"] else "**not replicated**")
+          + (f" by {sd['C0'] - sd['C4']} answer{'' if sd['C0'] - sd['C4'] == 1 else 's'} of "
+             f"{sd['attempts']}" if sd["replicated"] else "")
           + f" (the full schema passes {'more' if sd['replicated'] else 'no more'} than Rerank; "
           f"C4 − C0 fixed-question {iv(sd, 'fixed')}, clustered {iv(sd, 'clustered')}).")
     w("")

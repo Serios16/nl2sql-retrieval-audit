@@ -6,7 +6,7 @@ Passes are out of attempts (questions × runs) on the 49 answerable questions un
 
 ## Drift
 
-**C0 drifted.** The fixed-question interval of the difference from the saved run excludes zero. No saved first-edition run is used as a baseline for a new setup, and the predictions below, still judged as written, were made from a first edition the model no longer reproduces.
+**C0 drifted.** The fixed-question interval of the difference from the saved run excludes zero. No saved first-edition run is used as a baseline for a new setup, and the predictions below, still judged as written, were made from a first edition that this rerun did not reproduce (the plan's words: "the model no longer reproduces"). The run can't tell a change in the model from a request setting or from the day: docs/predictions/second_run_addendum_2.md, section 2.
 
 | Control | Grading | Rerun | Saved | Difference | Fixed-question | Clustered | Drifted |
 |---|---|---|---|---|---|---|---|
@@ -65,8 +65,8 @@ Passes on the questions with every needed table, and on the others, per setup. C
 
 Differences in passes, same day, with both intervals.
 
-- **The original finding, same day (original grading):** C0 102/245 (41.6%), C4 99/245 (40.4%): **replicated** (the full schema passes more than Rerank; C4 − C0 fixed-question [-13.5, +7.5], clustered [-30.9, +24.9]).
-- **The original finding, same day (corrected grading, not a verdict):** C0 101/245 (41.2%), C4 96/245 (39.2%): **replicated** (the full schema passes more than Rerank; C4 − C0 fixed-question [-15.5, +5.5], clustered [-32.9, +22.9]).
+- **The original finding, same day (original grading):** C0 102/245 (41.6%), C4 99/245 (40.4%): **replicated** by 3 answers of 245 (the full schema passes more than Rerank; C4 − C0 fixed-question [-13.5, +7.5], clustered [-30.9, +24.9]).
+- **The original finding, same day (corrected grading, not a verdict):** C0 101/245 (41.2%), C4 96/245 (39.2%): **replicated** by 5 answers of 245 (the full schema passes more than Rerank; C4 − C0 fixed-question [-15.5, +5.5], clustered [-32.9, +22.9]).
 
 | Comparison | Population | Grading | Difference | Fixed-question | Clustered |
 |---|---|---|---|---|---|
